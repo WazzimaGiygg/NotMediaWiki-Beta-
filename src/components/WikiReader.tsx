@@ -45,12 +45,14 @@ import {
   SITE_BRAND_NAME,
 } from '../utils/seoManager';
 import { useExtensions } from '../context/ExtensionsContext';
+import { buildArticleDiffHash, parseArticleDiffHash } from '../utils/diffLinks';
 
 interface WikiReaderProps {
   slug: string;
   onNavigate: (slug: string) => void;
   onEdit: (slug: string) => void;
   onHistory: (slug: string) => void;
+  onDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onNewArticle?: () => void;
   currentUser?: UserSession | null;
   onProgressChange?: (progress: number) => void;
@@ -66,6 +68,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
   onNavigate,
   onEdit,
   onHistory,
+  onDiff,
   onNewArticle,
   currentUser,
   onProgressChange,
@@ -429,6 +432,16 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
         e.preventDefault();
         const targetSlug = decodeURIComponent(href.replace('#/wiki/', ''));
         onNavigate(targetSlug);
+      } else if (href && (href.startsWith('#/history/') || href.startsWith('#/diff/'))) {
+        e.preventDefault();
+        const parsedDiff = parseArticleDiffHash(href);
+        if (parsedDiff && parsedDiff.diffRevId && onDiff) {
+          onDiff(parsedDiff.slug, parsedDiff.diffRevId, parsedDiff.oldRevId);
+        } else if (parsedDiff) {
+          onHistory(parsedDiff.slug);
+        } else {
+          window.location.hash = href;
+        }
       } else if (href && href.startsWith('#/edit/')) {
         e.preventDefault();
         const editTarget = decodeURIComponent(href.replace('#/edit/', ''));
@@ -891,6 +904,8 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                   }
                 }}
                 onNavigateArticle={onNavigate}
+                onOpenDiff={onDiff}
+                activeArticleSlug={slug}
               />
             )}
           </div>
@@ -1100,21 +1115,41 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                 <div className="text-slate-400 dark:text-slate-500 text-[11px] py-1">Carregando edições...</div>
               ) : (
                 <ul className="space-y-2">
-                  {revisions.slice(0, 3).map((rev, idx) => (
-                    <li key={rev.id} className="pb-2 border-b border-slate-100 dark:border-slate-800/60 last:border-0 last:pb-0">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[130px]">
-                          {rev.author.name}
-                        </span>
-                        <span className="text-slate-400 dark:text-slate-500 font-mono text-[10px]">
-                          {new Date(rev.timestamp).toLocaleDateString('pt-BR')}
-                        </span>
-                      </div>
-                      <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate italic mt-0.5">
-                        {rev.comment || (idx === 0 ? 'Versão atual' : 'Edição')}
-                      </div>
-                    </li>
-                  ))}
+                  {revisions.slice(0, 3).map((rev, idx) => {
+                    const prevRev = revisions[idx + 1];
+                    return (
+                      <li key={rev.id} className="pb-2 border-b border-slate-100 dark:border-slate-800/60 last:border-0 last:pb-0">
+                        <div className="flex items-center justify-between gap-1 text-[11px]">
+                          <span className="font-medium text-slate-700 dark:text-slate-300 truncate max-w-[115px]">
+                            {rev.author.name}
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0 font-mono text-[10px]">
+                            {prevRev && (
+                              <a
+                                href={buildArticleDiffHash(slug, rev.id, prevRev.id)}
+                                onClick={e => {
+                                  if (onDiff) {
+                                    e.preventDefault();
+                                    onDiff(slug, rev.id, prevRev.id);
+                                  }
+                                }}
+                                className="text-blue-600 dark:text-blue-400 hover:underline"
+                                title="Ver diferença desta revisão"
+                              >
+                                (dif)
+                              </a>
+                            )}
+                            <span className="text-slate-400 dark:text-slate-500 tabular-nums">
+                              {new Date(rev.timestamp).toLocaleDateString('pt-BR')}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate italic mt-0.5">
+                          {rev.comment || (idx === 0 ? 'Versão atual' : 'Edição')}
+                        </div>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <button
@@ -1200,6 +1235,25 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                       <Clock className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500" />
                       <span>{revisions.length} {revisions.length === 1 ? 'edição' : 'edições'}</span>
                     </button>
+                    {revisions.length >= 2 && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <a
+                          href={buildArticleDiffHash(slug, revisions[0].id, revisions[1].id)}
+                          onClick={e => {
+                            if (onDiff) {
+                              e.preventDefault();
+                              onDiff(slug, revisions[0].id, revisions[1].id);
+                            }
+                          }}
+                          className="hover:underline text-blue-700 dark:text-blue-400 flex items-center gap-1 font-mono cursor-pointer transition-colors"
+                          title="Comparar a última alteração com a versão imediatamente anterior"
+                        >
+                          <GitCompare className="w-3.5 h-3.5" />
+                          <span>último dif</span>
+                        </a>
+                      </>
+                    )}
                   </>
                 )}
                 {revisions[0]?.author && isFeedbackKarmaEnabled && (

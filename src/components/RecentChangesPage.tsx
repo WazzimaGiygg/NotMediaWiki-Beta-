@@ -13,10 +13,12 @@ import {
 import { WikiEvent } from '../types';
 import { api } from '../api';
 import { getAvailableNamespaces, MEDIAWIKI_NAMESPACES, parseTitle } from '../utils/namespaces';
+import { buildArticleDiffHash } from '../utils/diffLinks';
 
 export interface RecentChangesPageProps {
   onNavigateArticle: (slug: string) => void;
   onOpenHistory: (slug: string) => void;
+  onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onOpenUser?: (username: string) => void;
   onOpenSpecialPages?: () => void;
   onOpenCategoryExplorer?: () => void;
@@ -87,6 +89,7 @@ function formatDisplayTitle(slug: string): string {
 export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
   onNavigateArticle,
   onOpenHistory,
+  onOpenDiff,
   onOpenUser,
   onOpenSpecialPages,
   onOpenCategoryExplorer,
@@ -486,15 +489,42 @@ export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
                         className="py-2.5 px-2 hover:bg-slate-50 dark:hover:bg-slate-800/40 rounded transition-colors flex flex-col sm:flex-row sm:items-baseline justify-between gap-1.5 text-xs"
                       >
                         <div className="flex items-baseline gap-2 flex-wrap min-w-0">
-                          <button
-                            type="button"
-                            onClick={() => onOpenHistory(evt.page_title)}
-                            className="text-blue-600 dark:text-blue-400 hover:underline font-mono text-[11px] shrink-0 inline-flex items-center gap-1 cursor-pointer"
-                            title="Ver histórico de revisões desta página"
-                          >
-                            <History className="w-3 h-3" />
-                            <span>histórico</span>
-                          </button>
+                          <span className="inline-flex items-center gap-1 font-mono text-[11px] shrink-0">
+                            <span className="text-slate-400 dark:text-slate-500">(</span>
+                            {!isNew && evt.rev_id ? (
+                              <a
+                                href={buildArticleDiffHash(evt.page_title, evt.rev_id)}
+                                onClick={e => {
+                                  if (onOpenDiff) {
+                                    e.preventDefault();
+                                    onOpenDiff(evt.page_title, evt.rev_id);
+                                  }
+                                }}
+                                className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                title="Ver diferença desta edição (Diff)"
+                              >
+                                dif
+                              </a>
+                            ) : (
+                              <span
+                                className="text-slate-400 dark:text-slate-600 cursor-default"
+                                title="Página nova — não há edição anterior para comparar"
+                              >
+                                dif
+                              </span>
+                            )}
+                            <span className="text-slate-300 dark:text-slate-600">·</span>
+                            <button
+                              type="button"
+                              onClick={() => onOpenHistory(evt.page_title)}
+                              className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                              title="Ver histórico de revisões desta página"
+                            >
+                              <History className="w-3 h-3" />
+                              <span>histórico</span>
+                            </button>
+                            <span className="text-slate-400 dark:text-slate-500">)</span>
+                          </span>
 
                           <span className="text-slate-300 dark:text-slate-700">·</span>
 

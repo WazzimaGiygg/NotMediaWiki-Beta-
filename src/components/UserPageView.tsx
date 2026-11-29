@@ -54,6 +54,8 @@ import {
   getCurrentMonthString,
 } from '../firebase';
 
+import { buildArticleDiffHash } from '../utils/diffLinks';
+
 export type UserPageTab = 'pagina' | 'contribuicoes' | 'tutorial' | 'userboxes' | 'discussao' | 'checklist' | 'karma';
 
 interface UserPageViewProps {
@@ -64,6 +66,7 @@ interface UserPageViewProps {
   onStartChat: (targetUser: UserSession) => void;
   onNavigateArticle?: (slug: string) => void;
   onOpenHistory?: (slug: string) => void;
+  onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onOpenRecentChanges?: () => void;
   onOpenSpecialContributions?: (username: string) => void;
 }
@@ -76,6 +79,7 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
   onStartChat,
   onNavigateArticle,
   onOpenHistory,
+  onOpenDiff,
   onOpenRecentChanges,
   onOpenSpecialContributions,
 }) => {
@@ -209,6 +213,14 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
       onOpenHistory(slug);
     } else if (typeof window !== 'undefined') {
       window.location.hash = `#/history/${encodeURIComponent(slug)}`;
+    }
+  };
+
+  const navigateToDiff = (slug: string, revId?: string, oldRevId?: string) => {
+    if (onOpenDiff) {
+      onOpenDiff(slug, revId, oldRevId);
+    } else if (typeof window !== 'undefined') {
+      window.location.hash = buildArticleDiffHash(slug, revId, oldRevId);
     }
   };
 
@@ -680,13 +692,36 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
                                 </span>
                               )}
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => navigateToHistory(item.articleSlug)}
-                              className="text-[11px] text-slate-500 hover:text-blue-600 dark:hover:text-blue-400 hover:underline shrink-0 cursor-pointer self-start sm:self-auto"
-                            >
-                              histórico
-                            </button>
+                            <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto text-[11px] font-mono">
+                              {!item.isNewPage && item.revisionId ? (
+                                <a
+                                  href={buildArticleDiffHash(item.articleSlug, item.revisionId)}
+                                  onClick={e => {
+                                    e.preventDefault();
+                                    navigateToDiff(item.articleSlug, item.revisionId);
+                                  }}
+                                  className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                                  title="Comparar esta edição com a versão anterior (Diff)"
+                                >
+                                  dif
+                                </a>
+                              ) : (
+                                <span
+                                  className="text-slate-400 dark:text-slate-600"
+                                  title="Criação de página — sem revisão anterior"
+                                >
+                                  dif
+                                </span>
+                              )}
+                              <span className="text-slate-300 dark:text-slate-600">·</span>
+                              <button
+                                type="button"
+                                onClick={() => navigateToHistory(item.articleSlug)}
+                                className="text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 hover:underline cursor-pointer"
+                              >
+                                histórico
+                              </button>
+                            </div>
                           </div>
                         ))}
                       </div>
@@ -899,6 +934,26 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 text-[11px]">
+                        {!item.isNewPage && item.revisionId ? (
+                          <a
+                            href={buildArticleDiffHash(item.articleSlug, item.revisionId)}
+                            onClick={e => {
+                              e.preventDefault();
+                              navigateToDiff(item.articleSlug, item.revisionId);
+                            }}
+                            className="px-2 py-1 rounded text-blue-700 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50 hover:underline font-mono font-medium cursor-pointer whitespace-nowrap"
+                            title="Ver diferenças desta revisão (Diff)"
+                          >
+                            dif
+                          </a>
+                        ) : (
+                          <span
+                            className="px-2 py-1 text-slate-400 dark:text-slate-600 font-mono whitespace-nowrap"
+                            title="Criação de página — sem revisão anterior"
+                          >
+                            dif
+                          </span>
+                        )}
                         <button
                           type="button"
                           onClick={() => navigateToHistory(item.articleSlug)}

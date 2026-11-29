@@ -1,12 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Shuffle, Loader2, Globe, ExternalLink, Sparkles, AlertCircle } from 'lucide-react';
+import { Search, Shuffle, Loader2, Globe, ExternalLink, Sparkles, AlertCircle, GitCompare } from 'lucide-react';
 import { SearchMatch } from '../types';
 import { api } from '../api';
 import { PRIMARY_CANONICAL_ORIGIN } from '../utils/seoManager';
+import { DiffLookupInput } from './DiffLookupInput';
+import { buildArticleDiffHash, looksLikeDiffOrRevisionInput } from '../utils/diffLinks';
 
 interface SearchResultsProps {
   initialQuery: string;
+  activeArticleSlug?: string;
   onNavigateArticle: (slug: string) => void;
+  onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onRandomArticle?: () => void;
 }
 
@@ -18,24 +22,36 @@ interface GroundedSearchResult {
 
 export const SearchResults: React.FC<SearchResultsProps> = ({
   initialQuery,
+  activeArticleSlug,
   onNavigateArticle,
+  onOpenDiff,
   onRandomArticle,
 }) => {
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<SearchMatch[]>([]);
   const [loading, setLoading] = useState(false);
   const [randomLoading, setRandomLoading] = useState(false);
+  const [diffLookupNotice, setDiffLookupNotice] = useState<string | null>(null);
 
   // Google Search Grounding state
   const [groundedData, setGroundedData] = useState<GroundedSearchResult | null>(null);
   const [groundingLoading, setGroundingLoading] = useState(false);
   const [groundingError, setGroundingError] = useState<string | null>(null);
 
+  const openDiffTarget = (slug: string, revId?: string, oldRevId?: string) => {
+    if (onOpenDiff) {
+      onOpenDiff(slug, revId, oldRevId);
+    } else {
+      window.location.hash = buildArticleDiffHash(slug, revId, oldRevId);
+    }
+  };
+
   const performSearch = (q: string) => {
     if (!q.trim()) return;
     setLoading(true);
     setGroundedData(null);
     setGroundingError(null);
+    setDiffLookupNotice(null);
     api.searchArticles(q)
       .then(res => {
         setResults(res);
@@ -89,9 +105,22 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     performSearch(initialQuery);
   }, [initialQuery]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    performSearch(query);
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setDiffLookupNotice(null);
+
+    if (looksLikeDiffOrRevisionInput(trimmed)) {
+      const resolved = await api.resolveDiffLookup(trimmed, activeArticleSlug);
+      if (resolved.valid && resolved.slug && resolved.diffRevId) {
+        openDiffTarget(resolved.slug, resolved.diffRevId, resolved.oldRevId);
+        return;
+      }
+      setDiffLookupNotice(resolved.error || null);
+    }
+
+    performSearch(trimmed);
   };
 
   return (
@@ -125,8 +154,11 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           <input
             type="text"
             value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder="Pesquisar artigos, categorias e wikitexto..."
+            onChange={e => {
+              setQuery(e.target.value);
+              if (diffLookupNotice) setDiffLookupNotice(null);
+            }}
+            placeholder="Pesquisar artigos, categorias, wikitexto, ID rev-... ou link de diff..."
             className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg pl-9 pr-4 py-2 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600"
           />
         </div>
@@ -161,6 +193,25 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
           <span className="hidden md:inline">Aleatório</span>
         </button>
       </form>
+
+      {diffLookupNotice && (
+        <div
+          role="alert"
+          className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-center gap-2"
+        >
+          <GitCompare className="w-4 h-4 shrink-0" />
+          <span>{diffLookupNotice} Exibindo resultados de busca textual abaixo.</span>
+        </div>
+      )}
+
+      {/* Dedicated Revision ID / Diff Link Direct Lookup Panel */}
+      <DiffLookupInput
+        variant="panel"
+        activeArticleSlug={activeArticleSlug}
+        onOpenDiff={onOpenDiff}
+        inputTestId="search-diff-lookup-input"
+        submitTestId="search-diff-lookup-submit"
+      />
 
       {loading ? (
         <div className="py-12 text-center text-xs font-mono text-slate-400 flex items-center justify-center gap-2">

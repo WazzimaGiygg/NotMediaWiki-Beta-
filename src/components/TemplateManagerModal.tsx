@@ -456,6 +456,7 @@ export const TemplateManagerModal: React.FC<TemplateManagerModalProps> = ({
                   { id: 'infocaixa' as CategoryFilter, label: 'Infocaixas' },
                   { id: 'editorial' as CategoryFilter, label: 'Editorial' },
                   { id: 'dados' as CategoryFilter, label: 'Dados & Ref.' },
+                  { id: 'administracao' as CategoryFilter, label: 'Admin & Burocratas' },
                   { id: 'custom' as CategoryFilter, label: `Personalizadas (${localCustomTemplates.length})` },
                 ].map(tab => (
                   <button

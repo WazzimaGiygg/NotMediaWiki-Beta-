@@ -43,6 +43,7 @@ import { FileUploadPanel } from './FileUploadPanel';
 import { BUILTIN_MEDIAWIKI_TEMPLATES, TEMPLATE_CATEGORY_LABELS } from '../data/defaultTemplates';
 import { TEMPLATE_EXAMPLE_SLUG } from '../data/templateExampleArticle';
 import { extractTemplateDeclaredParams } from '../utils/templateEngine';
+import { buildArticleDiffHash } from '../utils/diffLinks';
 import { useExtensions } from '../context/ExtensionsContext';
 
 function resolveSpecialPageTarget(raw?: string): { page: string; contribFilter?: string } {
@@ -102,6 +103,7 @@ interface SpecialPagesHubProps {
   onNavigateArticle: (slug: string) => void;
   onOpenEdit: (slug: string) => void;
   onOpenHistory: (slug: string) => void;
+  onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onOpenUser?: (username: string) => void;
   currentUser?: UserSession | null;
   onRandomArticle?: () => void;
@@ -112,6 +114,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
   onNavigateArticle,
   onOpenEdit,
   onOpenHistory,
+  onOpenDiff,
   onOpenUser,
   currentUser,
   onRandomArticle,
@@ -543,6 +546,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
           initialEvents={events.length > 0 ? events : undefined}
           onNavigateArticle={onNavigateArticle}
           onOpenHistory={onOpenHistory}
+          onOpenDiff={onOpenDiff}
           onOpenUser={
             onOpenUser ||
             (username => {
@@ -795,26 +799,58 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
                 {contribUser ? 'Nenhuma edição encontrada para este usuário.' : 'Digite o nome do editor acima para listar as contribuições.'}
               </div>
             ) : (
-              userContributions.map(evt => (
-                <div key={evt.id} className="py-2.5 flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono text-slate-400">
-                      {new Date(evt.rev_timestamp).toLocaleDateString('pt-BR')} {new Date(evt.rev_timestamp).toLocaleTimeString('pt-BR')}
-                    </span>
-                    <button
-                      onClick={() => onNavigateArticle(evt.page_title)}
-                      className="font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
-                    >
-                      {evt.page_title}
-                    </button>
-                    {evt.comment && (
-                      <span className="text-slate-500 italic text-[11px]">
-                        ({evt.comment})
+              userContributions.map(evt => {
+                const isNewPage = evt.type === 'new';
+                return (
+                  <div key={evt.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
+                      <span className="inline-flex items-center gap-1 font-mono text-[11px] shrink-0">
+                        <span className="text-slate-400">(</span>
+                        {!isNewPage && evt.rev_id ? (
+                          <a
+                            href={buildArticleDiffHash(evt.page_title, evt.rev_id)}
+                            onClick={e => {
+                              if (onOpenDiff) {
+                                e.preventDefault();
+                                onOpenDiff(evt.page_title, evt.rev_id);
+                              }
+                            }}
+                            className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                            title="Ver diferenças desta revisão (Diff)"
+                          >
+                            dif
+                          </a>
+                        ) : (
+                          <span className="text-slate-400" title="Página nova — sem revisão anterior">dif</span>
+                        )}
+                        <span className="text-slate-300 dark:text-slate-600">·</span>
+                        <button
+                          type="button"
+                          onClick={() => onOpenHistory(evt.page_title)}
+                          className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer"
+                        >
+                          histórico
+                        </button>
+                        <span className="text-slate-400">)</span>
                       </span>
-                    )}
+                      <span className="text-[10px] font-mono tabular-nums text-slate-400">
+                        {new Date(evt.rev_timestamp).toLocaleDateString('pt-BR')} {new Date(evt.rev_timestamp).toLocaleTimeString('pt-BR')}
+                      </span>
+                      <button
+                        onClick={() => onNavigateArticle(evt.page_title)}
+                        className="font-bold text-blue-700 dark:text-blue-400 hover:underline cursor-pointer"
+                      >
+                        {evt.page_title}
+                      </button>
+                      {evt.comment && (
+                        <span className="text-slate-500 italic text-[11px]">
+                          ({evt.comment})
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

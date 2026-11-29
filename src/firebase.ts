@@ -928,6 +928,55 @@ export async function fetchRevisionsFromFirestore(slug: string): Promise<Revisio
 }
 
 /**
+ * Fetches a single revision by revision ID directly from Firestore.
+ * Checks document ID, revisions.id field, and wiki_events fallback.
+ */
+export async function fetchRevisionByIdFromFirestore(revId: string): Promise<Revision | null> {
+  const cleanId = (revId || '').trim();
+  if (!cleanId) return null;
+
+  try {
+    const directSnap = await getDoc(doc(db, 'revisions', cleanId));
+    if (directSnap.exists()) {
+      const data = directSnap.data() as Revision;
+      return { ...data, id: data.id || directSnap.id };
+    }
+
+    const idQuery = query(collection(db, 'revisions'), where('id', '==', cleanId), limit(1));
+    const idSnap = await getDocs(idQuery);
+    let found: Revision | null = null;
+    idSnap.forEach(docSnap => {
+      if (!found) {
+        const data = docSnap.data() as Revision;
+        found = { ...data, id: data.id || docSnap.id };
+      }
+    });
+    if (found) return found;
+
+    // Fallback via wiki_events rev_id -> article revisions lookup
+    const eventQuery = query(collection(db, 'wiki_events'), where('rev_id', '==', cleanId), limit(1));
+    const eventSnap = await getDocs(eventQuery);
+    let pageTitle = '';
+    eventSnap.forEach(docSnap => {
+      if (!pageTitle) {
+        const data = docSnap.data() as { page_title?: string };
+        pageTitle = (data.page_title || '').trim();
+      }
+    });
+    if (pageTitle) {
+      const slugRevs = await fetchRevisionsFromFirestore(pageTitle.replace(/\s+/g, '_'));
+      const exactRev = slugRevs.find(r => r.id === cleanId);
+      if (exactRev) return exactRev;
+    }
+
+    return null;
+  } catch (err) {
+    console.warn(`Error fetching revision ${cleanId} from Firestore:`, err);
+    return null;
+  }
+}
+
+/**
  * Fetches all contributions (revisions + wiki_events + fallback articles) by a user from Firestore
  */
 export async function fetchUserContributionsFromFirestore(

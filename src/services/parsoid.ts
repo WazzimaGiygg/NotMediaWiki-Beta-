@@ -550,13 +550,36 @@ export class ClientParsoidService {
       }${caption ? `<figcaption class="mt-1.5 text-xs text-slate-600 dark:text-slate-400">${escapeAttrAndText(caption)}</figcaption>` : ''}</figure>`;
     });
 
-    // 7. Internal Links: [[Target|Text]], [[Target]], and inline [[:Categoria:Foo]]
+    // 7. Internal Links: [[Target|Text]], [[Target]], [[Especial:Diff/...]], and inline [[:Categoria:Foo]]
     processed = processed.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => {
       const rawTarget = target.trim();
       const linkTarget = rawTarget.replace(/^:/, '').trim();
       const displayLabel = (label || linkTarget).trim();
       internalLinks.push(linkTarget);
       ast.push({ type: 'InternalLink', target: linkTarget, label: displayLabel });
+
+      const diffLinkMatch = linkTarget.match(/^(?:Especial|Special):Diff\/(.+)$/i);
+      if (diffLinkMatch) {
+        const segments = diffLinkMatch[1].split('/').map((s: string) => s.trim()).filter(Boolean);
+        let diffSlug = pageTitle;
+        let revNew = '';
+        let revOld = '';
+        if (segments.length >= 3) {
+          revOld = segments[segments.length - 1];
+          revNew = segments[segments.length - 2];
+          diffSlug = segments.slice(0, -2).join('/');
+        } else if (segments.length === 2) {
+          diffSlug = segments[0];
+          revNew = segments[1];
+        } else if (segments.length === 1) {
+          revNew = segments[0];
+        }
+        const safeSlug = encodeURIComponent(diffSlug.replace(/ /g, '_'));
+        const diffHref = revNew
+          ? `#/history/${safeSlug}?diff=${encodeURIComponent(revNew)}${revOld ? `&old=${encodeURIComponent(revOld)}` : ''}`
+          : `#/history/${safeSlug}`;
+        return `<a href="${escapeAttrAndText(diffHref)}" class="wiki-link wiki-diff-link text-blue-700 dark:text-blue-400 hover:underline font-medium" data-diff-slug="${escapeAttrAndText(diffSlug)}"${revNew ? ` data-diff-rev="${escapeAttrAndText(revNew)}"` : ''}${revOld ? ` data-diff-old="${escapeAttrAndText(revOld)}"` : ''}>${escapeAttrAndText(displayLabel)}</a>`;
+      }
 
       if (linkTarget.startsWith('User:')) {
         return `<a href="#/user/${encodeURIComponent(linkTarget.replace('User:', ''))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${displayLabel}</a>`;

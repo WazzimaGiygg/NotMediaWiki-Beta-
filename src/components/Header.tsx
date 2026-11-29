@@ -34,6 +34,9 @@ import {
   Star,
   Palette,
   Smartphone,
+  GitCompare,
+  AlertCircle,
+  ArrowRight,
 } from 'lucide-react';
 import { UserSession, VpnDetectionLog, ArticleNotification, WatchlistSubscription } from '../types';
 import { api } from '../api';
@@ -47,6 +50,12 @@ import {
 } from '../firebase';
 import { mergeArticleNotifications, WebPushPermissionStatus } from '../services/notificationService';
 import { FcmTopicSubscriptions } from './FcmTopicSubscriptions';
+import { DiffLookupInput } from './DiffLookupInput';
+import {
+  buildArticleDiffHash,
+  looksLikeDiffOrRevisionInput,
+  parseDiffLookupInput,
+} from '../utils/diffLinks';
 import { onAuthStateChanged } from 'firebase/auth';
 import { wrapExternalUrl } from '../utils/urlHelper';
 import { performVpnAudit } from '../utils/vpnDetector';
@@ -69,6 +78,7 @@ interface HeaderProps {
   onOpenChecklist?: () => void;
   onRandomArticle?: () => void;
   onOpenAppOptions?: () => void;
+  onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -88,6 +98,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenChecklist,
   onRandomArticle,
   onOpenAppOptions,
+  onOpenDiff,
 }) => {
   const [internalProgress, setInternalProgress] = useState<number>(0);
   const activeProgress = readingProgress !== undefined ? readingProgress : internalProgress;
@@ -114,12 +125,22 @@ export const Header: React.FC<HeaderProps> = ({
   };
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [isResolvingDiff, setIsResolvingDiff] = useState(false);
+  const [diffSearchError, setDiffSearchError] = useState<string | null>(null);
+  const [isDiffPopoverOpen, setIsDiffPopoverOpen] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [googleUserEmail, setGoogleUserEmail] = useState<string | null>(null);
   const [monthlyPoints, setMonthlyPoints] = useState<number>(0);
   const searchRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const diffPopoverRef = useRef<HTMLDivElement>(null);
+
+  const searchDiffCandidate = React.useMemo(() => {
+    const trimmed = searchQuery.trim();
+    if (!looksLikeDiffOrRevisionInput(trimmed)) return null;
+    return parseDiffLookupInput(trimmed, activeArticleSlug);
+  }, [searchQuery, activeArticleSlug]);
   const {
     isExtensionEnabled,
     supportTicketsConfig,
@@ -373,6 +394,9 @@ export const Header: React.FC<HeaderProps> = ({
         setShowSuggestions(false);
         setSelectedIndex(-1);
       }
+      if (diffPopoverRef.current && !diffPopoverRef.current.contains(e.target as Node)) {
+        setIsDiffPopoverOpen(false);
+      }
     }
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
@@ -544,22 +568,64 @@ export const Header: React.FC<HeaderProps> = ({
     }
   };
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const tryOpenDiffFromSearch = async (rawValue: string): Promise<boolean> => {
+    setIsResolvingDiff(true);
+    setDiffSearchError(null);
+    try {
+      const resolution = await api.resolveDiffLookup(rawValue, activeArticleSlug);
+      if (resolution.valid && resolution.slug && resolution.diffRevId) {
+        setShowSuggestions(false);
+        setSearchQuery('');
+        setSelectedIndex(-1);
+        if (onOpenDiff) {
+          onOpenDiff(resolution.slug, resolution.diffRevId, resolution.oldRevId);
+        } else {
+          window.location.hash = buildArticleDiffHash(
+            resolution.slug,
+            resolution.diffRevId,
+            resolution.oldRevId
+          );
+        }
+        return true;
+      }
+      setDiffSearchError(resolution.error || 'ID de revisão ou link de diff inválido.');
+      setShowSuggestions(true);
+      return false;
+    } catch {
+      setDiffSearchError('Falha ao consultar a revisão informada.');
+      setShowSuggestions(true);
+      return false;
+    } finally {
+      setIsResolvingDiff(false);
+    }
+  };
+
+  const handleSearchSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!searchQuery.trim()) return;
-    setShowSuggestions(false);
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+
     if (selectedIndex >= 0 && selectedIndex < suggestions.length) {
+      setShowSuggestions(false);
       onNavigateArticle(suggestions[selectedIndex].slug);
       setSearchQuery('');
       setSelectedIndex(-1);
       return;
     }
-    const exact = suggestions.find(s => s.title.toLowerCase() === searchQuery.toLowerCase().trim());
+
+    if (searchDiffCandidate) {
+      const opened = await tryOpenDiffFromSearch(trimmed);
+      if (opened) return;
+      return;
+    }
+
+    setShowSuggestions(false);
+    const exact = suggestions.find(s => s.title.toLowerCase() === trimmed.toLowerCase());
     if (exact) {
       onNavigateArticle(exact.slug);
       setSearchQuery('');
     } else {
-      onOpenSearch(searchQuery);
+      onOpenSearch(trimmed);
     }
     setSelectedIndex(-1);
   };
@@ -821,14 +887,16 @@ export const Header: React.FC<HeaderProps> = ({
               value={searchQuery}
               onChange={e => {
                 setSearchQuery(e.target.value);
+                if (diffSearchError) setDiffSearchError(null);
                 setShowSuggestions(true);
               }}
               onFocus={() => setShowSuggestions(true)}
               onKeyDown={handleInputKeyDown}
-              placeholder={`Pesquisar artigos no ${siteTitleConfig.siteTitle}...`}
+              placeholder={`Pesquisar artigos no ${siteTitleConfig.siteTitle} (ou ID rev-... / diff)...`}
+              aria-label="Pesquisar artigos, ID de revisão ou link de diff"
               className="w-full bg-slate-50 dark:bg-slate-800 hover:bg-slate-100/80 dark:hover:bg-slate-750 focus:bg-white dark:focus:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 pl-9 pr-14 py-1.5 rounded border border-slate-200 dark:border-slate-700 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 font-sans"
             />
-            {isSearching ? (
+            {isSearching || isResolvingDiff ? (
               <Loader2 className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-blue-500 animate-spin" />
             ) : searchQuery ? (
               <button
@@ -836,6 +904,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => {
                   setSearchQuery('');
                   setSuggestions([]);
+                  setDiffSearchError(null);
                   setSelectedIndex(-1);
                   inputRef.current?.focus();
                 }}
@@ -890,10 +959,91 @@ export const Header: React.FC<HeaderProps> = ({
                       Special:Random
                     </span>
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowSuggestions(false);
+                      setIsDiffPopoverOpen(true);
+                    }}
+                    className="w-full text-left px-3 py-2 text-xs rounded-md hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-between gap-2 transition-colors cursor-pointer group"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-7 h-7 rounded-md bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                        <GitCompare className="w-3.5 h-3.5" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-slate-900 dark:text-slate-100 group-hover:text-blue-600 dark:group-hover:text-blue-400">
+                          Ir para Revisão ou Link de Diff
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          Carregar comparação direta por ID rev-... ou URL de diff
+                        </div>
+                      </div>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400 bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded">
+                      Diff
+                    </span>
+                  </button>
                 </div>
               ) : (
                 /* Active query suggestions list */
                 <>
+                  {searchDiffCandidate && (
+                    <div className="border-b border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        data-testid="header-search-diff-action"
+                        onClick={() => {
+                          void tryOpenDiffFromSearch(searchQuery.trim());
+                        }}
+                        disabled={isResolvingDiff}
+                        className="w-full text-left px-3 py-2.5 bg-blue-50/90 dark:bg-blue-950/50 hover:bg-blue-100/90 dark:hover:bg-blue-900/50 text-blue-900 dark:text-blue-100 flex items-center justify-between gap-2 cursor-pointer transition-colors disabled:opacity-50"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <GitCompare className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                          <div className="min-w-0">
+                            <div className="text-xs font-semibold truncate">
+                              Abrir comparação direta:{' '}
+                              <span className="font-mono tabular-nums text-blue-700 dark:text-blue-300">
+                                {searchDiffCandidate.diffRevId}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                              {searchDiffCandidate.slug
+                                ? `Artigo: ${searchDiffCandidate.slug.replace(/_/g, ' ')}`
+                                : 'Validar revisão e carregar diff automaticamente'}
+                              {searchDiffCandidate.oldRevId
+                                ? ` · anterior ${searchDiffCandidate.oldRevId}`
+                                : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <ArrowRight className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+                      </button>
+                      {diffSearchError && (
+                        <div
+                          role="alert"
+                          className="px-3 py-2 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-200 text-xs flex items-center justify-between gap-2"
+                        >
+                          <span className="flex items-center gap-1.5 min-w-0">
+                            <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                            <span>{diffSearchError}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowSuggestions(false);
+                              onOpenSearch(searchQuery.trim());
+                            }}
+                            className="text-[11px] font-semibold underline shrink-0 cursor-pointer"
+                          >
+                            Buscar texto
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   <div className="px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                     <span>Resultados da Busca Rápida</span>
                     {isSearching ? (
@@ -1027,8 +1177,43 @@ export const Header: React.FC<HeaderProps> = ({
           <div className="flex-1" />
         )}
 
-        {/* Action Controls: New Page & Authentication */}
+        {/* Action Controls: Diff Lookup, New Page & Authentication */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Direct Revision / Diff Lookup Trigger & Popover */}
+          <div ref={diffPopoverRef} className="relative">
+            <button
+              type="button"
+              data-testid="header-diff-toggle"
+              onClick={() => setIsDiffPopoverOpen(prev => !prev)}
+              aria-expanded={isDiffPopoverOpen}
+              aria-label="Pesquisar por ID de revisão ou link de diff"
+              className={`px-2.5 py-1.5 border rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap ${
+                isDiffPopoverOpen
+                  ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300'
+                  : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200'
+              }`}
+              title="Pesquisar diretamente por ID de revisão ou link de diff"
+            >
+              <GitCompare className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span className="hidden md:inline">Diff / Rev</span>
+            </button>
+
+            {isDiffPopoverOpen && (
+              <div className="absolute right-0 mt-2 z-50">
+                <DiffLookupInput
+                  variant="compact"
+                  activeArticleSlug={activeArticleSlug}
+                  onOpenDiff={onOpenDiff}
+                  onResolved={() => setIsDiffPopoverOpen(false)}
+                  onClose={() => setIsDiffPopoverOpen(false)}
+                  autoFocus
+                  inputTestId="header-diff-lookup-input"
+                  submitTestId="header-diff-lookup-submit"
+                />
+              </div>
+            )}
+          </div>
+
           {/* Special:Random / Artigo Aleatório Action Button */}
           {isRandomEnabled && (
             <button

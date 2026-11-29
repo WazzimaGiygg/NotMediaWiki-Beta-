@@ -57,6 +57,7 @@ interface DevAdminDashboardProps {
   currentUser: UserSession | null;
   onUserChanged?: (user: UserSession) => void;
   onNavigateArticle: (slug: string) => void;
+  onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onBackToReader: () => void;
   initialTab?: string;
 }
@@ -66,6 +67,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   currentUser,
   onUserChanged,
   onNavigateArticle,
+  onOpenDiff,
   onBackToReader,
   initialTab = 'users',
 }) => {
@@ -461,7 +463,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
 
         {activeTab === 'events' && (
           isEventsEnabled ? (
-            <EventStreamViewer onNavigateArticle={onNavigateArticle} />
+            <EventStreamViewer onNavigateArticle={onNavigateArticle} onOpenDiff={onOpenDiff} />
           ) : (
             <DisabledFeatureNotice
               title="EventStreams"

@@ -42,6 +42,12 @@ import { isRuntimeExtensionEnabled } from './extensions';
 import { getChatbotBlockerConfig } from './extensions/chatbotBlockerExtension';
 import { detectChatbotClientAccess } from './utils/chatbotGuard';
 import { ChatbotBlockedScreen } from './components/ChatbotBlockedScreen';
+import {
+  buildArticleDiffHash,
+  parseArticleDiffHash,
+  parseSpecialDiffTarget,
+  ParsedDiffTarget,
+} from './utils/diffLinks';
 
 interface WikiAppShellProps {
   currentUser: UserSession | null;
@@ -82,6 +88,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
   const [isIframeBlocked] = useState<boolean>(() => enforceFrameBusting());
   const [currentView, setCurrentView] = useState<string>('home');
   const [activeArticleSlug, setActiveArticleSlug] = useState<string>('MediaWiki');
+  const [historyDiffTarget, setHistoryDiffTarget] = useState<ParsedDiffTarget | null>(null);
   const [specialPageName, setSpecialPageName] = useState<string>('SpecialPages');
   const [userPageInitialTab, setUserPageInitialTab] = useState<UserPageTab>('pagina');
   const [activePortal, setActivePortal] = useState<'livros' | 'universitario' | 'jornal'>('livros');
@@ -240,6 +247,13 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         setCurrentView('recent_changes');
       } else if (hash.startsWith('#/wiki/Special:') || hash.startsWith('#/wiki/Especial:')) {
         const rawSpecial = decodeURIComponent(hash.replace('#/wiki/', ''));
+        const specialDiff = parseSpecialDiffTarget(rawSpecial, activeArticleSlug);
+        if (specialDiff) {
+          setActiveArticleSlug(specialDiff.slug);
+          setHistoryDiffTarget(specialDiff);
+          setCurrentView('history');
+          return;
+        }
         const colonIdx = rawSpecial.indexOf(':');
         const spName = colonIdx >= 0 ? rawSpecial.substring(colonIdx + 1) : 'SpecialPages';
         const normalized = spName.toLowerCase().replace(/[\s_-]+/g, '').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -261,6 +275,13 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         }
       } else if (hash === '#/special' || hash === '#/especial' || hash.startsWith('#/special/') || hash.startsWith('#/especial/')) {
         const spName = decodeURIComponent(hash.replace(/^#\/(?:special|especial)\/?/i, '')) || 'SpecialPages';
+        const specialDiff = parseSpecialDiffTarget(`Special:${spName}`, activeArticleSlug);
+        if (specialDiff) {
+          setActiveArticleSlug(specialDiff.slug);
+          setHistoryDiffTarget(specialDiff);
+          setCurrentView('history');
+          return;
+        }
         const normalized = spName.toLowerCase().replace(/[\s_-]+/g, '').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
         if (['random', 'paginaaleatoria', 'aleatoria', 'aleatorio'].includes(normalized)) {
           handleRandomArticle();
@@ -281,6 +302,13 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
       } else if (hash.startsWith('#/wiki/')) {
         const slug = decodeURIComponent(hash.replace('#/wiki/', ''));
         if (slug.startsWith('Special:') || slug.startsWith('Especial:')) {
+          const specialDiff = parseSpecialDiffTarget(slug, activeArticleSlug);
+          if (specialDiff) {
+            setActiveArticleSlug(specialDiff.slug);
+            setHistoryDiffTarget(specialDiff);
+            setCurrentView('history');
+            return;
+          }
           const colonIdx = slug.indexOf(':');
           const spName = colonIdx >= 0 ? slug.substring(colonIdx + 1) : 'SpecialPages';
           const normalized = spName.toLowerCase().replace(/[\s_-]+/g, '').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -308,10 +336,13 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         const slug = decodeURIComponent(hash.replace('#/edit/', ''));
         setActiveArticleSlug(slug);
         setCurrentView('editor');
-      } else if (hash.startsWith('#/history/')) {
-        const slug = decodeURIComponent(hash.replace('#/history/', ''));
-        setActiveArticleSlug(slug);
-        setCurrentView('history');
+      } else if (hash.startsWith('#/history/') || hash.startsWith('#/diff/')) {
+        const parsedDiff = parseArticleDiffHash(hash);
+        if (parsedDiff) {
+          setActiveArticleSlug(parsedDiff.slug);
+          setHistoryDiffTarget(parsedDiff.diffRevId ? parsedDiff : null);
+          setCurrentView('history');
+        }
       } else if (hash === '#/arbitration' || hash === '#/conselho-arbitragem') {
         setAdminSubTab('arbitration');
         setCurrentView('dev_admin');
@@ -487,6 +518,11 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
 
   const handleNavigateArticle = (slug: string) => {
     if (slug.startsWith('Special:') || slug.startsWith('Especial:')) {
+      const specialDiff = parseSpecialDiffTarget(slug, activeArticleSlug);
+      if (specialDiff) {
+        handleOpenDiff(specialDiff.slug, specialDiff.diffRevId, specialDiff.oldRevId);
+        return;
+      }
       const colonIdx = slug.indexOf(':');
       const spName = colonIdx >= 0 ? slug.substring(colonIdx + 1) : 'SpecialPages';
       const normalized = spName.toLowerCase().replace(/_/g, '').normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -524,9 +560,17 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
   };
 
   const handleOpenHistory = (slug: string) => {
+    setHistoryDiffTarget(null);
     setActiveArticleSlug(slug);
     setCurrentView('history');
     window.location.hash = `#/history/${encodeURIComponent(slug)}`;
+  };
+
+  const handleOpenDiff = (slug: string, revId?: string, oldRevId?: string) => {
+    setHistoryDiffTarget(revId ? { slug, diffRevId: revId, oldRevId } : null);
+    setActiveArticleSlug(slug);
+    setCurrentView('history');
+    window.location.hash = buildArticleDiffHash(slug, revId, oldRevId);
   };
 
   const handleOpenUserByUsername = (username: string) => {
@@ -785,6 +829,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
           onOpenChecklist={() => setIsChecklistOpen(true)}
           onRandomArticle={handleRandomArticle}
           onOpenAppOptions={() => setIsAppModalOpen(true)}
+          onOpenDiff={handleOpenDiff}
         />
       )}
 
@@ -833,6 +878,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 onNavigate={handleNavigateArticle}
                 onEdit={handleOpenEdit}
                 onHistory={handleOpenHistory}
+                onDiff={handleOpenDiff}
                 onNewArticle={() => setIsNewArticleModalOpen(true)}
                 onProgressChange={setReadingProgress}
                 onOpenChecklist={() => setIsChecklistOpen(true)}
@@ -906,6 +952,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 }}
                 onNavigateArticle={handleNavigateArticle}
                 onOpenHistory={handleOpenHistory}
+                onOpenDiff={handleOpenDiff}
                 onOpenRecentChanges={() => {
                   setCurrentView('recent_changes');
                   window.location.hash = '#/mudancas-recentes';
@@ -971,6 +1018,16 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 onNavigateArticle={handleNavigateArticle}
                 onBackToReader={() => handleNavigateArticle(activeArticleSlug)}
                 onEditArticle={handleOpenEdit}
+                initialDiffNewId={
+                  historyDiffTarget?.slug === activeArticleSlug
+                    ? historyDiffTarget.diffRevId
+                    : undefined
+                }
+                initialDiffOldId={
+                  historyDiffTarget?.slug === activeArticleSlug
+                    ? historyDiffTarget.oldRevId
+                    : undefined
+                }
               />
             ) : (
               <DisabledExtensionView
@@ -1041,6 +1098,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
               currentUser={currentUser}
               onUserChanged={setCurrentUser}
               onNavigateArticle={handleNavigateArticle}
+              onOpenDiff={handleOpenDiff}
               onBackToReader={() => {
                 setCurrentView('reader');
                 window.location.hash = `#/wiki/${encodeURIComponent(activeArticleSlug)}`;
@@ -1056,6 +1114,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
               <RecentChangesPage
                 onNavigateArticle={handleNavigateArticle}
                 onOpenHistory={handleOpenHistory}
+                onOpenDiff={handleOpenDiff}
                 onOpenUser={handleOpenUserByUsername}
                 onOpenSpecialPages={() => {
                   setSpecialPageName('SpecialPages');
@@ -1094,6 +1153,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 onNavigateArticle={handleNavigateArticle}
                 onOpenEdit={handleOpenEdit}
                 onOpenHistory={handleOpenHistory}
+                onOpenDiff={handleOpenDiff}
                 onOpenUser={handleOpenUserByUsername}
                 onRandomArticle={handleRandomArticle}
               />
@@ -1119,7 +1179,9 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
             {isCirrusSearchEnabled ? (
               <SearchResults
                 initialQuery={searchQuery}
+                activeArticleSlug={activeArticleSlug}
                 onNavigateArticle={handleNavigateArticle}
+                onOpenDiff={handleOpenDiff}
                 onRandomArticle={handleRandomArticle}
               />
             ) : (

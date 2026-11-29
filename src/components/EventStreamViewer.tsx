@@ -3,12 +3,14 @@ import { Radio, Pause, Play, Trash2, ArrowUpRight, Code, ShieldCheck } from 'luc
 import { WikiEvent } from '../types';
 import { api } from '../api';
 import { subscribeToFirestoreEvents } from '../firebase';
+import { buildArticleDiffHash } from '../utils/diffLinks';
 
 interface EventStreamViewerProps {
   onNavigateArticle: (slug: string) => void;
+  onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
 }
 
-export const EventStreamViewer: React.FC<EventStreamViewerProps> = ({ onNavigateArticle }) => {
+export const EventStreamViewer: React.FC<EventStreamViewerProps> = ({ onNavigateArticle, onOpenDiff }) => {
   const [events, setEvents] = useState<WikiEvent[]>([]);
   const [connected, setConnected] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -183,6 +185,25 @@ export const EventStreamViewer: React.FC<EventStreamViewerProps> = ({ onNavigate
                     <span>sha1: {evt.rev_sha1}</span>
                     <span aria-hidden="true">·</span>
                     <span className="text-slate-400">rev: {evt.rev_id}</span>
+                    {evt.type !== 'new' && evt.rev_id && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <a
+                          href={buildArticleDiffHash(evt.page_title, evt.rev_id)}
+                          onClick={e => {
+                            e.stopPropagation();
+                            if (onOpenDiff) {
+                              e.preventDefault();
+                              onOpenDiff(evt.page_title, evt.rev_id);
+                            }
+                          }}
+                          className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                          title="Comparar esta edição com a versão anterior"
+                        >
+                          ver diff
+                        </a>
+                      </>
+                    )}
                   </div>
                 </div>
               );

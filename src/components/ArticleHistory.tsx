@@ -23,11 +23,13 @@ import {
   WrapText,
   ExternalLink,
   Printer,
+  Link2,
 } from 'lucide-react';
 import { Revision, Article, UserSession } from '../types';
 import { api } from '../api';
 import { clientParsoid } from '../services/parsoid';
 import { computeSideBySideDiff, DiffWordChunk } from '../utils/diffHelper';
+import { buildArticleDiffHash } from '../utils/diffLinks';
 import { WikiReportModal } from './WikiReportModal';
 import { buildHistoryReportData } from '../utils/reportGenerator';
 
@@ -37,6 +39,8 @@ export interface ArticleHistoryProps {
   onNavigateArticle: (slug: string) => void;
   onBackToReader: () => void;
   onEditArticle: (slug: string) => void;
+  initialDiffNewId?: string;
+  initialDiffOldId?: string;
 }
 
 export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
@@ -45,6 +49,8 @@ export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
   onNavigateArticle,
   onBackToReader,
   onEditArticle,
+  initialDiffNewId,
+  initialDiffOldId,
 }) => {
   const [article, setArticle] = useState<Article | null>(null);
   const [revisions, setRevisions] = useState<Revision[]>([]);
@@ -58,6 +64,7 @@ export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
   const [filterMode, setFilterMode] = useState<'all' | 'changes-only'>('all');
   const [wordWrap, setWordWrap] = useState<boolean>(true);
   const [currentChangeIndex, setCurrentChangeIndex] = useState<number>(0);
+  const [copiedDiffLink, setCopiedDiffLink] = useState<boolean>(false);
   const diffSectionRef = useRef<HTMLDivElement>(null);
 
   // Filters for revision list
@@ -89,7 +96,21 @@ export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
         if (!isMounted) return;
         setArticle(art);
         setRevisions(revs);
-        if (revs.length >= 2) {
+        const targetNewIdx = initialDiffNewId
+          ? revs.findIndex(r => r.id === initialDiffNewId)
+          : -1;
+        if (targetNewIdx !== -1) {
+          const resolvedNewId = revs[targetNewIdx].id;
+          const hasExplicitOld = initialDiffOldId && revs.some(r => r.id === initialDiffOldId);
+          const resolvedOldId = hasExplicitOld
+            ? initialDiffOldId!
+            : revs[targetNewIdx + 1]?.id || revs[targetNewIdx].id;
+          setRevNewId(resolvedNewId);
+          setRevOldId(resolvedOldId);
+          setTimeout(() => {
+            diffSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+          }, 50);
+        } else if (revs.length >= 2) {
           setRevNewId(revs[0].id);
           setRevOldId(revs[1].id);
         } else if (revs.length === 1) {
@@ -106,6 +127,22 @@ export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
 
     return () => { isMounted = false; };
   }, [slug]);
+
+  // Sync deep-linked diff parameters if updated while already viewing history
+  useEffect(() => {
+    if (!initialDiffNewId || revisions.length === 0) return;
+    const targetNewIdx = revisions.findIndex(r => r.id === initialDiffNewId);
+    if (targetNewIdx === -1) return;
+    const resolvedNewId = revisions[targetNewIdx].id;
+    const hasExplicitOld = initialDiffOldId && revisions.some(r => r.id === initialDiffOldId);
+    const resolvedOldId = hasExplicitOld
+      ? initialDiffOldId!
+      : revisions[targetNewIdx + 1]?.id || revisions[targetNewIdx].id;
+    setRevNewId(resolvedNewId);
+    setRevOldId(resolvedOldId);
+    setPreviewRevId(null);
+    diffSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [initialDiffNewId, initialDiffOldId, revisions]);
 
   // When preview revision changes, parse wikitext using clientParsoid
   useEffect(() => {
@@ -657,27 +694,35 @@ export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
                       <td className="py-2.5 px-3 font-mono whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
                           {/* (atu) compare with current */}
-                          {!isLatest ? (
-                            <button
-                              onClick={() => handleCompareWithCurrent(rev.id)}
+                          {!isLatest && revisions[0] ? (
+                            <a
+                              href={buildArticleDiffHash(slug, revisions[0].id, rev.id)}
+                              onClick={e => {
+                                e.preventDefault();
+                                handleCompareWithCurrent(rev.id);
+                              }}
                               className="text-blue-600 dark:text-blue-400 hover:underline text-[11px] cursor-pointer"
                               title="Comparar com a versão atual"
                             >
                               atu
-                            </button>
+                            </a>
                           ) : (
                             <span className="text-slate-400 text-[11px]">atu</span>
                           )}
                           <span className="text-slate-300 dark:text-slate-600">·</span>
                           {/* (ant) compare with previous */}
                           {index < revisions.length - 1 ? (
-                            <button
-                              onClick={() => handleCompareWithPrevious(index)}
+                            <a
+                              href={buildArticleDiffHash(slug, rev.id, revisions[index + 1]?.id)}
+                              onClick={e => {
+                                e.preventDefault();
+                                handleCompareWithPrevious(index);
+                              }}
                               className="text-blue-600 dark:text-blue-400 hover:underline text-[11px] cursor-pointer"
                               title="Comparar com a versão imediatamente anterior"
                             >
                               ant
-                            </button>
+                            </a>
                           ) : (
                             <span className="text-slate-400 text-[11px]">ant</span>
                           )}
@@ -791,11 +836,43 @@ export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
         <div ref={diffSectionRef} className="border border-slate-200 dark:border-slate-800 rounded-lg bg-white dark:bg-slate-900 overflow-hidden shadow-xs">
           {/* Diff Controls Header */}
           <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <GitCompare className="w-5 h-5 text-blue-600 dark:text-blue-400" />
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">
                 Comparação de Versões (Diff)
               </h2>
+              {revNewId && (
+                <div className="flex items-center gap-1.5 ml-1">
+                  <a
+                    href={buildArticleDiffHash(slug, revNewId, revOldId || undefined)}
+                    data-testid="diff-permalink-anchor"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-mono text-blue-700 dark:text-blue-400 hover:underline"
+                    title="Link permanente para esta comparação de versões"
+                  >
+                    <Link2 className="w-3 h-3" />
+                    <span>Link do diff</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const hash = buildArticleDiffHash(slug, revNewId, revOldId || undefined);
+                      const fullUrl =
+                        typeof window !== 'undefined'
+                          ? `${window.location.origin}${window.location.pathname}${hash}`
+                          : hash;
+                      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                        navigator.clipboard.writeText(fullUrl).catch(() => {});
+                      }
+                      setCopiedDiffLink(true);
+                      setTimeout(() => setCopiedDiffLink(false), 2000);
+                    }}
+                    className="px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 text-[11px] font-sans text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+                    title="Copiar URL permanente deste diff"
+                  >
+                    {copiedDiffLink ? 'Copiado' : 'Copiar link'}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Revision Selectors A & B */}

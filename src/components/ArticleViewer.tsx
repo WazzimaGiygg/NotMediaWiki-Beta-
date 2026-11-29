@@ -18,6 +18,7 @@ import {
   extractCategoriesAndSortKeys,
   normalizeCategoryName,
 } from '../utils/wikiCategories';
+import { buildArticleDiffHash, parseArticleDiffHash } from '../utils/diffLinks';
 
 export interface ArticleViewerProps {
   /** Slug do artigo (modo leitor completo conectado ao WikiReader + Firestore) */
@@ -35,6 +36,7 @@ export interface ArticleViewerProps {
   onNavigate?: (slug: string) => void;
   onEdit?: (slug: string) => void;
   onHistory?: (slug: string) => void;
+  onDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onNewArticle?: () => void;
   currentUser?: UserSession | null;
   onProgressChange?: (progress: number) => void;
@@ -68,6 +70,9 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
   },
   onHistory = target => {
     window.location.hash = `#/history/${encodeURIComponent(target.replace(/\s+/g, '_'))}`;
+  },
+  onDiff = (target, revId, oldRevId) => {
+    window.location.hash = buildArticleDiffHash(target.replace(/\s+/g, '_'), revId, oldRevId);
   },
   onNewArticle,
   currentUser,
@@ -228,6 +233,7 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
         onNavigate={onNavigate}
         onEdit={onEdit}
         onHistory={onHistory}
+        onDiff={onDiff}
         onNewArticle={onNewArticle}
         currentUser={currentUser}
         onProgressChange={onProgressChange}
@@ -251,6 +257,16 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
     if (href.startsWith('#/wiki/')) {
       e.preventDefault();
       onNavigate(decodeURIComponent(href.replace('#/wiki/', '')));
+    } else if (href.startsWith('#/history/') || href.startsWith('#/diff/')) {
+      e.preventDefault();
+      const parsedDiff = parseArticleDiffHash(href);
+      if (parsedDiff?.diffRevId) {
+        onDiff(parsedDiff.slug, parsedDiff.diffRevId, parsedDiff.oldRevId);
+      } else if (parsedDiff) {
+        onHistory(parsedDiff.slug);
+      } else {
+        window.location.hash = href;
+      }
     } else if (href.startsWith('#/edit/')) {
       e.preventDefault();
       onEdit(decodeURIComponent(href.replace('#/edit/', '')));

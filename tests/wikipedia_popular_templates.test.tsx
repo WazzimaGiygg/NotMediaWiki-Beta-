@@ -231,4 +231,778 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
     expect(modalHtml).toContain('{{Infocaixa país}}');
     expect(BUILTIN_MEDIAWIKI_TEMPLATES.some(t => t.name === 'Citar livro')).toBe(true);
   });
+
+  it('registers and renders the 29 additional Wikipedia templates (Múltiplos problemas, Sucessão, Ill, Menu lateral, Infocaixas, Editorial e Dados)', () => {
+    const builtins = templateService.listBuiltinTemplates();
+    expect(builtins.length).toBeGreaterThanOrEqual(75);
+
+    const names = new Set(builtins.map(t => t.name));
+    for (const expectedName of [
+      'Múltiplos problemas',
+      'Sem contexto',
+      'Autobiografia',
+      'Sem imagem',
+      'Violação de direitos autorais',
+      'Outro significado',
+      'Sucessão',
+      'Ligação interlinguística',
+      'Menu lateral',
+      'Infocaixa político',
+      'Infocaixa cientista',
+      'Infocaixa clube de futebol',
+      'Infocaixa série de televisão',
+      'Infocaixa elemento químico',
+      'Infocaixa canção',
+      'Sic',
+      'Carece de página',
+      'Fonte não confiável?',
+      'Poema',
+      'Legenda',
+      'Lista horizontal',
+      'Falecimento e idade',
+      'Calcular idade',
+      'Citar vídeo',
+      'Citar tese',
+      'ArXiv',
+      'ISSN',
+      'Fração',
+      'Porcentagem',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{Múltiplos problemas|data=Novembro de 2026|fontes=sim|wikificar=sim|atualizar=sim}}',
+      '{{Ctx|área=Física|data=2026}}',
+      '{{COI|motivo=Texto institucional|data=2026}}',
+      '{{Sem imagem|tema=Edifício principal|data=2026}}',
+      '{{VDA|url=https://exemplo.org/original|data=2026}}',
+      '{{For|a linguagem de programação|Python (desambiguação)}}',
+      '{{Sucessão|título=Presidência|anos=2022–2026|antes=[[Maria]]|depois=[[Carlos]]}}',
+      '{{Ill|Teoria dos grafos|en|Graph theory}}',
+      '{{Sidebar|título=Série Wiki|tópico1=Núcleo|lista1=[[MediaWiki]] · [[Parsoid]]}}',
+      '{{Info/Político|nome=Maria Tavares|cargo=Ministra|mandato=2023–2026|partido=Independente}}',
+      '{{Info/Cientista|nome=César Lattes|campo=Física nuclear|instituição=USP}}',
+      '{{Info/Clube de futebol|nome=Clube Modelo|alcunha=Tricolor|estádio=Estádio Municipal|liga=Série A}}',
+      '{{Info/Série|título=Crônicas|criador=Ana Ribeiro|temporadas=3|episódios=24}}',
+      '{{Info/Elemento químico|nome=Carbono|símbolo=C|número=6|massa=12,011 u|estado=Sólido}}',
+      '{{Info/Canção|nome=Águas de Março|artista=Elis & Tom|duração=3:32|lançamento=1974}}',
+      'Citação literal "sciencia{{Sic}} antiga"{{Carece de página|data=2026}} em fonte questionada{{Fonte não confiável?}}.',
+      '{{Poema|autor=Pessoa|obra=Tabacaria|texto=Linha 1\nLinha 2}}',
+      '{{Legenda|#2563eb|Áreas urbanas}} · {{Hlist|Brasil · Portugal · Angola}}',
+      'Óbito: {{Falecimento e idade|18|4|1955|14|3|1879}} · Duração: {{Age|2001|1|15|unidade=sim}}.',
+      '{{Citar vídeo|autor=Acervo|título=Documentário|formato=Vídeo|data=2026|url=https://exemplo.org/v}}',
+      '{{Citar tese|autor=Oliveira, M.|título=Wikis Abertas|tipo=Tese de Doutorado|instituição=USP|ano=2025}}',
+      'Preprint: {{ArXiv|2301.00001}} · Revista: {{ISSN|0028-0836}} · Razão: {{Frac|3|4}} ({{Pct|45|200|1}}).',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Expandida');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Múltiplos problemas"');
+    expect(res.html).toContain('Carece de fontes');
+    expect(res.html).toContain('data-template="Sem contexto"');
+    expect(res.html).toContain('data-template="Autobiografia"');
+    expect(res.html).toContain('data-template="Sem imagem"');
+    expect(res.html).toContain('data-template="Violação de direitos autorais"');
+    expect(res.html).toContain('data-template="Outro significado"');
+    expect(res.html).toContain('Para a linguagem de programação');
+    expect(res.html).toContain('data-template="Sucessão"');
+    expect(res.html).toContain('Precedido por');
+    expect(res.html).toContain('data-template="Ligação interlinguística"');
+    expect(res.html).toContain('en.wikipedia.org/wiki/Graph_theory');
+    expect(res.html).toContain('data-template="Menu lateral"');
+    expect(res.html).toContain('data-template="Infocaixa político"');
+    expect(res.html).toContain('data-template="Infocaixa cientista"');
+    expect(res.html).toContain('data-template="Infocaixa clube de futebol"');
+    expect(res.html).toContain('data-template="Infocaixa série de televisão"');
+    expect(res.html).toContain('data-template="Infocaixa elemento químico"');
+    expect(res.html).toContain('12,011 u');
+    expect(res.html).toContain('data-template="Infocaixa canção"');
+    expect(res.html).toContain('data-template="Sic"');
+    expect(res.html).toContain('página necessária');
+    expect(res.html).toContain('fonte não confiável?');
+    expect(res.html).toContain('data-template="Poema"');
+    expect(res.html).toContain('Linha 1<br />Linha 2');
+    expect(res.html).toContain('data-template="Legenda"');
+    expect(res.html).toContain('#2563eb');
+    expect(res.html).toContain('data-template="Lista horizontal"');
+    expect(res.html).toContain('18 de abril de 1955 (76 anos)');
+    expect(res.html).toContain('data-template="Calcular idade"');
+    expect(res.html).toContain('data-template="Citar vídeo"');
+    expect(res.html).toContain('data-template="Citar tese"');
+    expect(res.html).toContain('arxiv.org/abs/2301.00001');
+    expect(res.html).toContain('portal.issn.org/resource/ISSN/0028-0836');
+    expect(res.html).toContain('data-template="Fração"');
+    expect(res.html).toContain('22,5%');
+    expect(res.html).not.toContain('border-l-4');
+  });
+
+  it('sanitizes XSS and CSS injection inside newly added Wikipedia templates and validates required parameters', () => {
+    const unsafe = [
+      '{{Legenda|red;background:url(javascript:alert(1))|<script>alert(1)</script>}}',
+      '{{Poema|texto=<img src=x onerror=alert(1)>}}',
+      '{{VDA|url=javascript:alert(1)}}',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(unsafe, 'Segurança');
+    expect(res.html).not.toContain('<script>');
+    expect(res.html).not.toContain('javascript:alert');
+    expect(res.html).not.toContain('<img src=x onerror=alert(1)>');
+    expect(res.html).toContain('#64748b');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Sucessão|anos=2026}}',
+        '{{Citar tese|autor=Oliveira}}',
+        '{{Outro significado|a cidade}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Sucessão',
+      'Citar tese',
+      'Outro significado',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['título']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['título']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['2']);
+  });
+
+  it('registers, renders, and sanitizes the 32 expanded Wikipedia templates (Avisos, Navegação, Infocaixas, Editorial & Dados)', () => {
+    const builtins = templateService.listBuiltinTemplates();
+    expect(builtins.length).toBeGreaterThanOrEqual(115);
+
+    const names = new Set(builtins.map(t => t.name));
+    for (const expectedName of [
+      'Eliminar',
+      'Falta de notabilidade',
+      'Artigo órfão',
+      'Pesquisa inédita',
+      'Seção vazia',
+      'Expandir por idioma',
+      'Índice alfabético',
+      'Arquivo de discussão',
+      'Caixa de usuário',
+      'Artigo relacionado',
+      'Voltar ao topo',
+      'Infocaixa planeta',
+      'Infocaixa doença',
+      'Infocaixa linguagem de programação',
+      'Infocaixa aeronave',
+      'Infocaixa edifício',
+      'Infocaixa conflito militar',
+      'Infocaixa rio',
+      'Texto pequeno',
+      'Abreviatura',
+      'Lista com marcadores',
+      'Centralizar',
+      'Texto grande',
+      'Lista de tarefas',
+      'Citar enciclopédia',
+      'Citar conferência',
+      'Citar episódio',
+      'PubMed',
+      'Formatar número',
+      'Há quanto tempo',
+      'Wikidata',
+      'ORCID',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{ESR|motivo=Sem fontes independentes|data=Novembro de 2026}}',
+      '{{Notability|assunto=software|data=2026}}',
+      '{{Orphan|data=2026}}',
+      '{{Original research|motivo=Síntese inédita|data=2026}}',
+      '{{Empty section|tema=Recepção|data=2026}}',
+      '{{Expand language|en|Wiki software|data=2026}}',
+      '{{Compact ToC|título=Índice A–Z|numeros=sim}}',
+      '{{Archive box|título=Arquivos|arquivo1=Discussão:Wiki/Arquivo 1|arquivo2=Discussão:Wiki/Arquivo 2}}',
+      '{{Userbox|pt-N|Este usuário fala português.|cor=#2563eb}}',
+      '{{Further|MediaWiki|Parsoid}}',
+      '{{Voltar ao topo}}',
+      '{{Info/Planeta|nome=Marte|tipo=Planeta telúrico|sistema=Sistema Solar|satélites=2}}',
+      '{{Info/Doença|nome=Enxaqueca|especialidade=Neurologia|cid10=G43}}',
+      '{{Info/Linguagem de programação|nome=TypeScript|criador=Anders Hejlsberg|lançamento=2012|licença=Apache-2.0}}',
+      '{{Info/Aeronave|nome=Embraer E195-E2|fabricante=Embraer|velocidade=870 km/h}}',
+      '{{Info/Edifício|nome=MASP|localização=São Paulo|arquiteto=Lina Bo Bardi|inauguração=1968}}',
+      '{{Info/Batalha|nome=Batalha de Tuiuti|conflito=Guerra do Paraguai|data=24 de maio de 1866}}',
+      '{{Info/Rio|nome=Rio São Francisco|países=Brasil|comprimento=2 830 km}}',
+      'Nota {{Small|(dados de 2026)}} · Sigla {{Abbr|HTTP|HyperText Transfer Protocol}} · {{Large|Destaque}}.',
+      '{{Plainlist|Item A; Item B; Item C}}',
+      '{{Center|Conteúdo centralizado}}',
+      '{{To do|título=Pendências|item1=Adicionar fontes|item2=Revisar seções}}',
+      '{{Cite encyclopedia|autor=Silva, M.|verbete=Hipertexto|enciclopédia=Enciclopédia Web|ano=2025}}',
+      '{{Cite conference|autor=Costa, R.|título=Indexação|evento=WikiSym|ano=2026|doi=10.1145/123}}',
+      '{{Cite episode|título=Origem|série=História Digital|temporada=1|episódio=3|data=2026}}',
+      'Biomedicina: {{PMID|12345678|pmc=PMC7654321}} · População: {{Formatnum|1234567.89}}.',
+      'Lançado {{Time ago|2021-01-15}} · {{Wikidata|Q52|Wikipédia}} · {{ORCID|0000-0002-1825-0097}}.',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Completa');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Eliminar"');
+    expect(res.html).toContain('data-template="Falta de notabilidade"');
+    expect(res.html).toContain('data-template="Artigo órfão"');
+    expect(res.html).toContain('data-template="Pesquisa inédita"');
+    expect(res.html).toContain('data-template="Seção vazia"');
+    expect(res.html).toContain('data-template="Expandir por idioma"');
+    expect(res.html).toContain('en.wikipedia.org/wiki/Wiki_software');
+    expect(res.html).toContain('data-template="Índice alfabético"');
+    expect(res.html).toContain('data-template="Arquivo de discussão"');
+    expect(res.html).toContain('data-template="Caixa de usuário"');
+    expect(res.html).toContain('data-template="Artigo relacionado"');
+    expect(res.html).toContain('data-template="Voltar ao topo"');
+    expect(res.html).toContain('data-template="Infocaixa planeta"');
+    expect(res.html).toContain('data-template="Infocaixa doença"');
+    expect(res.html).toContain('data-template="Infocaixa linguagem de programação"');
+    expect(res.html).toContain('data-template="Infocaixa aeronave"');
+    expect(res.html).toContain('data-template="Infocaixa edifício"');
+    expect(res.html).toContain('data-template="Infocaixa conflito militar"');
+    expect(res.html).toContain('data-template="Infocaixa rio"');
+    expect(res.html).toContain('data-template="Texto pequeno"');
+    expect(res.html).toContain('data-template="Abreviatura"');
+    expect(res.html).toContain('HyperText Transfer Protocol');
+    expect(res.html).toContain('data-template="Texto grande"');
+    expect(res.html).toContain('data-template="Lista com marcadores"');
+    expect(res.html).toContain('data-template="Centralizar"');
+    expect(res.html).toContain('data-template="Lista de tarefas"');
+    expect(res.html).toContain('data-template="Citar enciclopédia"');
+    expect(res.html).toContain('data-template="Citar conferência"');
+    expect(res.html).toContain('data-template="Citar episódio"');
+    expect(res.html).toContain('pubmed.ncbi.nlm.nih.gov/12345678/');
+    expect(res.html).toContain('pmc.ncbi.nlm.nih.gov/articles/PMC7654321/');
+    expect(res.html).toContain('1.234.567,89');
+    expect(res.html).toContain('data-template="Há quanto tempo"');
+    expect(res.html).toContain('wikidata.org/wiki/Q52');
+    expect(res.html).toContain('orcid.org/0000-0002-1825-0097');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Caixa de usuário|pt|Texto|cor=red;background:url(javascript:alert(1))}}',
+      '{{Abreviatura|<script>alert(1)</script>|Significado}}',
+      '{{Citar enciclopédia|verbete=Teste|enciclopédia=Enc|url=javascript:alert(1)}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('javascript:alert');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Expandir por idioma}}',
+        '{{Abreviatura|HTML}}',
+        '{{Citar episódio|título=Episódio 1}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Expandir por idioma',
+      'Abreviatura',
+      'Citar episódio',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['2']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['série']);
+  });
+
+  it('registers, renders, and sanitizes the 30 Wave 3 Wikipedia templates (Dividir, Mapa, Infocaixas, Editorial & Dados)', () => {
+    const builtins = templateService.listBuiltinTemplates();
+    expect(builtins.length).toBeGreaterThanOrEqual(145);
+
+    const names = new Set(builtins.map(t => t.name));
+    for (const expectedName of [
+      'Dividir',
+      'Tradução automática',
+      'Mais técnico',
+      'Lista incompleta',
+      'Revisão por pares',
+      'Aviso médico',
+      'Cabeçalho de discussão',
+      'Navegação sequencial',
+      'Mapa de localização',
+      'Wikiprojeto',
+      'Árvore de categorias',
+      'Infocaixa atleta',
+      'Infocaixa montanha',
+      'Infocaixa automóvel',
+      'Infocaixa estação',
+      'Infocaixa prêmio',
+      'Infocaixa idioma',
+      'Infocaixa moeda',
+      'Texto riscado',
+      'Texto sublinhado',
+      'Texto marcado',
+      'Caixa de rolagem',
+      'Limpar fluxo',
+      'Nota explicativa',
+      'Citar lei',
+      'Citar mapa',
+      'Citar comunicado',
+      'Fuso horário',
+      'Duração',
+      'Variação percentual',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{Split|artigo1=História do Wiki|artigo2=Arquitetura|data=2026}}',
+      '{{Machine translation|idioma=alemão|data=2026}}',
+      '{{Technical|assunto=introdução|data=2026}}',
+      '{{Incomplete list|tema=obras posteriores a 2020|data=2026}}',
+      '{{Peer review|data=2026|nota=Clareza e fontes}}',
+      '{{Medical disclaimer}}',
+      '{{Talk header|artigo=MediaWiki}}',
+      '{{Previous-next|anterior=Capítulo 1|atual=Capítulo 2|proximo=Capítulo 3}}',
+      '{{Location map|país=Brasil|rótulo=Brasília|lat=-15.7939|lon=-47.8828}}',
+      '{{WikiProject|nome=Computação|qualidade=AB|importância=Alta}}',
+      '{{Category tree|raiz=Tecnologia|subcategorias=Software livre; Enciclopédias}}',
+      '{{Info/Atleta|nome=Marta|modalidade=Futebol|nacionalidade=Brasileira|clube=Orlando Pride}}',
+      '{{Info/Montanha|nome=Pico da Neblina|altitude=2 995,3 m|localização=Amazonas, Brasil}}',
+      '{{Info/Automóvel|nome=Volkswagen Tipo 1|fabricante=Volkswagen|produção=1938–2003}}',
+      '{{Info/Estação|nome=Estação da Luz|cidade=São Paulo|código=LUZ}}',
+      '{{Info/Prêmio|nome=Prêmio Turing|outorgado_por=ACM|primeira_edição=1966}}',
+      '{{Info/Idioma|nome=Língua portuguesa|família=Indo-europeia|falantes=260 milhões|iso639=pt / por}}',
+      '{{Info/Moeda|nome=Real brasileiro|código=BRL|símbolo=R$|banco_central=Banco Central do Brasil}}',
+      '{{Strike|versão obsoleta}} · {{Underline|morfema}} · {{Highlight|cláusula livre}}.',
+      '{{Scroll box|título=Registros|1=Linha 1\nLinha 2}}',
+      '{{Clear}}',
+      'Censo oficial{{Efn|Dados de 2023.|rótulo=nota 1}}.',
+      '{{Cite act|número=Lei nº 12.965|título=Marco Civil da Internet|jurisdição=Brasil|data=2014|url=https://www.planalto.gov.br/}}',
+      '{{Cite map|autor=IBGE|título=Carta do Brasil|escala=1:1 000 000|ano=2022}}',
+      '{{Cite press release|título=Relatório Anual|organização=Fundação Aberta|data=2026|url=https://exemplo.org/nota}}',
+      '{{Timezone|-3|Horário de Brasília}} · {{Duration|h=1|m=42|s=15}} · Alta {{Change|120|100}} e queda {{Delta|75|100}}.',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Expandida');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Dividir"');
+    expect(res.html).toContain('data-template="Tradução automática"');
+    expect(res.html).toContain('data-template="Mais técnico"');
+    expect(res.html).toContain('data-template="Lista incompleta"');
+    expect(res.html).toContain('data-template="Revisão por pares"');
+    expect(res.html).toContain('data-template="Aviso médico"');
+    expect(res.html).toContain('data-template="Cabeçalho de discussão"');
+    expect(res.html).toContain('data-template="Navegação sequencial"');
+    expect(res.html).toContain('data-template="Mapa de localização"');
+    expect(res.html).toContain('openstreetmap.org/?mlat=-15.7939&amp;mlon=-47.8828');
+    expect(res.html).toContain('data-template="Wikiprojeto"');
+    expect(res.html).toContain('data-template="Árvore de categorias"');
+    expect(res.html).toContain('data-template="Infocaixa atleta"');
+    expect(res.html).toContain('data-template="Infocaixa montanha"');
+    expect(res.html).toContain('data-template="Infocaixa automóvel"');
+    expect(res.html).toContain('data-template="Infocaixa estação"');
+    expect(res.html).toContain('data-template="Infocaixa prêmio"');
+    expect(res.html).toContain('data-template="Infocaixa idioma"');
+    expect(res.html).toContain('data-template="Infocaixa moeda"');
+    expect(res.html).toContain('data-template="Texto riscado"');
+    expect(res.html).toContain('<del ');
+    expect(res.html).toContain('data-template="Texto sublinhado"');
+    expect(res.html).toContain('<u ');
+    expect(res.html).toContain('data-template="Texto marcado"');
+    expect(res.html).toContain('<mark ');
+    expect(res.html).toContain('data-template="Caixa de rolagem"');
+    expect(res.html).toContain('data-template="Limpar fluxo"');
+    expect(res.html).toContain('clear-both');
+    expect(res.html).toContain('data-template="Nota explicativa"');
+    expect(res.html).toContain('[nota 1]');
+    expect(res.html).toContain('data-template="Citar lei"');
+    expect(res.html).toContain('data-template="Citar mapa"');
+    expect(res.html).toContain('data-template="Citar comunicado"');
+    expect(res.html).toContain('data-template="Fuso horário"');
+    expect(res.html).toContain('UTC-3');
+    expect(res.html).toContain('data-template="Duração"');
+    expect(res.html).toContain('1:42:15');
+    expect(res.html).toContain('data-template="Variação percentual"');
+    expect(res.html).toContain('+20,0%');
+    expect(res.html).toContain('−25,0%');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Texto marcado|<script>alert(1)</script>}}',
+      '{{Citar lei|título=Norma|url=javascript:alert(1)}}',
+      '{{Mapa de localização|país=BR|rótulo=Teste|lat=bad|lon=bad}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança Wave 3');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('javascript:alert');
+    expect(safeRes.html).not.toContain('openstreetmap.org');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Dividir}}',
+        '{{Navegação sequencial|anterior=Cap 1}}',
+        '{{Citar comunicado|título=Nota oficial}}',
+        '{{Variação percentual|120}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Dividir',
+      'Navegação sequencial',
+      'Citar comunicado',
+      'Variação percentual',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['artigo1']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['atual']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['organização']);
+    expect(analysis.suggestions[3].missingRequiredParams).toEqual(['2']);
+  });
+
+  it('registers, renders, and validates the 87 administrative and bureaucrat action templates (including Diff and expanded governance actions)', () => {
+    const builtins = templateService.listBuiltinTemplates();
+    const adminTemplates = builtins.filter(t => t.category === 'administracao');
+    expect(adminTemplates.length).toBe(87);
+
+    const names = new Set(adminTemplates.map(t => t.name));
+    for (const expectedName of [
+      'Eliminação rápida',
+      'Eliminação por consenso',
+      'Bloqueado',
+      'Aviso de bloqueio',
+      'Bloqueio de IP',
+      'Bloqueio desfeito',
+      'Proteção em cascata',
+      'Pedido de proteção',
+      'Histórico fundido',
+      'Ocultação de revisão',
+      'Decisão administrativa',
+      'Verificação de contas',
+      'Estatuto concedido',
+      'Remoção de estatuto',
+      'Conta renomeada',
+      'Conta de bot',
+      'Pedido a burocrata',
+      'Conta alternativa',
+      'Proteção por criação',
+      'Proteção de movimentação',
+      'Filtro de edições',
+      'Bloqueio parcial',
+      'Isenção de bloqueio de IP',
+      'Revisão editorial',
+      'Restauro de página',
+      'Movimentação administrativa',
+      'Importação transwiki',
+      'Encerramento de discussão',
+      'Sancionamento comunitário',
+      'Aprovação de steward',
+      'Diff',
+      'Proteção de predefinição',
+      'Proteção estendida',
+      'Proteção pendente',
+      'Pedido de edição',
+      'Pedido de desbloqueio',
+      'Aviso de guerra de edições',
+      'Reversão administrativa',
+      'Lista negra de spam',
+      'Supressão de conta',
+      'Conta trancada globalmente',
+      'Administrador de interface',
+      'Usurpação de conta',
+      'Teste de bot',
+      'Inatividade administrativa',
+      'Lista negra de títulos',
+      'Bloqueio automático',
+      'Alteração de filtro global',
+      'Edição em massa autorizada',
+      'Verificador de contas nomeado',
+      'Supervisor nomeado',
+      'Pedido de verificação',
+      'Arquivamento administrativo',
+      'Isenção de filtro de taxa',
+      'Mediação administrativa',
+      'Revisão de eliminação',
+      'Fusão de contas',
+      'Registro de importação em massa',
+      'Renúncia de estatuto',
+      'Semiproteção',
+      'Proteção total',
+      'Desproteção de página',
+      'Bloqueio de proxy aberto',
+      'Bloqueio por vandalismo',
+      'Aviso de conta imprópria',
+      'Omissão de redirecionamento',
+      'Eliminação em massa',
+      'Alteração de etiqueta de edição',
+      'Burocrata nomeado',
+      'Administrador nomeado',
+      'Ocultação de registro administrativo',
+      'Sanção discricionária',
+      'Decisão de arbitragem',
+      'Contribuição paga não declarada',
+      'Bloqueio de criação de conta',
+      'Restrição de comunicação',
+      'Eliminação de arquivo',
+      'Reversão de arquivo',
+      'Bloqueio de mídia externa',
+      'Exceção de filtro de edições',
+      'Desbloqueio condicionado',
+      'Sanção por violação autoral',
+      'Renomeação global',
+      'Redefinição de autenticação 2FA',
+      'Autorização de bot global',
+      'Banimento comunitário',
+      'Remoção emergencial de estatuto',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{ER|regra=ER 20 · Teste em domínio principal|motivo=Página experimental|autor=Admin1|data=2026}}',
+      '{{EC|página=Verbete Teste|motivo=Verificar notoriedade|prazo=7 dias|status=Em discussão}}',
+      '{{Blocked|duração=7 dias|motivo=Vandalismo persistente|tipo=total|administrador=Sysop1|data=2026}}',
+      '{{Uw-block|nível=Último aviso|motivo=Guerra de edições|página=Artigo X|data=2026}}',
+      '{{Rangeblock|faixa=192.0.2.0/24|duração=30 dias|motivo=Abuso anônimo|data=2026}}',
+      '{{Unblock|motivo=Compromisso de edição construtiva|administrador=Sysop2|data=2026}}',
+      '{{Pp-cascade|origem=Página Principal|data=2026}}',
+      '{{RFPP|página=História Global|nível=semiproteção|status=Atendido|administrador=Sysop1}}',
+      '{{Merged history|origem=Rascunho antigo|destino=Artigo Principal|administrador=Sysop1|data=2026}}',
+      '{{RevDel|revisão=rev-94821|motivo=Dados pessoais sensíveis|responsável=Supervisor1|data=2026}}',
+      '{{Admin decision|assunto=Restauração|decisão=Aprovado|justificativa=Consenso claro.|responsável=Sysop1|data=2026}}',
+      '{{CheckUser|caso=Inquérito 2026-14|resultado=Confirmado|verificador=CU1|data=2026}}',
+      '{{Userright|usuário=EditoraExemplo|estatuto=Administrador|burocrata=Burocrata1|consenso=94% apoio|data=2026}}',
+      '{{Desysop|usuário=ExSysop|estatuto=Administrador|motivo=Renúncia voluntária|burocrata=Burocrata1|data=2026}}',
+      '{{User renamed|antigo=NomeAntigo|novo=NomeNovo|burocrata=Burocrata1|data=2026}}',
+      '{{Bot|operador=OperadorWiki|tarefa=Categorização automática|status=Ativo|burocrata=Burocrata1|aprovação=Pedido #42}}',
+      '{{Bureaucrat notice|solicitante=ContribuidorX|tipo=Flag de Revisor|status=Aprovado|despacho=Critérios cumpridos|burocrata=Burocrata1}}',
+      '{{Sockpuppet|conta_principal=EditorPrincipal|situação=Autorizada|verificação=Conta de testes|data=2026}}',
+      '{{Salted|motivo=Recriações sucessivas após eliminação por consenso|nível=proteção total|administrador=Sysop1|data=2026}}',
+      '{{Pp-move|nível=administradores|motivo=Guerra de movimentações|prazo=indefinido|data=2026}}',
+      '{{AbuseFilter|filtro=#14 · Branqueamento|ação=Impedido|página=MediaWiki|usuário=TesteIP|data=2026}}',
+      '{{Partial block|escopo=Artigo X e Discussão|duração=15 dias|motivo=Conflito localizado|administrador=Sysop1|data=2026}}',
+      '{{IPBE|usuário=ViajanteWiki|motivo=Faixa CIDR bloqueada|administrador=Sysop1|validade=6 meses|data=2026}}',
+      '{{Patrolled|revisão=rev-55|página=MediaWiki|status=Verificada|revisor=Revisor1|data=2026}}',
+      '{{Undeleted|página=Enciclopédia Aberta|motivo=Fontes independentes apresentadas|administrador=Sysop2|data=2026}}',
+      '{{Movimentação administrativa|origem=Titulo Velho|destino=Título Novo|motivo=Convenção terminológica|administrador=Sysop1|data=2026}}',
+      '{{Transwiki|origem=Wikipedia:Wiki|projeto=pt.wikipedia.org|importador=Burocrata1|data=2026}}',
+      '{{Closed discussion|resultado=Consenso aprovado|justificativa=Maioria qualificada favorável.|encerrador=Burocrata1|data=2026}}',
+      '{{Topic ban|usuário=EditorEmConflito|restrição=Restrição temática em verbetes de política|duração=6 meses|decisão=Arbitragem #18|data=2026}}',
+      '{{Steward action|usuário=ContaGlobal|ação=Bloqueio global desfeito|justificativa=Meta-Wiki #99|steward=StewardGlobal|data=2026}}',
+      'Veja a revisão em {{Diff|página=MediaWiki|revisão=rev-2|anterior=rev-1|rótulo=comparação direta}}.',
+      '{{Pp-template|motivo=Alta transclusão em artigos principais|transclusões=12 400 páginas|administrador=Sysop1|data=2026}}',
+      '{{Pp-extended|motivo=Disputas editoriais recorrentes|prazo=30 dias|administrador=Sysop1|data=2026}}',
+      '{{Pp-pc|motivo=Prevenir vandalismo ocasional|nível=nível 1 (revisores)|prazo=60 dias|data=2026}}',
+      '{{Edit protected|página=MediaWiki|alteração=Atualizar referência técnica|nível=proteção total|status=Atendido|administrador=Sysop1|data=2026}}',
+      '{{Unblock request|usuário=EditorExemplo|motivo=Compromisso editorial|status=Pendente|data=2026}}',
+      '{{Uw-3rr|página=Enciclopédia Livre|reversões=3 reversões em 24h|administrador=Sysop1|data=2026}}',
+      '{{Rollback|página=MediaWiki|revisão=rev-88|motivo=Vandalismo evidente|responsável=Reversor1|data=2026}}',
+      '{{Spam blacklist|domínio=spam-exemplo.invalid|motivo=Links promocionais automatizados|administrador=SysopAntiSpam|referência=SBL #04|data=2026}}',
+      '{{HideUser|identificador=CasoHideUser#409|motivo=Exposição de dados privados|supervisor=Oversight1|data=2026}}',
+      '{{Global lock|usuário=ContaAbusivaGlobal|motivo=Abuso transwiki recorrente|steward=StewardGlobal|data=2026}}',
+      '{{IntAdmin|usuário=DevInterface|ação=Concedido|escopo=Common.css e Gadgets|burocrata=Burocrata1|data=2026}}',
+      '{{User usurpation|conta=NomeDesejado|solicitante=EditorRequerente|status=Aprovada|burocrata=Burocrata1|data=2026}}',
+      '{{Bot trial|robô=WikiManutencaoBot|operador=EngenheiroWiki|edições=50 edições|burocrata=Burocrata1|data=2026}}',
+      '{{Inactive admin|usuário=AdminAusente|estatuto=Administrador|prazo=30 dias|burocrata=Burocrata1|data=2026}}',
+      '{{Title blacklist|padrão=^Usuário:.*AdminFalso.*|motivo=Prevenir contas impostoras|administrador=Sysop1|data=2026}}',
+      '{{Autoblock|id_bloqueio=#84219|usuário=EditorInocente|motivo=IP compartilhado|administrador=Sysop2|data=2026}}',
+      '{{Global abuse filter|filtro=Global #42|ação=Impedir|escopo=Todas as wikis|steward=StewardTecnico|data=2026}}',
+      '{{AWB|usuário=EditorPadronizador|escopo=Padronização ortográfica|ferramenta=AutoWikiBrowser (AWB)|administrador=Sysop1|data=2026}}',
+      '{{CheckUser appointed|usuário=CheckUserEleito|ação=Concedido|quórum=92% de apoio|burocrata=Burocrata1|data=2026}}',
+      '{{Oversight appointed|usuário=SupervisorEleito|ação=Concedido|mandato=2026–2028|burocrata=Burocrata1|data=2026}}',
+      '{{SPI|conta_suspeita=ContaNova99|indícios=Evasão de bloqueio coordenada|status=Aberto|relator=Patrulheiro1|data=2026}}',
+      '{{Speedy close|discussão=Proposta #12|motivo=WP:SNOW|encerrador=Burocrata1|data=2026}}',
+      '{{Flood flag|usuário=EditorMutirao|tipo=Flood flag|duração=24 horas|motivo=Recategorização|administrador=Burocrata1|data=2026}}',
+      '{{Admin mediation|página=História Política|mediador=SysopMediador|termos=Consenso na discussão|status=Em mediação|data=2026}}',
+      '{{DRV|página=Enciclopédia Regional|decisão_original=EC 2025|status=Endossada|administrador=SysopRevisor|data=2026}}',
+      '{{User merge|conta_local=EditorLegado~ptwiki|conta_destino=EditorUnificado|burocrata=Burocrata1|status=Concluída|data=2026}}',
+      '{{Bulk import|origem=Arquivo XML Técnico|quantidade=48 páginas|responsável=Importador1|data=2026}}',
+      '{{Self desysop|usuário=AdminVeterano|estatuto=Administrador|condição=Em boas condições (good standing)|burocrata=Burocrata1|data=2026}}',
+      '{{Pp-semi|motivo=Vandalismo persistente|prazo=14 dias|administrador=SysopGuardiao|data=2026}}',
+      '{{Pp-protected|motivo=Guerra de edições contínua|prazo=7 dias|administrador=SysopModerador|data=2026}}',
+      '{{Unprotect|página=História Contemporânea|motivo=Consenso alcançado|administrador=SysopPrincipal|data=2026}}',
+      '{{Open proxy|faixa=198.51.100.0/24|duração=2 anos|serviço=Proxy aberto|administrador=SysopSeguranca|data=2026}}',
+      '{{Uw-vaublock|usuário=ContaVandalismo|motivo=Uso exclusivo para vandalismo|administrador=SysopPatrulha|data=2026}}',
+      '{{Uw-ublock|usuário=EmpresaMarketingSA|critério=Nome promocional|administrador=SysopPrincipal|data=2026}}',
+      '{{Suppress redirect|origem=TituloComErroGrafico|destino=Título Correto|motivo=Grafia incorreta|administrador=SysopPrincipal|data=2026}}',
+      '{{Nuke|alvo=ContaSpammer|quantidade=27 páginas|motivo=Spam automatizado|administrador=SysopAntiSpam|data=2026}}',
+      '{{Change tags|etiqueta=reversao-manual-verificada|ação=Aplicada à revisão|revisão=rev-9120|administrador=SysopPrincipal|data=2026}}',
+      '{{RFB|usuário=NovoBurocrata|quórum=95% de apoio (57/60)|executor=StewardGlobal|data=2026}}',
+      '{{RFA|usuário=NovoSysop|votos=48 a favor / 3 contra|burocrata=BurocrataGeral|data=2026}}',
+      '{{LogRevDel|registro=Log #40918|motivo=Dados pessoais sensíveis|campos=Comentário|responsável=Supervisor1|data=2026}}',
+      '{{Ds/alert|tema=Política Eleitoral|regra=1 reversão por 24h|usuário=EditorParticipante|administrador=SysopArbitral|data=2026}}',
+      '{{ArbCom|caso=Caso 2026-07|deliberação=Restrição mútua por 12 meses|relator=ArbitroCoordenador|status=Finalizada|data=2026}}',
+      '{{Undisclosed paid|usuário=AssessorComercial|alvo=Empresa Exemplo|administrador=Sysop1|data=2026}}',
+      '{{Nocreate|faixa=203.0.113.0/24|duração=90 dias|motivo=Spam automatizado|administrador=Sysop1|data=2026}}',
+      '{{Notalk|usuário=ContaAbusiva|motivo=Abuso na contestação|escopo=Discussão e e-mail|administrador=Sysop1|data=2026}}',
+      '{{File deletion|arquivo=Ficheiro:LogoExemplo.png|critério=F4 · Sem licença|administrador=SysopMidia|data=2026}}',
+      '{{File revert|arquivo=Ficheiro:MapaHistorico.svg|motivo=Sobrescrita indevida|versão=2025-11-10T14:20Z|administrador=SysopMidia|data=2026}}',
+      '{{Bad image list|arquivo=Ficheiro:ImagemVandalizada.jpg|motivo=Vandalismo em lote|administrador=Sysop1|data=2026}}',
+      '{{AbuseFilter exemption|filtro=Filtro #28|motivo=Falso positivo em ISBN|beneficiário=EditorBibliotecario|administrador=Sysop1|data=2026}}',
+      '{{Standard offer|usuário=EditorRetorno|condição=Tolerância zero|prazo=12 meses|administrador=Sysop2|data=2026}}',
+      '{{Copyvio block|usuário=EditorCopiador|ocorrências=4 verbetes|administrador=Sysop1|data=2026}}',
+      '{{Global rename|antigo=NomeAntigoGlobal|novo=NomeNovoGlobal|executor=RenomeadorGlobal|data=2026}}',
+      '{{2FA reset|usuário=AdminRecuperado|motivo=Perda de autenticador verificada|executor=Steward1|data=2026}}',
+      '{{Global bot|robô=InterwikiSyncBot|operador=MantenedorGlobal|tarefa=Sincronização interwiki|steward=StewardGlobal|data=2026}}',
+      '{{Community ban|usuário=UsuarioBanido|origem=Consenso #29|administrador=Burocrata1|data=2026}}',
+      '{{Emergency desysop|usuário=ContaComprometida|estatuto=Administrador|motivo=Suspeita de invasão|executor=Steward1|data=2026}}',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Painel Administrativo');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Eliminação rápida"');
+    expect(res.html).toContain('data-template="Eliminação por consenso"');
+    expect(res.html).toContain('data-template="Bloqueado"');
+    expect(res.html).toContain('data-template="Aviso de bloqueio"');
+    expect(res.html).toContain('data-template="Bloqueio de IP"');
+    expect(res.html).toContain('192.0.2.0/24');
+    expect(res.html).toContain('data-template="Bloqueio desfeito"');
+    expect(res.html).toContain('data-template="Proteção em cascata"');
+    expect(res.html).toContain('data-template="Pedido de proteção"');
+    expect(res.html).toContain('Status: Atendido');
+    expect(res.html).toContain('data-template="Histórico fundido"');
+    expect(res.html).toContain('data-template="Ocultação de revisão"');
+    expect(res.html).toContain('rev-94821');
+    expect(res.html).toContain('data-template="Decisão administrativa"');
+    expect(res.html).toContain('Decisão: Aprovado');
+    expect(res.html).toContain('data-template="Verificação de contas"');
+    expect(res.html).toContain('Resultado: Confirmado');
+    expect(res.html).toContain('data-template="Estatuto concedido"');
+    expect(res.html).toContain('data-template="Remoção de estatuto"');
+    expect(res.html).toContain('data-template="Conta renomeada"');
+    expect(res.html).toContain('data-template="Conta de bot"');
+    expect(res.html).toContain('data-template="Pedido a burocrata"');
+    expect(res.html).toContain('data-template="Conta alternativa"');
+    expect(res.html).toContain('data-template="Proteção por criação"');
+    expect(res.html).toContain('data-template="Proteção de movimentação"');
+    expect(res.html).toContain('data-template="Filtro de edições"');
+    expect(res.html).toContain('data-template="Bloqueio parcial"');
+    expect(res.html).toContain('data-template="Isenção de bloqueio de IP"');
+    expect(res.html).toContain('data-template="Revisão editorial"');
+    expect(res.html).toContain('#/history/MediaWiki?diff=rev-55');
+    expect(res.html).toContain('data-template="Restauro de página"');
+    expect(res.html).toContain('data-template="Movimentação administrativa"');
+    expect(res.html).toContain('data-template="Importação transwiki"');
+    expect(res.html).toContain('data-template="Encerramento de discussão"');
+    expect(res.html).toContain('data-template="Sancionamento comunitário"');
+    expect(res.html).toContain('data-template="Aprovação de steward"');
+    expect(res.html).toContain('data-template="Diff"');
+    expect(res.html).toContain('#/history/MediaWiki?diff=rev-2&amp;old=rev-1');
+    expect(res.html).toContain('data-template="Proteção de predefinição"');
+    expect(res.html).toContain('12 400 páginas');
+    expect(res.html).toContain('data-template="Proteção estendida"');
+    expect(res.html).toContain('data-template="Proteção pendente"');
+    expect(res.html).toContain('data-template="Pedido de edição"');
+    expect(res.html).toContain('data-template="Pedido de desbloqueio"');
+    expect(res.html).toContain('data-template="Aviso de guerra de edições"');
+    expect(res.html).toContain('data-template="Reversão administrativa"');
+    expect(res.html).toContain('#/history/MediaWiki?diff=rev-88');
+    expect(res.html).toContain('data-template="Lista negra de spam"');
+    expect(res.html).toContain('spam-exemplo.invalid');
+    expect(res.html).toContain('data-template="Supressão de conta"');
+    expect(res.html).toContain('data-template="Conta trancada globalmente"');
+    expect(res.html).toContain('data-template="Administrador de interface"');
+    expect(res.html).toContain('data-template="Usurpação de conta"');
+    expect(res.html).toContain('data-template="Teste de bot"');
+    expect(res.html).toContain('WikiManutencaoBot');
+    expect(res.html).toContain('data-template="Inatividade administrativa"');
+    expect(res.html).toContain('data-template="Lista negra de títulos"');
+    expect(res.html).toContain('data-template="Bloqueio automático"');
+    expect(res.html).toContain('#84219');
+    expect(res.html).toContain('data-template="Alteração de filtro global"');
+    expect(res.html).toContain('data-template="Edição em massa autorizada"');
+    expect(res.html).toContain('data-template="Verificador de contas nomeado"');
+    expect(res.html).toContain('data-template="Supervisor nomeado"');
+    expect(res.html).toContain('data-template="Pedido de verificação"');
+    expect(res.html).toContain('data-template="Arquivamento administrativo"');
+    expect(res.html).toContain('data-template="Isenção de filtro de taxa"');
+    expect(res.html).toContain('data-template="Mediação administrativa"');
+    expect(res.html).toContain('data-template="Revisão de eliminação"');
+    expect(res.html).toContain('data-template="Fusão de contas"');
+    expect(res.html).toContain('data-template="Registro de importação em massa"');
+    expect(res.html).toContain('data-template="Renúncia de estatuto"');
+    expect(res.html).toContain('data-template="Semiproteção"');
+    expect(res.html).toContain('data-template="Proteção total"');
+    expect(res.html).toContain('data-template="Desproteção de página"');
+    expect(res.html).toContain('data-template="Bloqueio de proxy aberto"');
+    expect(res.html).toContain('198.51.100.0/24');
+    expect(res.html).toContain('data-template="Bloqueio por vandalismo"');
+    expect(res.html).toContain('data-template="Aviso de conta imprópria"');
+    expect(res.html).toContain('data-template="Omissão de redirecionamento"');
+    expect(res.html).toContain('data-template="Eliminação em massa"');
+    expect(res.html).toContain('data-template="Alteração de etiqueta de edição"');
+    expect(res.html).toContain('data-template="Burocrata nomeado"');
+    expect(res.html).toContain('data-template="Administrador nomeado"');
+    expect(res.html).toContain('data-template="Ocultação de registro administrativo"');
+    expect(res.html).toContain('data-template="Sanção discricionária"');
+    expect(res.html).toContain('data-template="Decisão de arbitragem"');
+    expect(res.html).toContain('data-template="Contribuição paga não declarada"');
+    expect(res.html).toContain('data-template="Bloqueio de criação de conta"');
+    expect(res.html).toContain('203.0.113.0/24');
+    expect(res.html).toContain('data-template="Restrição de comunicação"');
+    expect(res.html).toContain('data-template="Eliminação de arquivo"');
+    expect(res.html).toContain('data-template="Reversão de arquivo"');
+    expect(res.html).toContain('data-template="Bloqueio de mídia externa"');
+    expect(res.html).toContain('data-template="Exceção de filtro de edições"');
+    expect(res.html).toContain('data-template="Desbloqueio condicionado"');
+    expect(res.html).toContain('data-template="Sanção por violação autoral"');
+    expect(res.html).toContain('data-template="Renomeação global"');
+    expect(res.html).toContain('data-template="Redefinição de autenticação 2FA"');
+    expect(res.html).toContain('data-template="Autorização de bot global"');
+    expect(res.html).toContain('data-template="Banimento comunitário"');
+    expect(res.html).toContain('data-template="Remoção emergencial de estatuto"');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Bloqueado|duração=7 dias|motivo=<script>alert(1)</script>}}',
+      '{{Estatuto concedido|usuário=<img src=x onerror=alert(1)>|estatuto=Administrador}}',
+      '{{Diff|página=Artigo|revisão=rev-2|rótulo=<script>xss()</script>}}',
+      '{{Lista negra de spam|domínio=<script>xss()</script>|motivo=Spam}}',
+      '{{Administrador de interface|usuário=<img src=x onerror=alert(1)>}}',
+      '{{Lista negra de títulos|padrão=<script>xss()</script>|motivo=Teste}}',
+      '{{Fusão de contas|conta_local=<img src=x onerror=alert(1)>|conta_destino=Destino}}',
+      '{{Semiproteção|motivo=<script>alert(2)</script>}}',
+      '{{Eliminação em massa|alvo=<img src=x onerror=alert(1)>|quantidade=5 páginas}}',
+      '{{Decisão de arbitragem|caso=<script>xss()</script>|deliberação=Ok}}',
+      '{{Contribuição paga não declarada|usuário=<script>xss()</script>|alvo=Empresa}}',
+      '{{Banimento comunitário|usuário=<img src=x onerror=alert(1)>|origem=Caso 1}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança Admin');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('<img ');
+    expect(safeRes.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Eliminação rápida}}',
+        '{{Estatuto concedido|usuário=Editor1}}',
+        '{{Conta de bot|operador=Dev1}}',
+        '{{Bloqueio parcial|escopo=Artigo A}}',
+        '{{Diff|página=MediaWiki}}',
+        '{{Pedido de edição|página=MediaWiki}}',
+        '{{Teste de bot|robô=WikiBot}}',
+        '{{Fusão de contas|conta_local=ContaA}}',
+        '{{Mediação administrativa|página=Artigo B}}',
+        '{{Eliminação em massa|alvo=ContaSpam}}',
+        '{{Decisão de arbitragem|caso=Caso-1}}',
+        '{{Autorização de bot global|robô=GlobalBot}}',
+        '{{Banimento comunitário|usuário=Banido1}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Eliminação rápida',
+      'Estatuto concedido',
+      'Conta de bot',
+      'Bloqueio parcial',
+      'Diff',
+      'Pedido de edição',
+      'Teste de bot',
+      'Fusão de contas',
+      'Mediação administrativa',
+      'Eliminação em massa',
+      'Decisão de arbitragem',
+      'Autorização de bot global',
+      'Banimento comunitário',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['regra']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['estatuto']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['tarefa']);
+    expect(analysis.suggestions[3].missingRequiredParams).toEqual(['duração']);
+    expect(analysis.suggestions[4].missingRequiredParams).toEqual(['revisão']);
+    expect(analysis.suggestions[5].missingRequiredParams).toEqual(['alteração']);
+    expect(analysis.suggestions[6].missingRequiredParams).toEqual(['operador']);
+    expect(analysis.suggestions[7].missingRequiredParams).toEqual(['conta_destino']);
+    expect(analysis.suggestions[8].missingRequiredParams).toEqual(['mediador']);
+    expect(analysis.suggestions[9].missingRequiredParams).toEqual(['quantidade']);
+    expect(analysis.suggestions[10].missingRequiredParams).toEqual(['deliberação']);
+    expect(analysis.suggestions[11].missingRequiredParams).toEqual(['operador']);
+    expect(analysis.suggestions[12].missingRequiredParams).toEqual(['origem']);
+  });
 });

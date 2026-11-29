@@ -53,6 +53,7 @@ import {
   categoryLookupKey,
   normalizeCategoryName,
 } from './utils/wikiCategories';
+import { parseDiffLookupInput } from './utils/diffLinks';
 import { isRuntimeExtensionEnabled } from './extensions';
 import { LGPD_INVESTIGATION_ARTICLE } from './data/lgpdInvestigationArticle';
 import {
@@ -63,6 +64,7 @@ import {
   fetchArticlesFromFirestore,
   fetchArticleFromFirestore,
   fetchRevisionsFromFirestore,
+  fetchRevisionByIdFromFirestore,
   fetchRecentEventsAndRevisionsFromFirestore,
   subscribeToFirestoreEvents,
   fetchUserContributionsFromFirestore,
@@ -526,6 +528,120 @@ export const api = {
     }
 
     return [];
+  },
+
+  async getRevisionById(revId: string): Promise<Revision | null> {
+    const cleanId = (revId || '').trim();
+    if (!cleanId) return null;
+
+    try {
+      const fbRev = await fetchRevisionByIdFromFirestore(cleanId);
+      if (fbRev) return fbRev;
+    } catch {
+      // Fall through to gateway API
+    }
+
+    try {
+      const data = await safeFetch<{ revision: Revision }>(
+        `${BASE_URL}/revisions/${encodeURIComponent(cleanId)}`
+      );
+      if (data?.revision) {
+        return data.revision;
+      }
+    } catch {
+      // Not found
+    }
+
+    return null;
+  },
+
+  async resolveDiffLookup(
+    rawInput: string,
+    fallbackSlug?: string,
+    options?: { allowBareToken?: boolean }
+  ): Promise<{
+    valid: boolean;
+    slug?: string;
+    diffRevId?: string;
+    oldRevId?: string;
+    revision?: Revision;
+    error?: string;
+  }> {
+    const parsed = parseDiffLookupInput(rawInput, fallbackSlug, options);
+    if (!parsed || !parsed.diffRevId) {
+      return {
+        valid: false,
+        error: 'Formato inválido. Informe um ID de revisão (ex.: rev-101) ou link de diff válido.',
+      };
+    }
+
+    const normalizeSlug = (s: string) => s.trim().replace(/\s+/g, '_').toLowerCase();
+
+    let resolvedRev = await this.getRevisionById(parsed.diffRevId);
+    let articleRevs: Revision[] = [];
+
+    if (parsed.slug) {
+      articleRevs = await this.getRevisions(parsed.slug);
+      if (!resolvedRev) {
+        resolvedRev = articleRevs.find(r => r.id === parsed.diffRevId) || null;
+      } else if (
+        parsed.hasExplicitSlug &&
+        resolvedRev.articleSlug &&
+        normalizeSlug(resolvedRev.articleSlug) !== normalizeSlug(parsed.slug)
+      ) {
+        const matchInSlug = articleRevs.find(
+          r =>
+            r.id === parsed.diffRevId &&
+            (!r.articleSlug || normalizeSlug(r.articleSlug) === normalizeSlug(parsed.slug!))
+        );
+        if (!matchInSlug) {
+          return {
+            valid: false,
+            error: `A revisão "${parsed.diffRevId}" não pertence ao artigo "${parsed.slug.replace(/_/g, ' ')}".`,
+          };
+        }
+        resolvedRev = matchInSlug;
+      }
+    }
+
+    if (!resolvedRev) {
+      return {
+        valid: false,
+        error: `Revisão "${parsed.diffRevId}" não encontrada ou inválida.`,
+      };
+    }
+
+    const targetSlug = resolvedRev.articleSlug || parsed.slug;
+    if (!targetSlug) {
+      return {
+        valid: false,
+        error: `Não foi possível identificar o artigo associado à revisão "${resolvedRev.id}".`,
+      };
+    }
+
+    if (parsed.oldRevId && parsed.oldRevId !== resolvedRev.parentRevisionId) {
+      if (articleRevs.length === 0) {
+        articleRevs = await this.getRevisions(targetSlug);
+      }
+      const oldInArticle = articleRevs.some(r => r.id === parsed.oldRevId);
+      if (!oldInArticle) {
+        const oldDirect = await this.getRevisionById(parsed.oldRevId);
+        if (!oldDirect) {
+          return {
+            valid: false,
+            error: `Revisão anterior "${parsed.oldRevId}" não encontrada para comparação.`,
+          };
+        }
+      }
+    }
+
+    return {
+      valid: true,
+      slug: targetSlug,
+      diffRevId: resolvedRev.id,
+      oldRevId: parsed.oldRevId || resolvedRev.parentRevisionId || undefined,
+      revision: resolvedRev,
+    };
   },
 
   async getDiff(fromRevId: string, toRevId: string): Promise<DiffResult> {

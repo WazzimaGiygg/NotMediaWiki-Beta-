@@ -175,6 +175,7 @@ export const TemplateManagementPanel: React.FC<TemplateManagementPanelProps> = (
     { id: 'navegacao', label: 'Navegação' },
     { id: 'editorial', label: 'Editorial' },
     { id: 'dados', label: 'Dados & Ref.' },
+    { id: 'administracao', label: 'Admin & Burocratas' },
     { id: 'custom', label: `Personalizadas (${customTemplates.length})` },
   ];
 
