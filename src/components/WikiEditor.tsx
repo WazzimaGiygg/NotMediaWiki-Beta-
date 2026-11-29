@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { Save, Eye, Code, ArrowLeft, AlertCircle, CheckCircle, Columns, Sparkles, Bot, ShieldAlert, X, FileCode2, BookOpen, Cloud, CloudOff, RotateCcw, Trash2, Loader2, Blocks, Wand2, AlertTriangle, FileText, PanelRight, Plus, ChevronDown, Languages, Undo2, Redo2, Search, Settings2, IndentDecrease, IndentIncrease, MessageSquareCode, PenLine } from 'lucide-react';
+import { Save, Eye, Code, ArrowLeft, AlertCircle, CheckCircle, Columns, Sparkles, Bot, ShieldAlert, X, FileCode2, BookOpen, Cloud, CloudOff, RotateCcw, Trash2, Loader2, Blocks, Wand2, AlertTriangle, FileText, PanelRight, Plus, ChevronDown, Languages, Undo2, Redo2, Search, Settings2, IndentDecrease, IndentIncrease, MessageSquareCode, PenLine, CloudUpload, Tag } from 'lucide-react';
 import { Article, ArticleDraft, AutoSaveStatus, UserSession } from '../types';
 import { api } from '../api';
 import { botAgentService } from '../services/botAgentService';
@@ -32,9 +32,16 @@ import { TemplateFixAssistantPanel } from './TemplateFixAssistantPanel';
 import { RichFormattedEditor, RichFormattedEditorHandle } from './RichFormattedEditor';
 import { SpecialCharactersMenu } from './SpecialCharactersMenu';
 import { PageMetadataModal } from './PageMetadataModal';
+import { FileUploadPanel } from './FileUploadPanel';
 import { FORMATTED_INSERT_OPTIONS } from '../utils/wikitextRichConverter';
 import { buildDefaultTemplatePageSkeleton } from '../data/defaultTemplates';
 import { parseTitle } from '../utils/namespaces';
+import {
+  extractCategoriesAndSortKeys,
+  normalizeCategoryName,
+  categoryLookupKey,
+  buildCategorySlug,
+} from '../utils/wikiCategories';
 import { useExtensions } from '../context/ExtensionsContext';
 
 export type EditorViewMode = 'split-formatted' | 'formatted' | 'split' | 'edit' | 'preview';
@@ -214,6 +221,7 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
   const isSpamBlacklistEnabled = isExtensionEnabled ? isExtensionEnabled('SpamBlacklist', true) : true;
   const isAbuseFilterEnabled = isExtensionEnabled ? isExtensionEnabled('AbuseFilter', true) : true;
   const isParsoidEnabled = isExtensionEnabled ? isExtensionEnabled('ParsoidCompiler', true) : true;
+  const isFileUploadEnabled = isExtensionEnabled ? isExtensionEnabled('FileUpload', true) : true;
 
   // Live Parsoid Preview & Formatted Editor state
   const [activeTab, setActiveTab] = useState<EditorViewMode>(
@@ -221,6 +229,7 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
   );
   const [isToolbarFormattedMenuOpen, setIsToolbarFormattedMenuOpen] = useState(false);
   const [previewHtml, setPreviewHtml] = useState<string>('');
+  const [previewCategories, setPreviewCategories] = useState<string[]>([]);
   const [previewTimeMs, setPreviewTimeMs] = useState<number>(0);
   const [previewError, setPreviewError] = useState<string | null>(null);
 
@@ -250,6 +259,7 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
   const [isTemplateFixPanelOpen, setIsTemplateFixPanelOpen] = useState(false);
   const [isSpecialCharsOpen, setIsSpecialCharsOpen] = useState(false);
   const [isMetadataModalOpen, setIsMetadataModalOpen] = useState(false);
+  const [isFileUploadModalOpen, setIsFileUploadModalOpen] = useState(false);
   const [isFindReplaceOpen, setIsFindReplaceOpen] = useState(false);
   const [findQuery, setFindQuery] = useState('');
   const [replaceQuery, setReplaceQuery] = useState('');
@@ -479,12 +489,16 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
 
   // Live Parsoid parse preview effect
   useEffect(() => {
-    if (!wikitext || !isVisualEditorEnabled) return;
+    if (!wikitext || !isVisualEditorEnabled) {
+      setPreviewCategories([]);
+      return;
+    }
     const isTemplatePage = parseTitle(title).namespaceId === 10;
     const timer = setTimeout(() => {
       api.parseWikitext(wikitext, title, { customTemplates, isTemplatePage })
         .then(res => {
           setPreviewHtml(res.html);
+          setPreviewCategories(res.categories || []);
           setPreviewTimeMs(res.parseTimeMs);
           setPreviewError(null);
         })
@@ -492,6 +506,22 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
     }, 250);
     return () => clearTimeout(timer);
   }, [wikitext, title, customTemplates, isVisualEditorEnabled, isParsoidEnabled, isTemplatesEnabled, isCiteEnabled, isInfoboxEnabled]);
+
+  const effectivePreviewCategories = useMemo(() => {
+    const fromWikitext = extractCategoriesAndSortKeys(wikitext).categories.map(c => c.name);
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    for (const raw of [...previewCategories, ...fromWikitext]) {
+      const clean = normalizeCategoryName(raw);
+      if (!clean) continue;
+      const key = categoryLookupKey(clean);
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(clean);
+      }
+    }
+    return merged;
+  }, [previewCategories, wikitext]);
 
   const previewRef = useRef<HTMLDivElement>(null);
 
@@ -1599,6 +1629,19 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
             <span>Localizar</span>
           </button>
 
+          {isFileUploadEnabled && (
+            <button
+              type="button"
+              onClick={() => setIsFileUploadModalOpen(true)}
+              data-testid="open-file-upload-btn"
+              className="px-2 py-1 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800 hover:bg-sky-100 dark:hover:bg-sky-900/60 rounded text-sky-800 dark:text-sky-200 font-semibold text-[11px] flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap shrink-0"
+              title="Enviar arquivo para Firebase Cloud Storage ou inserir mídia [[Arquivo:...]] (Extensão 5.0.0.XL.1)"
+            >
+              <CloudUpload className="w-3 h-3 shrink-0 text-sky-600 dark:text-sky-400" />
+              <span>Enviar Arquivo</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => setIsMetadataModalOpen(true)}
@@ -1785,6 +1828,7 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
                 onOpenTemplateManager={isTemplatesEnabled ? () => setIsTemplateModalOpen(true) : undefined}
                 onOpenInfoboxBuilder={isInfoboxEnabled ? openInfoboxBuilder : undefined}
                 onOpenReferenceManager={isCiteEnabled ? () => setIsRefModalOpen(true) : undefined}
+                onOpenFileUpload={isFileUploadEnabled ? () => setIsFileUploadModalOpen(true) : undefined}
                 onUndo={handleUndo}
                 onRedo={handleRedo}
                 onToggleFindReplace={() => {
@@ -1817,6 +1861,27 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
                       articleTitle={title}
                       className="mt-6 pt-4"
                     />
+                  )}
+                  {effectivePreviewCategories.length > 0 && (
+                    <div
+                      data-testid="editor-preview-catlinks"
+                      className="mt-6 pt-3 border-t border-slate-200 bg-white/80 rounded px-3 py-2 text-xs font-sans flex flex-wrap items-center gap-1.5"
+                    >
+                      <span className="font-semibold text-slate-600 inline-flex items-center gap-1 mr-1">
+                        <Tag className="w-3.5 h-3.5 text-slate-500" />
+                        Categorias ({effectivePreviewCategories.length}):
+                      </span>
+                      {effectivePreviewCategories.map(cat => (
+                        <a
+                          key={cat}
+                          href={`#/wiki/${encodeURIComponent(buildCategorySlug(cat))}`}
+                          onClick={e => e.preventDefault()}
+                          className="text-blue-700 hover:underline font-medium bg-slate-100 border border-slate-200 px-2 py-0.5 rounded"
+                        >
+                          {cat}
+                        </a>
+                      ))}
+                    </div>
                   )}
                 </>
               )}
@@ -2057,6 +2122,28 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
         onUpdateWikitext={next => commitWikitextChange(next)}
         onClose={() => setIsMetadataModalOpen(false)}
       />
+
+      {/* File Upload Modal (Extensão 5.0.0.XL.1 · Firebase Cloud Storage / Plano Blaze) */}
+      {isFileUploadEnabled && isFileUploadModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Envio de Arquivos (Extensão 5.0.0.XL.1)"
+        >
+          <div className="w-full max-w-4xl max-h-[90vh] overflow-y-auto rounded-xl shadow-2xl">
+            <FileUploadPanel
+              mode="modal"
+              currentUser={currentUser}
+              onInsertWikitext={snippet => {
+                insertMarkup(`${snippet}\n`);
+                setIsFileUploadModalOpen(false);
+              }}
+              onClose={() => setIsFileUploadModalOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

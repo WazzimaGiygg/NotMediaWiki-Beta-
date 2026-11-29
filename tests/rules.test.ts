@@ -89,4 +89,20 @@ describe('Firestore Security Rules Static Analysis & Invariants', () => {
     expect(userPagesBlock).toContain('request.resource.data.userId == request.auth.uid');
     expect(userPagesBlock).toContain("affectedKeys().hasOnly(['talkPosts', 'updatedAt'])");
   });
+
+  it('Hardens /uploaded_files catalog rules for extension 5.0.0.XL.1', () => {
+    expect(rulesContent).toContain('function isValidUploadedFileId(id)');
+    expect(rulesContent).toContain('function isValidUploadedFile(data, fileId)');
+    const uploadedBlock = rulesContent.substring(
+      rulesContent.indexOf('match /uploaded_files/{fileId}')
+    );
+    expect(uploadedBlock).toContain('allow get: if isValidUploadedFileId(fileId);');
+    expect(uploadedBlock).toContain('allow list: if true;');
+    expect(uploadedBlock).toContain('allow create: if (isEditor() || isAdmin())');
+    expect(uploadedBlock).toContain('request.resource.data.uploaderUid == request.auth.uid');
+    expect(uploadedBlock).toContain('isValidUploadedFile(request.resource.data, fileId)');
+    expect(uploadedBlock).toContain("affectedKeys().hasOnly(['caption', 'wikitextSnippet'])");
+    expect(uploadedBlock).toContain('allow delete: if isValidUploadedFileId(fileId)');
+  });
 });
+

@@ -31,6 +31,7 @@ import {
 } from './firebaseConfig';
 import { buildInitialUserPageWikitext } from './utils/infoboxUser';
 import { parseTitle } from './utils/namespaces';
+import { extractCategoriesAndSortKeys } from './utils/wikiCategories';
 import {
   Article,
   Revision,
@@ -1343,17 +1344,20 @@ export async function saveArticleToFirestore(payload: {
   };
 
   // Extract categories from wikitext: [[Category:Foo]] and [[Categoria:Foo|SortKey]]
-  const extractedCategories: string[] = [];
-  const catMatches = Array.from(payload.wikitext.matchAll(/\[\[(?:Category|Categoria):([^\]]+)\]\]/gi));
-  for (const m of catMatches) {
-    const clean = (m[1].split('|')[0] || '').replace(/_/g, ' ').trim();
-    if (clean && !extractedCategories.includes(clean)) {
-      extractedCategories.push(clean);
-    }
-  }
-  const finalCategories = extractedCategories.length > 0
-    ? extractedCategories
-    : (payload.categories || existingArticle?.categories || []);
+  const extractedCategories = extractCategoriesAndSortKeys(payload.wikitext || '').categories.map(
+    c => c.name
+  );
+  const hadWikitextCategoriesBefore = existingArticle
+    ? extractCategoriesAndSortKeys(existingArticle.wikitext || '').categories.length > 0
+    : false;
+  const finalCategories =
+    payload.categories !== undefined
+      ? payload.categories
+      : extractedCategories.length > 0
+      ? extractedCategories
+      : hadWikitextCategoriesBefore
+      ? []
+      : existingArticle?.categories || [];
 
   // Check authentication prior to Firestore writes
   if (!auth.currentUser) {

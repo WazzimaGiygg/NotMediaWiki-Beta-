@@ -36,12 +36,13 @@ export interface ParsedCategoryTag {
 }
 
 export interface CategoryIndexEntry {
-  key: string; // normalized lowercase key
+  key: string; // normalized lowercase accent-folded key
   displayName: string;
   slug: string;
   categoryArticle?: Article;
   isHidden: boolean;
   memberArticles: Article[];
+  memberMatchSources: Map<string, 'tag' | 'link' | 'both'>;
   subcategoryKeys: Set<string>;
   parentNames: string[];
 }
@@ -49,6 +50,7 @@ export interface CategoryIndexEntry {
 export interface CategoryMemberPageItem {
   article: Article;
   sortKey: string;
+  matchSource?: 'tag' | 'link' | 'both';
 }
 
 export interface CategorySubcategoryItem {
@@ -97,6 +99,16 @@ export function normalizeCategoryName(raw: string): string {
 
 export function categoryCanonicalKey(raw: string): string {
   return normalizeCategoryName(raw).toLowerCase();
+}
+
+/**
+ * Chave canônica sem diacríticos para correspondência resiliente entre tags, links e páginas de categoria.
+ */
+export function categoryLookupKey(raw: string): string {
+  return normalizeCategoryName(raw)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }
 
 /**
@@ -155,13 +167,13 @@ export function extractCategoriesAndSortKeys(wikitext: string): {
 
   const categories: ParsedCategoryTag[] = [];
   const seen = new Set<string>();
-  const regex = /\[\[\s*(Category|Categoria):([^\]]+)\]\]/gi;
+  const regex = /\[\[\s*(Category|Categoria)\s*:([^\]]+)\]\]/gi;
   let match: RegExpExecArray | null;
 
   while ((match = regex.exec(cleaned)) !== null) {
     const parsed = parseCategoryTag(match[2]);
     if (!parsed.name) continue;
-    const key = parsed.name.toLowerCase();
+    const key = categoryLookupKey(parsed.name);
     if (!seen.has(key)) {
       seen.add(key);
       categories.push(parsed);
@@ -172,13 +184,65 @@ export function extractCategoriesAndSortKeys(wikitext: string): {
 }
 
 /**
+ * Extrai links explícitos para páginas de categoria inseridos dentro do corpo do artigo
+ * ([[:Categoria:Nome]], [[:Category:Nome]], {{#categorytree:Nome}}, links #/wiki/Categoria:Nome).
+ */
+export function extractCategoryLinksFromWikitext(wikitext: string): ParsedCategoryTag[] {
+  const cleaned = stripMaskedCodeForCategoryScan(wikitext);
+  const results: ParsedCategoryTag[] = [];
+  const seen = new Set<string>();
+
+  const pushCategory = (rawName: string) => {
+    const clean = normalizeCategoryName(rawName);
+    if (!clean) return;
+    const key = categoryLookupKey(clean);
+    if (!seen.has(key)) {
+      seen.add(key);
+      results.push({ name: clean });
+    }
+  };
+
+  // 1. Inline MediaWiki category links: [[:Categoria:Foo]] or [[:Category:Foo|Label]]
+  const inlineLinkRegex = /\[\[\s*:\s*(?:Category|Categoria)\s*:([^\]]+)\]\]/gi;
+  let match: RegExpExecArray | null;
+  while ((match = inlineLinkRegex.exec(cleaned)) !== null) {
+    const parsed = parseCategoryTag(match[1]);
+    if (parsed.name) pushCategory(parsed.name);
+  }
+
+  // 2. {{#categorytree:Foo}} or {{#categorytree:Categoria:Foo|...}}
+  const treeRegex = /\{\{\s*#categorytree\s*:([^|}]+)[^}]*\}\}/gi;
+  while ((match = treeRegex.exec(cleaned)) !== null) {
+    pushCategory(match[1]);
+  }
+
+  // 3. HTML/Markdown links targeting #/wiki/Categoria:Foo or /wiki/Category:Foo
+  const hrefRegex = /(?:href\s*=\s*["']|\]\()([^"')\s>]*\/wiki\/([^"'#?\s)>]+))/gi;
+  while ((match = hrefRegex.exec(cleaned)) !== null) {
+    const rawSlug = match[2];
+    let decoded = rawSlug;
+    try {
+      decoded = decodeURIComponent(rawSlug);
+    } catch {
+      decoded = rawSlug;
+    }
+    const parsed = parseTitle(decoded);
+    if (parsed.namespaceId === 14 && parsed.baseTitle) {
+      pushCategory(parsed.baseTitle);
+    }
+  }
+
+  return results;
+}
+
+/**
  * Resolve a chave de ordenação efetiva de um artigo dentro de uma categoria alvo.
  */
 export function resolvePageSortKey(article: Article, targetCategoryName: string): string {
-  const targetKey = categoryCanonicalKey(targetCategoryName);
+  const targetKey = categoryLookupKey(targetCategoryName);
   const { categories, defaultSort } = extractCategoriesAndSortKeys(article.wikitext || '');
 
-  const explicit = categories.find(c => c.name.toLowerCase() === targetKey);
+  const explicit = categories.find(c => categoryLookupKey(c.name) === targetKey);
   if (explicit?.sortKey !== undefined && explicit.sortKey !== '') {
     return explicit.sortKey;
   }
@@ -192,7 +256,7 @@ export function resolvePageSortKey(article: Article, targetCategoryName: string)
     return parsedTitle.baseTitle || article.title;
   }
 
-  return article.title || article.slug;
+  return (article.title || article.slug || '').trim();
 }
 
 /**
@@ -263,7 +327,37 @@ export function getEffectiveArticleCategories(article: Article): string[] {
   const merged: string[] = [];
   const seen = new Set<string>();
   for (const cat of [...fromWikitext, ...fromField]) {
-    const key = cat.toLowerCase();
+    const key = categoryLookupKey(cat);
+    if (!seen.has(key)) {
+      seen.add(key);
+      merged.push(cat);
+    }
+  }
+  return merged;
+}
+
+/**
+ * Resolve as categorias para exibição em leitores e pré-visualizações combinando
+ * tags extraídas diretamente do wikitexto, categorias vindas de templates (Parsoid)
+ * e fallback de metadados do artigo quando o wikitexto não possui tags próprias.
+ */
+export function resolveArticleDisplayCategories(
+  article?: Partial<Article> | null,
+  parsedCategories?: string[]
+): string[] {
+  const fromWikitext = article?.wikitext
+    ? extractCategoriesAndSortKeys(article.wikitext).categories.map(c => c.name)
+    : [];
+  const fromParsed = (parsedCategories || []).map(normalizeCategoryName).filter(Boolean);
+  const fromField = (article?.categories || []).map(normalizeCategoryName).filter(Boolean);
+
+  const authoritative = [...fromParsed, ...fromWikitext];
+  const source = authoritative.length > 0 ? authoritative : fromField;
+
+  const merged: string[] = [];
+  const seen = new Set<string>();
+  for (const cat of source) {
+    const key = categoryLookupKey(cat);
     if (!seen.has(key)) {
       seen.add(key);
       merged.push(cat);
@@ -281,7 +375,7 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
   const ensureEntry = (rawName: string): CategoryIndexEntry | null => {
     const displayName = normalizeCategoryName(rawName);
     if (!displayName) return null;
-    const key = displayName.toLowerCase();
+    const key = categoryLookupKey(displayName);
     if (!index.has(key)) {
       index.set(key, {
         key,
@@ -289,6 +383,7 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
         slug: buildCategorySlug(displayName),
         isHidden: false,
         memberArticles: [],
+        memberMatchSources: new Map<string, 'tag' | 'link' | 'both'>(),
         subcategoryKeys: new Set<string>(),
         parentNames: [],
       });
@@ -299,40 +394,64 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
   // 1. Registrar páginas explícitas do namespace 14 (Categoria: / Category:)
   for (const art of allArticles) {
     const parsed = parseTitle(art.slug || art.title);
-    if (parsed.namespaceId === 14) {
-      const entry = ensureEntry(parsed.baseTitle);
+    if (parsed.namespaceId === 14 || art.namespace === 14) {
+      const catBase =
+        parsed.namespaceId === 14
+          ? parsed.baseTitle
+          : normalizeCategoryName(art.title || art.slug);
+      const entry = ensureEntry(catBase);
       if (entry) {
         entry.categoryArticle = art;
-        entry.displayName = parsed.baseTitle.trim() || entry.displayName;
+        entry.displayName = catBase.trim() || entry.displayName;
+        entry.slug = buildCategorySlug(entry.displayName);
         entry.isHidden = isHiddenCategoryWikitext(art.wikitext);
       }
     }
   }
 
-  // 2. Registrar associações de artigos e subcategorias
+  // 2. Registrar associações de artigos (via tag [[Categoria:...]], article.categories, ou link [[:Categoria:...]] no texto) e subcategorias
   for (const art of allArticles) {
     const parsed = parseTitle(art.slug || art.title);
     const effectiveCats = getEffectiveArticleCategories(art);
+    const linkedCats = extractCategoryLinksFromWikitext(art.wikitext || '').map(c => c.name);
+    const isCategoryNamespace = parsed.namespaceId === 14 || art.namespace === 14;
 
-    if (parsed.namespaceId === 14) {
-      const childEntry = ensureEntry(parsed.baseTitle);
+    if (isCategoryNamespace) {
+      const catBase =
+        parsed.namespaceId === 14
+          ? parsed.baseTitle
+          : normalizeCategoryName(art.title || art.slug);
+      const childEntry = ensureEntry(catBase);
       if (!childEntry) continue;
 
       for (const parentCat of effectiveCats) {
         const parentEntry = ensureEntry(parentCat);
         if (parentEntry && parentEntry.key !== childEntry.key) {
           parentEntry.subcategoryKeys.add(childEntry.key);
-          if (!childEntry.parentNames.some(p => p.toLowerCase() === parentEntry.key)) {
+          if (!childEntry.parentNames.some(p => categoryLookupKey(p) === parentEntry.key)) {
             childEntry.parentNames.push(parentEntry.displayName);
           }
         }
       }
     } else {
-      for (const cat of effectiveCats) {
-        const entry = ensureEntry(cat);
-        if (entry && !entry.memberArticles.some(a => a.slug === art.slug)) {
+      const registerMember = (catName: string, source: 'tag' | 'link') => {
+        const entry = ensureEntry(catName);
+        if (!entry) return;
+        const slugKey = art.slug.toLowerCase();
+        const prevSource = entry.memberMatchSources.get(slugKey);
+        if (!prevSource) {
+          entry.memberMatchSources.set(slugKey, source);
           entry.memberArticles.push(art);
+        } else if (prevSource !== source && prevSource !== 'both') {
+          entry.memberMatchSources.set(slugKey, 'both');
         }
+      };
+
+      for (const cat of effectiveCats) {
+        registerMember(cat, 'tag');
+      }
+      for (const linkedCat of linkedCats) {
+        registerMember(linkedCat, 'link');
       }
     }
   }
@@ -342,7 +461,7 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
     const mappedParent =
       CATEGORY_HIERARCHY_PARENTS[entry.displayName] ||
       Object.entries(CATEGORY_HIERARCHY_PARENTS).find(
-        ([child]) => child.toLowerCase() === entry.key
+        ([child]) => categoryLookupKey(child) === entry.key
       )?.[1];
 
     if (mappedParent && entry.parentNames.length === 0) {
@@ -352,6 +471,20 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
         entry.parentNames.push(parentEntry.displayName);
       }
     }
+  }
+
+  // 4. Ordenar membros e pais alfabeticamente por padrão
+  for (const entry of Array.from(index.values())) {
+    entry.memberArticles.sort((a, b) =>
+      resolvePageSortKey(a, entry.displayName).localeCompare(
+        resolvePageSortKey(b, entry.displayName),
+        'pt-BR',
+        { sensitivity: 'base', numeric: true }
+      )
+    );
+    entry.parentNames.sort((a, b) =>
+      a.localeCompare(b, 'pt-BR', { sensitivity: 'base', numeric: true })
+    );
   }
 
   return index;
@@ -365,7 +498,7 @@ export function getCategoryPageDetails(
   allArticles: Article[]
 ): CategoryPageDetails {
   const categoryName = normalizeCategoryName(rawCategoryName);
-  const key = categoryName.toLowerCase();
+  const key = categoryLookupKey(categoryName);
   const index = buildCategoryIndex(allArticles);
   const currentEntry = index.get(key);
 
@@ -391,10 +524,19 @@ export function getCategoryPageDetails(
     }
   }
 
-  const pages: CategoryMemberPageItem[] = (currentEntry?.memberArticles || []).map(article => ({
-    article,
-    sortKey: resolvePageSortKey(article, categoryName),
-  }));
+  subcategories.sort((a, b) =>
+    a.sortKey.localeCompare(b.sortKey, 'pt-BR', { sensitivity: 'base', numeric: true })
+  );
+
+  const pages: CategoryMemberPageItem[] = (currentEntry?.memberArticles || [])
+    .map(article => ({
+      article,
+      sortKey: resolvePageSortKey(article, categoryName),
+      matchSource: currentEntry?.memberMatchSources.get(article.slug.toLowerCase()) || 'tag',
+    }))
+    .sort((a, b) =>
+      a.sortKey.localeCompare(b.sortKey, 'pt-BR', { sensitivity: 'base', numeric: true })
+    );
 
   const categoryArticle =
     currentEntry?.categoryArticle &&

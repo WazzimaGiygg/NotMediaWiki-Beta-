@@ -42,6 +42,7 @@ import {
   syncArticlesAndEditorsToFirebase,
 } from '../firebase';
 import { useExtensions } from '../context/ExtensionsContext';
+import { getEffectiveArticleCategories } from '../utils/wikiCategories';
 
 interface HomeScreenProps {
   currentUser: UserSession | null;
@@ -613,23 +614,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       {article.summary || article.wikitext.substring(0, 150).replace(/[\[\]{}|=#*]/g, '') || 'Sem resumo disponível.'}
                     </p>
 
-                    {article.categories && article.categories.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1 mb-3">
-                        {article.categories.slice(0, 3).map(cat => (
-                          <span
-                            key={cat}
-                            className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-mono"
-                          >
-                            #{cat}
-                          </span>
-                        ))}
-                        {article.categories.length > 3 && (
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            +{article.categories.length - 3}
-                          </span>
-                        )}
-                      </div>
-                    )}
+                    {(() => {
+                      const effectiveCats = getEffectiveArticleCategories(article);
+                      if (effectiveCats.length === 0) return null;
+                      return (
+                        <div className="flex flex-wrap items-center gap-1 mb-3">
+                          {effectiveCats.slice(0, 3).map(cat => (
+                            <span
+                              key={cat}
+                              className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-mono"
+                            >
+                              #{cat}
+                            </span>
+                          ))}
+                          {effectiveCats.length > 3 && (
+                            <span className="text-[10px] text-slate-400 font-mono">
+                              +{effectiveCats.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })()}
                   </div>
 
                   <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-[11px] text-slate-500">

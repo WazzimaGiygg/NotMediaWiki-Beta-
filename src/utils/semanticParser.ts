@@ -3,6 +3,7 @@
  * Supports property annotations [[Property::Value]], {{#set: ...}}, datatypes,
  * query resolution and factbox extraction.
  */
+import { extractCategoriesAndSortKeys } from './wikiCategories';
 
 export type SemanticPropertyType = 'Page' | 'Text' | 'Number' | 'Date' | 'URL' | 'Boolean';
 
@@ -113,11 +114,7 @@ export function parseSemanticFacts(slug: string, title: string, wikitext: string
   }
 
   // Extract Categories
-  const categoryRegex = /\[\[(?:Categoria|Category):([^\]]+)\]\]/gi;
-  const categories: string[] = [];
-  while ((match = categoryRegex.exec(wikitext)) !== null) {
-    categories.push(match[1].trim());
-  }
+  const categories = extractCategoriesAndSortKeys(wikitext).categories.map(c => c.name);
 
   return {
     slug,

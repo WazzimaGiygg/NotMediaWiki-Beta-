@@ -24,6 +24,10 @@ import {
   applyChatbotMetaProtection,
   syncChatbotBlockerPolicyToServer,
 } from '../extensions/chatbotBlockerExtension';
+import {
+  getFileUploadConfig,
+  FileUploadExtensionConfig,
+} from '../extensions/fileUploadExtension';
 import { auth } from '../firebase';
 import {
   applyWikiThemeToDocument,
@@ -83,6 +87,7 @@ export interface ExtensionsContextValue {
   closeThemeSelector: () => void;
   maintenanceConfig: ReturnType<typeof getMaintenanceModeConfig>;
   chatbotBlockerConfig?: ChatbotBlockerConfig;
+  fileUploadConfig?: FileUploadExtensionConfig;
   externalRedirectConfig: ReturnType<typeof getExternalRedirectConfig>;
   supportTicketsConfig: ReturnType<typeof getSupportTicketsConfig>;
   portalsConfig: ReturnType<typeof getPortalsConfig>;
@@ -124,6 +129,7 @@ const defaultContextValue: ExtensionsContextValue = {
   closeThemeSelector: () => {},
   maintenanceConfig: getMaintenanceModeConfig(DEFAULT_EXTENSIONS),
   chatbotBlockerConfig: getChatbotBlockerConfig(DEFAULT_EXTENSIONS),
+  fileUploadConfig: getFileUploadConfig(DEFAULT_EXTENSIONS),
   externalRedirectConfig: getExternalRedirectConfig(DEFAULT_EXTENSIONS),
   supportTicketsConfig: getSupportTicketsConfig(DEFAULT_EXTENSIONS),
   portalsConfig: getPortalsConfig(DEFAULT_EXTENSIONS),
@@ -406,6 +412,7 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
 
   const maintenanceConfig = useMemo(() => getMaintenanceModeConfig(extensions), [extensions]);
   const chatbotBlockerConfig = useMemo(() => getChatbotBlockerConfig(extensions), [extensions]);
+  const fileUploadConfig = useMemo(() => getFileUploadConfig(extensions), [extensions]);
   const externalRedirectConfig = useMemo(() => getExternalRedirectConfig(extensions), [extensions]);
 
   useEffect(() => {
@@ -435,6 +442,7 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
       closeThemeSelector,
       maintenanceConfig,
       chatbotBlockerConfig,
+      fileUploadConfig,
       externalRedirectConfig,
       supportTicketsConfig,
       portalsConfig,
@@ -465,6 +473,7 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
       closeThemeSelector,
       maintenanceConfig,
       chatbotBlockerConfig,
+      fileUploadConfig,
       externalRedirectConfig,
       supportTicketsConfig,
       portalsConfig,

@@ -5,6 +5,7 @@ import { Article } from '../src/types';
 import {
   buildCategorySlug,
   extractCategoriesAndSortKeys,
+  extractCategoryLinksFromWikitext,
   getCategoryPageDetails,
   groupByInitialLetter,
   normalizeCategoryName,
@@ -66,10 +67,10 @@ Veja também [[:Categoria:História|História geral]] no texto.
   it('adds and removes wikitext categories cleanly even when sort keys exist', () => {
     const base = 'Texto introdutório.\n[[Categoria:Física|Einstein, Albert]]';
     const added = addWikitextCategory(base, 'Nobel');
-    expect(added).toContain('[[Category:Nobel]]');
+    expect(added).toContain('[[Categoria:Nobel]]');
     const removed = removeWikitextCategory(added, 'Física');
     expect(removed).not.toContain('Física');
-    expect(removed).toContain('[[Category:Nobel]]');
+    expect(removed).toContain('[[Categoria:Nobel]]');
   });
 
   it('handles sort keys, __HIDDENCAT__, and inline [[:Categoria:...]] links in client and server Parsoid', () => {
@@ -199,4 +200,135 @@ Consulte [[:Categoria:Física|Física]] para detalhes.
     expect(html).toContain('[mostrar 1]');
     expect(html).toContain('data-testid="quick-add-category-btn"');
   });
+
+  it('lists both category-tagged pages and inline category-linked pages alphabetically on created category pages', () => {
+    const articles: Article[] = [
+      makeArticle({
+        slug: 'Categoria:Astronomia_Moderna',
+        title: 'Categoria:Astronomia Moderna',
+        namespace: 14,
+        latestRevisionId: 'rev-cat-astronomia',
+        wikitext: 'Página descritiva criada para Astronomia Moderna.',
+      }),
+      makeArticle({
+        slug: 'Zênite',
+        title: 'Zênite',
+        wikitext: 'Ponto vertical. [[Categoria:Astronomia Moderna]]',
+        categories: ['Astronomia Moderna'],
+      }),
+      makeArticle({
+        slug: 'Buraco_Negro',
+        title: 'Buraco Negro',
+        wikitext: 'Veja mais na [[:Categoria:Astronomia Moderna|categoria de astronomia]].',
+        categories: [],
+      }),
+      makeArticle({
+        slug: 'Andrômeda',
+        title: 'Andrômeda',
+        wikitext: 'Consulte <a href="#/wiki/Categoria%3AAstronomia_Moderna">Astronomia Moderna</a>.',
+        categories: [],
+      }),
+      makeArticle({
+        slug: 'Cosmologia',
+        title: 'Cosmologia',
+        wikitext: 'Estudo do universo. [[Category:Astronomia_Moderna]]',
+        categories: ['Astronomia Moderna'],
+      }),
+    ];
+
+    const linkedFromAndromeda = extractCategoryLinksFromWikitext(articles[3].wikitext);
+    expect(linkedFromAndromeda.map(c => c.name)).toEqual(['Astronomia Moderna']);
+
+    const details = getCategoryPageDetails('Astronomia Moderna', articles);
+    expect(details.isVirtual).toBe(false);
+    expect(details.totalPages).toBe(4);
+    expect(details.pages.map(p => p.article.title)).toEqual([
+      'Andrômeda',
+      'Buraco Negro',
+      'Cosmologia',
+      'Zênite',
+    ]);
+    expect(details.pages.map(p => p.matchSource)).toEqual([
+      'link',
+      'link',
+      'tag',
+      'tag',
+    ]);
+    expect(details.pageGroups.map(g => g.letter)).toEqual(['A', 'B', 'C', 'Z']);
+
+    const html = renderToStaticMarkup(
+      <CategoryPageView
+        categoryName="Astronomia Moderna"
+        allArticles={articles}
+        onNavigate={vi.fn()}
+        onEditCategory={vi.fn()}
+        canEdit={true}
+      />
+    );
+
+    expect(html).not.toContain('data-testid="virtual-category-notice"');
+    expect(html).toContain('ordem alfabética (A–Z)');
+    expect(html).toContain('Andrômeda');
+    expect(html).toContain('Buraco Negro');
+    expect(html).toContain('Cosmologia');
+    expect(html).toContain('Zênite');
+    expect(html).toContain('citada via link');
+  });
+
+  it('extracts category tags with optional spaces and masks comments/nowiki across server & client Parsoid', () => {
+    const wt = `Introdução do artigo.
+<!-- [[Categoria:Comentário_Ignorado]] -->
+<nowiki>[[Categoria:Nowiki_Ignorado]]</nowiki>
+[[ Categoria : Engenharia_de_Software ]]
+[[Category : Sistemas distribuídos |Sistemas]]`;
+
+    const extracted = extractCategoriesAndSortKeys(wt);
+    expect(extracted.categories.map(c => c.name)).toEqual([
+      'Engenharia de Software',
+      'Sistemas distribuídos',
+    ]);
+
+    const clientRes = clientParsoid.parse(wt, 'Teste', { skipTemplateExpansion: true });
+    expect(clientRes.categories).toEqual(['Engenharia de Software', 'Sistemas distribuídos']);
+
+    const serverRes = parsoidService.parse(wt, 'Teste');
+    expect(serverRes.categories).toEqual(['Engenharia de Software', 'Sistemas distribuídos']);
+    expect(serverRes.html).not.toContain('Comentário_Ignorado');
+  });
+
+  it('renders inserted category tags directly in ArticleViewer wikitext mode and via resolveArticleDisplayCategories', async () => {
+    const { resolveArticleDisplayCategories } = await import('../src/utils/wikiCategories');
+    const { ArticleViewer } = await import('../src/components/ArticleViewer');
+
+    const resolved = resolveArticleDisplayCategories(
+      {
+        wikitext: 'Conteúdo.\n[[ Categoria:Computação ]]\n[[Category:Wikis]]',
+        categories: ['Obsoleta'],
+      },
+      ['Computação', 'Templates']
+    );
+    expect(resolved).toEqual(['Computação', 'Templates', 'Wikis']);
+
+    const clearedFallback = resolveArticleDisplayCategories(
+      {
+        wikitext: 'Conteúdo sem tags.',
+        categories: ['Legado'],
+      },
+      []
+    );
+    expect(clearedFallback).toEqual(['Legado']);
+
+    const html = renderToStaticMarkup(
+      <ArticleViewer
+        title="Página Direta"
+        wikitext={'Corpo do verbete.\n[[Categoria:Enciclopédias]]\n[[ Category:Software_Livre ]]'}
+        onNavigate={vi.fn()}
+      />
+    );
+
+    expect(html).toContain('data-testid="direct-article-catlinks"');
+    expect(html).toContain('Enciclopédias');
+    expect(html).toContain('Software Livre');
+  });
 });
+

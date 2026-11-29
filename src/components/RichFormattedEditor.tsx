@@ -24,6 +24,7 @@ import {
   Sparkles,
   BookOpen,
   Blocks,
+  CloudUpload,
 } from 'lucide-react';
 import {
   FORMATTED_INSERT_OPTIONS,
@@ -45,6 +46,7 @@ interface RichFormattedEditorProps {
   onOpenTemplateManager?: () => void;
   onOpenInfoboxBuilder?: () => void;
   onOpenReferenceManager?: () => void;
+  onOpenFileUpload?: () => void;
   onUndo?: () => void;
   onRedo?: () => void;
   onToggleFindReplace?: () => void;
@@ -79,6 +81,7 @@ export const RichFormattedEditor = forwardRef<RichFormattedEditorHandle, RichFor
   onOpenTemplateManager,
   onOpenInfoboxBuilder,
   onOpenReferenceManager,
+  onOpenFileUpload,
   onUndo,
   onRedo,
   onToggleFindReplace,
@@ -709,11 +712,24 @@ export const RichFormattedEditor = forwardRef<RichFormattedEditorHandle, RichFor
                 );
               })}
 
-              {(onOpenTemplateManager || onOpenInfoboxBuilder || onOpenReferenceManager) && (
+              {(onOpenTemplateManager || onOpenInfoboxBuilder || onOpenReferenceManager || onOpenFileUpload) && (
                 <div className="pt-1.5 border-t border-slate-100 dark:border-slate-800 space-y-1">
                   <div className="px-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                     Assistentes Avançados
                   </div>
+                  {onOpenFileUpload && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsInsertMenuOpen(false);
+                        onOpenFileUpload();
+                      }}
+                      className="w-full text-left px-2.5 py-1.5 rounded hover:bg-sky-50 dark:hover:bg-sky-950/40 text-xs font-semibold text-sky-700 dark:text-sky-300 flex items-center gap-2 cursor-pointer"
+                    >
+                      <CloudUpload className="w-3.5 h-3.5" />
+                      Enviar Arquivo / Mídia (5.0.0.XL.1)
+                    </button>
+                  )}
                   {onOpenTemplateManager && (
                     <button
                       type="button"

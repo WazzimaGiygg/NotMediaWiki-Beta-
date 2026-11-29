@@ -17,6 +17,7 @@ import { Article } from '../types';
 import {
   buildCategoryIndex,
   buildCategorySlug,
+  categoryLookupKey,
   normalizeCategoryName,
 } from '../utils/wikiCategories';
 
@@ -61,7 +62,7 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
     for (const raw of categories) {
       const clean = normalizeCategoryName(raw);
       if (!clean) continue;
-      const key = clean.toLowerCase();
+      const key = categoryLookupKey(clean);
       if (seen.has(key)) continue;
       seen.add(key);
 
@@ -98,7 +99,7 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
   // Articles filtered by the currently selected category in quick drawer
   const filteredArticles = useMemo(() => {
     if (!selectedCategory) return [];
-    const entry = categoryIndex.get(selectedCategory.toLowerCase());
+    const entry = categoryIndex.get(categoryLookupKey(selectedCategory));
     const list = entry?.memberArticles || [];
     if (!categorySearchQuery.trim()) return list;
 
@@ -165,11 +166,12 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
   }
 
   const renderCategoryItem = (cat: string, idx: number, listLength: number) => {
-    const entry = categoryIndex.get(cat.toLowerCase());
+    const entry = categoryIndex.get(categoryLookupKey(cat));
     const count = entry?.memberArticles.length || 0;
     const hasCategoryDoc = Boolean(entry?.categoryArticle);
     const isPopulated = hasCategoryDoc || count > 0;
-    const isFiltered = selectedCategory?.toLowerCase() === cat.toLowerCase();
+    const isFiltered =
+      selectedCategory ? categoryLookupKey(selectedCategory) === categoryLookupKey(cat) : false;
 
     return (
       <React.Fragment key={cat}>
@@ -393,10 +395,11 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
               {allWikiCategories.map(cat => {
-                const count = categoryIndex.get(cat.toLowerCase())?.memberArticles.length || 0;
-                const isSelected = selectedCategory?.toLowerCase() === cat.toLowerCase();
+                const catKey = categoryLookupKey(cat);
+                const count = categoryIndex.get(catKey)?.memberArticles.length || 0;
+                const isSelected = selectedCategory ? categoryLookupKey(selectedCategory) === catKey : false;
                 const isCurrentArticleCat = visibleCategories.some(
-                  c => c.toLowerCase() === cat.toLowerCase()
+                  c => categoryLookupKey(c) === catKey
                 );
 
                 return (

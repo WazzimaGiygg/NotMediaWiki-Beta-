@@ -10,6 +10,11 @@ import {
   X,
 } from 'lucide-react';
 import { clientParsoid } from '../services/parsoid';
+import {
+  categoryLookupKey,
+  extractCategoriesAndSortKeys,
+  normalizeCategoryName,
+} from '../utils/wikiCategories';
 
 export type PageMetadataTab =
   | 'categories'
@@ -34,16 +39,11 @@ export interface WikitextMetadataSnapshot {
 }
 
 export function extractWikitextMetadata(wikitext: string): WikitextMetadataSnapshot {
-  const categories: string[] = [];
-  const catRegex = /\[\[(?:Category|Categoria):([^\]]+)\]\]/gi;
-  let match: RegExpExecArray | null;
-  while ((match = catRegex.exec(wikitext)) !== null) {
-    const val = (match[1].split('|')[0] || '').replace(/_/g, ' ').trim();
-    if (val && !categories.includes(val)) categories.push(val);
-  }
+  const categories = extractCategoriesAndSortKeys(wikitext).categories.map(c => c.name);
 
   const interwikiLinks: Array<{ lang: string; title: string }> = [];
   const iwRegex = /\[\[(en|es|fr|de|it|pt|ja|zh|ru|ar|nl|pl|sv|uk):([^\]]+)\]\]/gi;
+  let match: RegExpExecArray | null;
   while ((match = iwRegex.exec(wikitext)) !== null) {
     const lang = match[1].toLowerCase();
     const title = match[2].trim();
@@ -82,19 +82,24 @@ export function toggleWikitextMagicWord(wikitext: string, magicWord: string, ena
 }
 
 export function addWikitextCategory(wikitext: string, category: string): string {
-  const clean = category.trim();
+  const clean = normalizeCategoryName(category);
   if (!clean) return wikitext;
   const existing = extractWikitextMetadata(wikitext).categories;
-  if (existing.some(c => c.toLowerCase() === clean.toLowerCase())) return wikitext;
+  const targetKey = categoryLookupKey(clean);
+  if (existing.some(c => categoryLookupKey(c) === targetKey)) return wikitext;
   const trimmed = wikitext.trimEnd();
-  const tag = `[[Category:${clean}]]`;
+  const tag = `[[Categoria:${clean}]]`;
   return trimmed ? `${trimmed}\n${tag}` : tag;
 }
 
 export function removeWikitextCategory(wikitext: string, category: string): string {
-  const escaped = category.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\ /g, '[ _]+');
+  const clean = normalizeCategoryName(category);
+  if (!clean) return wikitext;
+  const targetKey = categoryLookupKey(clean);
   return wikitext
-    .replace(new RegExp(`\\n?\\[\\[(?:Category|Categoria):\\s*${escaped}(?:\\|[^\\]]*)?\\s*\\]\\]`, 'gi'), '')
+    .replace(/\n?\[\[\s*(?:Category|Categoria)\s*:([^\]]+)\]\]/gi, (full, inner) => {
+      return categoryLookupKey(inner) === targetKey ? '' : full;
+    })
     .replace(/^\n+/, '')
     .trimEnd();
 }

@@ -53,17 +53,34 @@ export class ParsoidService {
     const toc: TocItem[] = [];
     const ast: any[] = [];
 
-    let processed = wikitext;
+    let processed = wikitext || '';
+
+    // Mask <nowiki>, <syntaxhighlight>, <source>, <pre>, and fenced code blocks before stripping comments/categories
+    const maskedCodeBlocks: string[] = [];
+    const maskCode = (block: string): string => {
+      const idx = maskedCodeBlocks.length;
+      maskedCodeBlocks.push(block);
+      return `@@SERVER_PARSOID_CODE_${idx}@@`;
+    };
+    processed = processed
+      .replace(/<nowiki>([\s\S]*?)<\/nowiki>/gi, full => maskCode(full))
+      .replace(/<(?:syntaxhighlight|source)(?:\s+lang=["']?([a-zA-Z0-9_-]+)["']?)?>([\s\S]*?)<\/(?:syntaxhighlight|source)>/gi, full => maskCode(full))
+      .replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, full => maskCode(full))
+      .replace(/<pre(?:\s+class=["']?([^"'>]+)["']?)?>([\s\S]*?)<\/pre>/gi, full => maskCode(full))
+      .replace(/<!--[\s\S]*?-->/g, '');
 
     processed = processed.replace(/__HIDDENCAT__/g, '');
 
     // 1. Extract and process Categories: [[Category:Foo]] / [[Categoria:Foo|SortKey]]
-    processed = processed.replace(/\[\[(?:Category|Categoria):([^\]]+)\]\]/gi, (_, cat) => {
+    processed = processed.replace(/\[\[\s*(?:Category|Categoria)\s*:([^\]]+)\]\]/gi, (_, cat) => {
       const pipeIdx = cat.indexOf('|');
-      const cleanCat = (pipeIdx === -1 ? cat : cat.slice(0, pipeIdx)).replace(/_/g, ' ').trim();
+      const cleanCat = (pipeIdx === -1 ? cat : cat.slice(0, pipeIdx))
+        .replace(/_/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
       const sortKey = pipeIdx === -1 ? undefined : cat.slice(pipeIdx + 1).trim();
       if (!cleanCat) return '';
-      if (!categories.includes(cleanCat)) {
+      if (!categories.some(c => c.toLowerCase() === cleanCat.toLowerCase())) {
         categories.push(cleanCat);
       }
       ast.push({ type: 'Category', name: cleanCat, ...(sortKey !== undefined ? { sortKey } : {}) });
@@ -368,6 +385,9 @@ export class ParsoidService {
       const depth = colons.length * 16;
       return `<div class="border-l-2 border-slate-300 dark:border-slate-700 pl-3 my-2 text-slate-700 dark:text-slate-300" style="margin-left: ${depth}px;">${text.trim()}</div>`;
     });
+
+    // Restore masked code blocks before step 11 formatting
+    processed = processed.replace(/@@SERVER_PARSOID_CODE_(\d+)@@/g, (_, idx) => maskedCodeBlocks[Number(idx)] || '');
 
     // 11. Code blocks: <syntaxhighlight lang="...">, <source lang="...">, ```lang, <pre>, and inline `code`
     processed = processed.replace(/<(?:syntaxhighlight|source)(?:\s+lang=["']?([a-zA-Z0-9_-]+)["']?)?>([\s\S]*?)<\/(?:syntaxhighlight|source)>/gi, (_, lang, code) => {

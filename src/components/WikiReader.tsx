@@ -29,8 +29,11 @@ import { parseSemanticFacts } from '../utils/semanticParser';
 import { SemanticFactbox } from './SemanticFactbox';
 import { CategoryPageView } from './CategoryPageView';
 import { addWikitextCategory, removeWikitextCategory } from './PageMetadataModal';
-import { normalizeCategoryName } from '../utils/wikiCategories';
-import { subscribeToFirestoreArticle, auth } from '../firebase';
+import {
+  normalizeCategoryName,
+  resolveArticleDisplayCategories,
+} from '../utils/wikiCategories';
+import { subscribeToFirestoreArticle, subscribeToFirestoreArticles, auth } from '../firebase';
 import { parseFootnoteTagsInHtml } from '../utils/citationParser';
 import { downloadArticlePdf } from '../utils/pdfDownloader';
 import { exportArticleToPdfViaPrint } from '../utils/printPdfExporter';
@@ -289,18 +292,34 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
       if (isMounted) setAllArticles(arts);
     }).catch(console.error);
 
+    const unsubAllArticles = subscribeToFirestoreArticles(
+      liveArts => {
+        if (!isMounted || !liveArts || liveArts.length === 0) return;
+        setAllArticles(prev => {
+          const bySlug = new Map<string, Article>();
+          for (const a of prev) bySlug.set(a.slug.toLowerCase(), a);
+          for (const a of liveArts) bySlug.set(a.slug.toLowerCase(), a);
+          return Array.from(bySlug.values());
+        });
+      },
+      () => {}
+    );
+
     api.getRevisions(slug).then(revs => {
       if (isMounted) setRevisions(revs);
     }).catch(console.error);
 
-    return () => { isMounted = false; };
+    return () => {
+      isMounted = false;
+      unsubAllArticles();
+    };
   }, [slug, isParsoidEnabled, isCiteExtEnabled, isTemplatesEnabled, isInfoboxEnabled]);
 
   // Apply dynamic per-article SEO metadata & Schema.org JSON-LD for core.wazzimagiygg.com
   useEffect(() => {
     if (!data?.article || !isWikiSeoEnabled) return;
     const article = data.article;
-    const effectiveCategories = data.categories && data.categories.length > 0 ? data.categories : article.categories || [];
+    const effectiveCategories = resolveArticleDisplayCategories(article, data.categories);
     const subpageCrumbs = getSubpageBreadcrumbs(parseTitle(article.slug || article.title));
     const brandName = siteTitleConfig.fullBrandName || SITE_BRAND_NAME;
     applyDynamicSeoMeta({
@@ -582,6 +601,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
   }
 
   const { article, html, toc, categories, parseTimeMs } = data;
+  const effectiveCategories = resolveArticleDisplayCategories(article, categories);
 
   const canQuickEditCategories = Boolean(
     currentUser &&
@@ -822,7 +842,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
         <div className="no-print">
           <Breadcrumbs
             article={article}
-            categories={categories && categories.length > 0 ? categories : article.categories}
+            categories={effectiveCategories}
             subpageCrumbs={breadcrumbs}
             onNavigate={onNavigate}
           />
@@ -1053,7 +1073,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
             <RelatedArticles
               currentSlug={slug}
               currentArticle={article}
-              categories={categories && categories.length > 0 ? categories : (article.categories || [])}
+              categories={effectiveCategories}
               allArticles={allArticles}
               onNavigate={onNavigate}
               maxItems={relatedMaxItems}
@@ -1289,7 +1309,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
             )}
 
           {/* Rendered HTML Container (skip empty spacer on virtual Namespace 14 category pages) */}
-          {(parsedTitle.namespaceId !== 14 || Boolean(renderedHtml.trim())) && (
+          {(!(parsedTitle.namespaceId === 14 || article.namespace === 14) || Boolean(renderedHtml.trim())) && (
             <article
               id="wiki-article-container"
               ref={contentRef}
@@ -1310,10 +1330,18 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
           )}
 
           {/* Wikipedia-style Category Index for Namespace 14 (Categoria:) */}
-          {!isDistractionFree && parsedTitle.namespaceId === 14 && (
+          {!isDistractionFree && (parsedTitle.namespaceId === 14 || article.namespace === 14) && (
             <CategoryPageView
-              categoryName={parsedTitle.baseTitle}
-              allArticles={allArticles}
+              categoryName={
+                parsedTitle.namespaceId === 14
+                  ? parsedTitle.baseTitle
+                  : normalizeCategoryName(article.title || slug)
+              }
+              allArticles={
+                allArticles.some(a => a.slug.toLowerCase() === article.slug.toLowerCase())
+                  ? allArticles
+                  : [article, ...allArticles]
+              }
               onNavigate={onNavigate}
               onEditCategory={() => onEdit(slug)}
               canEdit={canQuickEditCategories}
@@ -1392,7 +1420,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
           {/* Wikipedia-style Article Categories Box (#catlinks) (Standard mode only) */}
           {!isDistractionFree && (
             <ArticleCategories
-              categories={categories && categories.length > 0 ? categories : (article.categories || [])}
+              categories={effectiveCategories}
               allArticles={allArticles}
               currentSlug={slug}
               onNavigate={onNavigate}
@@ -1416,7 +1444,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
             <RelatedArticles
               currentSlug={slug}
               currentArticle={article}
-              categories={categories && categories.length > 0 ? categories : (article.categories || [])}
+              categories={effectiveCategories}
               allArticles={allArticles}
               onNavigate={onNavigate}
               maxItems={relatedMaxItems}

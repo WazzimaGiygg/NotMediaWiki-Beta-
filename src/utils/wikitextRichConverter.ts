@@ -563,8 +563,8 @@ export function wikitextToEditableHtml(wikitext: string): string {
   );
 
   // 4. Preserve Categories [[Category:...]] / [[Categoria:...]] & Interlanguage links
-  working = working.replace(/\[\[(?:Category|Categoria):([^\]]+)\]\]/gi, (full, catName) =>
-    pushBlock(buildPreservedBlockHtml(full, `Categoria: ${catName.trim()}`, full))
+  working = working.replace(/\[\[\s*(?:Category|Categoria)\s*:([^\]]+)\]\]/gi, (full, catName) =>
+    pushBlock(buildPreservedBlockHtml(full, `Categoria: ${catName.split('|')[0].replace(/_/g, ' ').trim()}`, full))
   );
   working = working.replace(/\[\[(en|es|fr|de|it|pt|ja|zh|ru|ar|nl|pl|sv|uk):([^\]]+)\]\]/gi, (full, lang, targetTitle) =>
     pushBlock(buildPreservedBlockHtml(full, `Idioma [${lang.toLowerCase()}]: ${targetTitle.trim()}`, full))

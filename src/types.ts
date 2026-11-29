@@ -769,4 +769,17 @@ export interface UserContributionItem {
   source: 'revision' | 'event' | 'article';
 }
 
-
+export interface UploadedWikiFile {
+  id: string;
+  fileName: string;
+  originalName: string;
+  storagePath: string;
+  downloadUrl: string;
+  mimeType: string;
+  sizeBytes: number;
+  caption?: string;
+  wikitextSnippet: string;
+  uploaderUid: string;
+  uploaderName: string;
+  createdAt: string;
+}

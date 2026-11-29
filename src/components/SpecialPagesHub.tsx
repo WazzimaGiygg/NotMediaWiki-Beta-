@@ -29,6 +29,7 @@ import {
   Blocks,
   Plus,
   Edit3,
+  CloudUpload,
 } from 'lucide-react';
 import { Article, Revision, UserSession, WikiEvent, WatchlistSubscription } from '../types';
 import { api } from '../api';
@@ -38,6 +39,7 @@ import { parseSemanticFacts, SemanticPageData } from '../utils/semanticParser';
 import { CategoryTreeView } from './CategoryTreeView';
 import { CategoryExplorer } from './CategoryExplorer';
 import { RecentChangesPage } from './RecentChangesPage';
+import { FileUploadPanel } from './FileUploadPanel';
 import { BUILTIN_MEDIAWIKI_TEMPLATES, TEMPLATE_CATEGORY_LABELS } from '../data/defaultTemplates';
 import { TEMPLATE_EXAMPLE_SLUG } from '../data/templateExampleArticle';
 import { extractTemplateDeclaredParams } from '../utils/templateEngine';
@@ -82,6 +84,14 @@ function resolveSpecialPageTarget(raw?: string): { page: string; contribFilter?:
     importar: 'Import',
     watchlist: 'Watchlist',
     paginasvigiadas: 'Watchlist',
+    upload: 'Upload',
+    enviararquivo: 'Upload',
+    enviararquivos: 'Upload',
+    enviodearquivo: 'Upload',
+    enviodearquivos: 'Upload',
+    arquivo: 'Upload',
+    arquivos: 'Upload',
+    fileupload: 'Upload',
   };
 
   return { page: map[normalized] || value || 'SpecialPages' };
@@ -113,6 +123,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
   const isWatchlistEnabled = isExtensionEnabled ? isExtensionEnabled('WatchlistSubscriptions', true) : true;
   const isRecentChangesEnabled = isExtensionEnabled ? isExtensionEnabled('EventStreams', true) : true;
   const isRandomEnabled = isExtensionEnabled ? isExtensionEnabled('RandomArticle', true) : true;
+  const isFileUploadEnabled = isExtensionEnabled ? isExtensionEnabled('FileUpload', true) : true;
 
   const initialResolved = resolveSpecialPageTarget(initialSpecialPage);
   const [activePage, setActivePage] = useState<string>(initialResolved.page);
@@ -332,6 +343,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
             { id: 'SemanticData', label: 'Dados Estruturados (SMW / Cargo)', icon: Database, visible: isCargoEnabled },
             { id: 'WhatLinksHere', label: 'Páginas afluentes (WhatLinksHere)', icon: Link2, visible: true },
             { id: 'Contributions', label: 'Contribuições de Usuário', icon: Users, visible: true },
+            { id: 'Upload', label: 'Enviar Arquivo (5.0.0.XL.1)', icon: CloudUpload, visible: isFileUploadEnabled },
             { id: 'Import', label: 'Importar Dump XML', icon: Upload, visible: true },
           ]
             .filter(tab => tab.visible)
@@ -461,6 +473,21 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
                       <span>Especial:PáginasVigiadas (Special:Watchlist)</span>
                     </button>
                     <p className="text-[11px] text-slate-400">Artigos que você segue com notificações push e registro de edições recentes.</p>
+                  </li>
+                )}
+                {isFileUploadEnabled && (
+                  <li>
+                    <button
+                      onClick={() => setActivePage('Upload')}
+                      data-testid="special-upload-index-btn"
+                      className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer flex items-center gap-1 font-semibold"
+                    >
+                      <CloudUpload className="w-3 h-3 text-sky-600" />
+                      <span>Especial:EnviarArquivo (Extensão 5.0.0.XL.1)</span>
+                    </button>
+                    <p className="text-[11px] text-slate-400">
+                      Envio de imagens e documentos para o Firebase Cloud Storage (requer Plano Blaze ativo).
+                    </p>
                   </li>
                 )}
               </ul>
@@ -1149,6 +1176,18 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* VIEW: SPECIAL:UPLOAD (Extensão FileUpload 5.0.0.XL.1) */}
+      {activePage === 'Upload' && !isFileUploadEnabled && (
+        <DisabledSpecialExtensionNotice
+          extensionName="FileUpload"
+          title="Envio de Arquivos (5.0.0.XL.1)"
+          onBackToIndex={() => setActivePage('SpecialPages')}
+        />
+      )}
+      {activePage === 'Upload' && isFileUploadEnabled && (
+        <FileUploadPanel currentUser={currentUser} mode="page" />
       )}
     </div>
   );

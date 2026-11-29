@@ -18,6 +18,7 @@ import {
 } from '../extensions/portalsExtension';
 import { siteTitleExtension } from '../extensions/siteTitleExtension';
 import { themeAppearanceExtension } from '../extensions/themeAppearanceExtension';
+import { fileUploadExtension } from '../extensions/fileUploadExtension';
 import { WIKI_FEATURE_EXTENSIONS } from '../extensions/wikiFeatureExtensions';
 
 /**
@@ -740,6 +741,7 @@ export const DEFAULT_EXTENSIONS: WikiExtension[] = [
   externalRedirectExtension,
   maintenanceModeExtension,
   chatbotBlockerExtension,
+  fileUploadExtension,
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,

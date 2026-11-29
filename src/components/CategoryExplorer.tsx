@@ -16,8 +16,8 @@ import { Article } from '../types';
 import {
   buildCategoryIndex,
   buildCategorySlug,
+  categoryLookupKey,
   CategoryIndexEntry,
-  normalizeCategoryName,
   resolvePageSortKey,
 } from '../utils/wikiCategories';
 import { parseTitle } from '../utils/namespaces';
@@ -105,7 +105,7 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
 
   const [selectedKey, setSelectedKey] = useState<string>(() => {
     if (initialCategory) {
-      const normalized = normalizeCategoryName(initialCategory).toLowerCase();
+      const normalized = categoryLookupKey(initialCategory);
       if (categoryIndex.has(normalized)) return normalized;
     }
     const firstWithArticles = allCategories.find(c => c.memberArticles.length > 0);
@@ -114,7 +114,7 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
 
   useEffect(() => {
     if (initialCategory) {
-      const normalized = normalizeCategoryName(initialCategory).toLowerCase();
+      const normalized = categoryLookupKey(initialCategory);
       if (categoryIndex.has(normalized)) {
         setSelectedKey(normalized);
         return;
@@ -162,7 +162,7 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
   }, [selectedEntry, articleFilter]);
 
   const selectCategoryByName = (name: string) => {
-    const key = normalizeCategoryName(name).toLowerCase();
+    const key = categoryLookupKey(name);
     if (categoryIndex.has(key)) {
       setSelectedKey(key);
       setArticleFilter('');

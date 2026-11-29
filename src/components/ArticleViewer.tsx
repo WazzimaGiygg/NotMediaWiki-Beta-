@@ -12,6 +12,12 @@ import {
   TemplateDebugInspector,
   jumpToTemplateDiagnosticElement,
 } from './TemplateDebugInspector';
+import {
+  buildCategorySlug,
+  categoryLookupKey,
+  extractCategoriesAndSortKeys,
+  normalizeCategoryName,
+} from '../utils/wikiCategories';
 
 export interface ArticleViewerProps {
   /** Slug do artigo (modo leitor completo conectado ao WikiReader + Firestore) */
@@ -198,6 +204,22 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
     isInfoboxEnabled,
   ]);
 
+  const directCategories = useMemo(() => {
+    if (wikitext === undefined) return [];
+    const fromWikitext = extractCategoriesAndSortKeys(wikitext).categories.map(c => c.name);
+    const fromParsed = (directParsed?.categories || []).map(normalizeCategoryName).filter(Boolean);
+    const merged: string[] = [];
+    const seen = new Set<string>();
+    for (const cat of [...fromParsed, ...fromWikitext]) {
+      const key = categoryLookupKey(cat);
+      if (!seen.has(key)) {
+        seen.add(key);
+        merged.push(cat);
+      }
+    }
+    return merged;
+  }, [wikitext, directParsed?.categories]);
+
   // Modo A: Leitor enciclopédico completo conectado ao Firestore via slug
   if (wikitext === undefined && slug) {
     return (
@@ -265,6 +287,40 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
           articleTitle={title}
           onNavigate={onNavigate}
         />
+      )}
+      {directCategories.length > 0 && (
+        <div
+          data-testid="direct-article-catlinks"
+          className="mt-6 pt-3 border-t border-slate-200 dark:border-slate-800 text-xs"
+        >
+          <nav
+            aria-label="Categorias da página"
+            className="bg-stone-50/75 dark:bg-slate-900/75 border border-slate-200 dark:border-slate-800 rounded-lg px-3.5 py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5"
+          >
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              {directCategories.length === 1 ? 'Categoria:' : 'Categorias:'}
+            </span>
+            {directCategories.map((cat, idx) => (
+              <React.Fragment key={cat}>
+                {idx > 0 && (
+                  <span className="text-slate-300 dark:text-slate-600 select-none" aria-hidden="true">
+                    |
+                  </span>
+                )}
+                <a
+                  href={`#/wiki/${encodeURIComponent(buildCategorySlug(cat))}`}
+                  onClick={e => {
+                    e.preventDefault();
+                    onNavigate(buildCategorySlug(cat));
+                  }}
+                  className="text-blue-700 dark:text-blue-400 hover:underline font-medium"
+                >
+                  {cat}
+                </a>
+              </React.Fragment>
+            ))}
+          </nav>
+        </div>
       )}
     </div>
   );

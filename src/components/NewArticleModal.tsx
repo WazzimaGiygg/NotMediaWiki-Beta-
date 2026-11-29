@@ -68,6 +68,11 @@ Escreva a introdução e o resumo aqui...
     id: 'predefinicao',
     label: 'Predefinição Reutilizável (Namespace 10)',
     wikitext: ''
+  },
+  {
+    id: 'categoria',
+    label: 'Página de Categoria (Namespace 14)',
+    wikitext: ''
   }
 ];
 
@@ -76,6 +81,10 @@ function resolveTemplateSkeleton(templateId: string, namespace: number, rawTitle
   if (namespace === 10 || templateId === 'predefinicao') {
     const cleanTplName = displayTitle.replace(/^(?:Predefinição|Predef|Template):/i, '') || 'NovaPredefinicao';
     return buildDefaultTemplatePageSkeleton(`Predefinição:${cleanTplName}`);
+  }
+  if (namespace === 14 || templateId === 'categoria') {
+    const cleanCatName = displayTitle.replace(/^(?:Categoria|Category):/i, '').trim() || 'Nova Categoria';
+    return `Esta página reúne em ordem alfabética todos os verbetes associados à categoria '''${cleanCatName}'''.\n\n== Critérios de inclusão ==\nAdicione <code><nowiki>[[Categoria:${cleanCatName}]]</nowiki></code> ou o link <code><nowiki>[[:Categoria:${cleanCatName}]]</nowiki></code> nos artigos relacionados para que sejam listados automaticamente abaixo.\n`;
   }
   const tpl = TEMPLATES.find(t => t.id === templateId) || TEMPLATES[0];
   return tpl.wikitext
@@ -112,9 +121,16 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
 
   const handleTemplateChange = (nextTemplate: string) => {
     setSelectedTemplate(nextTemplate);
-    const nextNs = nextTemplate === 'predefinicao' ? 10 : namespace;
+    const nextNs =
+      nextTemplate === 'predefinicao'
+        ? 10
+        : nextTemplate === 'categoria'
+          ? 14
+          : namespace;
     if (nextTemplate === 'predefinicao') {
       setNamespace(10);
+    } else if (nextTemplate === 'categoria') {
+      setNamespace(14);
     }
     if (showInitialContentEditor && !hasEditedInitialContent) {
       setCustomWikitext(resolveTemplateSkeleton(nextTemplate, nextNs, title));
@@ -127,7 +143,10 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
     if (ns === 10) {
       nextTpl = 'predefinicao';
       setSelectedTemplate('predefinicao');
-    } else if (selectedTemplate === 'predefinicao') {
+    } else if (ns === 14) {
+      nextTpl = 'categoria';
+      setSelectedTemplate('categoria');
+    } else if (selectedTemplate === 'predefinicao' || selectedTemplate === 'categoria') {
       nextTpl = 'standard';
       setSelectedTemplate('standard');
     }
@@ -144,11 +163,16 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
       return;
     }
 
-    const effectiveNamespace =
-      /^(?:Predefinição|Predef|Template):/i.test(cleanTitle) ? 10 : namespace;
+    const effectiveNamespace = /^(?:Predefinição|Predef|Template):/i.test(cleanTitle)
+      ? 10
+      : /^(?:Categoria|Category):/i.test(cleanTitle)
+        ? 14
+        : namespace;
 
     if (effectiveNamespace === 10 && !/^(?:Predefinição|Predef|Template):/i.test(cleanTitle)) {
       cleanTitle = `Predefinição:${cleanTitle}`;
+    } else if (effectiveNamespace === 14 && !/^(?:Categoria|Category):/i.test(cleanTitle)) {
+      cleanTitle = `Categoria:${cleanTitle}`;
     }
 
     const slug = cleanTitle.replace(/\s+/g, '_');
@@ -205,7 +229,11 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
-              {namespace === 10 ? 'Nome da Predefinição:' : 'Título do Artigo:'}
+              {namespace === 10
+                ? 'Nome da Predefinição:'
+                : namespace === 14
+                  ? 'Nome da Categoria:'
+                  : 'Título do Artigo:'}
             </label>
             <input
               type="text"
@@ -217,7 +245,9 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
               placeholder={
                 namespace === 10
                   ? 'Ex: AvisoProjeto (criará Predefinição:AvisoProjeto)'
-                  : 'Ex: Inteligência Artificial, Algoritmos, Computação em Nuvem...'
+                  : namespace === 14
+                    ? 'Ex: Ciência da Computação (criará Categoria:Ciência da Computação)'
+                    : 'Ex: Inteligência Artificial, Algoritmos, Computação em Nuvem...'
               }
               className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded px-3 py-2 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-blue-600 focus:bg-white dark:focus:bg-slate-900 transition-colors"
               autoFocus
@@ -238,6 +268,7 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
                 <option value={1}>1 - Discussão (Talk)</option>
                 <option value={4}>4 - Projeto (MediaWiki)</option>
                 <option value={10}>10 - Predefinição (Template)</option>
+                <option value={14}>14 - Categoria (Category)</option>
               </select>
             </div>
 

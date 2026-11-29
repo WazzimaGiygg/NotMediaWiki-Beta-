@@ -50,6 +50,7 @@ import { parseTitle } from './utils/namespaces';
 import {
   buildCategorySlug,
   CATEGORY_HIERARCHY_PARENTS,
+  categoryLookupKey,
   normalizeCategoryName,
 } from './utils/wikiCategories';
 import { isRuntimeExtensionEnabled } from './extensions';
@@ -221,9 +222,9 @@ export const api = {
         if (parsedTarget.namespaceId === 14) {
           const parsedCandidate = parseTitle(decodeURIComponent(a.slug));
           return (
-            parsedCandidate.namespaceId === 14 &&
-            normalizeCategoryName(parsedCandidate.baseTitle).toLowerCase() ===
-              normalizeCategoryName(parsedTarget.baseTitle).toLowerCase()
+            (parsedCandidate.namespaceId === 14 || a.namespace === 14) &&
+            categoryLookupKey(parsedCandidate.baseTitle || a.title || a.slug) ===
+              categoryLookupKey(parsedTarget.baseTitle)
           );
         }
         return false;

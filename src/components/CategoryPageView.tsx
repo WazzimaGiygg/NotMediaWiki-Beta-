@@ -111,26 +111,30 @@ export const CategoryPageView: React.FC<CategoryPageViewProps> = ({
         </div>
       )}
 
-      {/* Search filter within category when multiple items exist */}
-      {totalItems > 4 && (
+      {/* Summary & Search filter within category */}
+      {totalItems > 0 && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
           <div className="text-xs text-slate-500 dark:text-slate-400 font-sans tabular-nums">
             <span>{details.totalSubcategories} {details.totalSubcategories === 1 ? 'subcategoria' : 'subcategorias'}</span>
             <span className="mx-2" aria-hidden="true">·</span>
             <span>{details.totalPages} {details.totalPages === 1 ? 'página' : 'páginas'}</span>
+            <span className="mx-2" aria-hidden="true">·</span>
+            <span>ordem alfabética (A–Z)</span>
           </div>
 
-          <div className="relative w-full sm:w-72">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={filterQuery}
-              onChange={e => setFilterQuery(e.target.value)}
-              placeholder={`Filtrar em ${details.categoryName}...`}
-              aria-label={`Filtrar páginas na categoria ${details.categoryName}`}
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
-            />
-          </div>
+          {totalItems > 4 && (
+            <div className="relative w-full sm:w-72">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={filterQuery}
+                onChange={e => setFilterQuery(e.target.value)}
+                placeholder={`Filtrar em ${details.categoryName}...`}
+                aria-label={`Filtrar páginas na categoria ${details.categoryName}`}
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-800 dark:text-slate-200 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -230,7 +234,7 @@ export const CategoryPageView: React.FC<CategoryPageViewProps> = ({
                       {group.letter}
                     </h3>
                     <ul className="space-y-1.5 text-sm">
-                      {group.items.map(({ article, sortKey }) => (
+                      {group.items.map(({ article, sortKey, matchSource }) => (
                         <li key={article.slug} className="flex items-start gap-1.5 leading-snug">
                           <FileText className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" aria-hidden="true" />
                           <div className="min-w-0">
@@ -246,6 +250,14 @@ export const CategoryPageView: React.FC<CategoryPageViewProps> = ({
                             >
                               {article.title}
                             </button>
+                            {matchSource === 'link' && (
+                              <span
+                                className="ml-1.5 text-[11px] text-slate-500 dark:text-slate-400"
+                                title="Artigo cita o link desta categoria no conteúdo"
+                              >
+                                · citada via link
+                              </span>
+                            )}
                           </div>
                         </li>
                       ))}

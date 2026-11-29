@@ -6,6 +6,11 @@ import {
 } from './templateService';
 import { convertWikidotFootnotes, expandWikidotSyntax } from '../utils/wikidotSyntax';
 import { isRuntimeExtensionEnabled } from '../extensions';
+import {
+  categoryLookupKey,
+  extractCategoriesAndSortKeys,
+  normalizeCategoryName,
+} from '../utils/wikiCategories';
 
 import { TemplateDiagnostic } from '../types';
 
@@ -131,7 +136,7 @@ export class ClientParsoidService {
       return {
         html: `<div class="mb-3 px-3 py-2 rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-200">Extensão <strong>ParsoidCompiler</strong> desativada — exibindo wikitexto bruto.</div><pre class="whitespace-pre-wrap font-mono text-xs bg-slate-50 dark:bg-slate-900 p-4 rounded border border-slate-200 dark:border-slate-800 overflow-x-auto">${escaped}</pre>`,
         toc: [],
-        categories: [],
+        categories: extractCategoriesAndSortKeys(wikitext).categories.map(c => c.name),
         internalLinks: [],
         externalLinks: [],
         references: [],
@@ -210,12 +215,13 @@ export class ClientParsoidService {
     });
 
     // 1. Extract and process Categories: [[Category:Foo]] or [[Categoria:Foo|SortKey]]
-    processed = processed.replace(/\[\[(?:Category|Categoria):([^\]]+)\]\]/gi, (_, cat) => {
+    processed = processed.replace(/\[\[\s*(?:Category|Categoria)\s*:([^\]]+)\]\]/gi, (_, cat) => {
       const pipeIdx = cat.indexOf('|');
-      const cleanCat = (pipeIdx === -1 ? cat : cat.slice(0, pipeIdx)).replace(/_/g, ' ').trim();
+      const cleanCat = normalizeCategoryName(pipeIdx === -1 ? cat : cat.slice(0, pipeIdx));
       const sortKey = pipeIdx === -1 ? undefined : cat.slice(pipeIdx + 1).trim();
       if (!cleanCat) return '';
-      if (!categories.includes(cleanCat)) {
+      const catKey = categoryLookupKey(cleanCat);
+      if (!categories.some(existingCat => categoryLookupKey(existingCat) === catKey)) {
         categories.push(cleanCat);
       }
       if (sortKey !== undefined) {
@@ -311,12 +317,13 @@ export class ClientParsoidService {
     }
 
     // Re-extract any categories introduced via transcluded templates
-    processed = processed.replace(/\[\[(?:Category|Categoria):([^\]]+)\]\]/gi, (_, cat) => {
+    processed = processed.replace(/\[\[\s*(?:Category|Categoria)\s*:([^\]]+)\]\]/gi, (_, cat) => {
       const pipeIdx = cat.indexOf('|');
-      const cleanCat = (pipeIdx === -1 ? cat : cat.slice(0, pipeIdx)).replace(/_/g, ' ').trim();
+      const cleanCat = normalizeCategoryName(pipeIdx === -1 ? cat : cat.slice(0, pipeIdx));
       const sortKey = pipeIdx === -1 ? undefined : cat.slice(pipeIdx + 1).trim();
       if (!cleanCat) return '';
-      if (!categories.includes(cleanCat)) {
+      const catKey = categoryLookupKey(cleanCat);
+      if (!categories.some(existingCat => categoryLookupKey(existingCat) === catKey)) {
         categories.push(cleanCat);
         ast.push({ type: 'Category', name: cleanCat, ...(sortKey !== undefined ? { sortKey } : {}) });
       }

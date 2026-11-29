@@ -15,6 +15,11 @@ import {
   EXTENSION_CHATBOT_BLOCKER_ENABLED,
 } from './chatbotBlockerExtension';
 import {
+  fileUploadExtension,
+  getFileUploadConfig,
+  EXTENSION_FILE_UPLOAD_ENABLED,
+} from './fileUploadExtension';
+import {
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,
@@ -73,6 +78,9 @@ export {
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,
+  fileUploadExtension,
+  getFileUploadConfig,
+  EXTENSION_FILE_UPLOAD_ENABLED,
   PORTAL_EXTENSIONS,
   getPortalsConfig,
   templatesExtension,
@@ -110,6 +118,7 @@ export const MANAGED_FEATURE_EXTENSIONS = [
   externalRedirectExtension,
   maintenanceModeExtension,
   chatbotBlockerExtension,
+  fileUploadExtension,
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,
@@ -161,7 +170,7 @@ export function isRuntimeExtensionEnabled(
  * prioritariamente as extensões ativas (seja no arquivo ou no estado persistido).
  */
 export function isFeatureExtensionEnabled(
-  featureId: 'logs' | 'mesh' | 'events' | 'migration' | 'workbench' | 'checklist' | 'bots' | 'support' | 'redirect' | 'maintenance' | 'chatbotBlocker' | 'livros' | 'universitario' | 'jornal',
+  featureId: 'logs' | 'mesh' | 'events' | 'migration' | 'workbench' | 'checklist' | 'bots' | 'support' | 'redirect' | 'maintenance' | 'chatbotBlocker' | 'fileUpload' | 'livros' | 'universitario' | 'jornal',
   runtimeExtensions?: { id: string; name?: string; enabled: boolean }[]
 ): boolean {
   const idMap: Record<string, { fileEnabled: boolean; extId: string }> = {
@@ -176,6 +185,7 @@ export function isFeatureExtensionEnabled(
     redirect: { fileEnabled: true, extId: externalRedirectExtension.id },
     maintenance: { fileEnabled: true, extId: maintenanceModeExtension.id },
     chatbotBlocker: { fileEnabled: EXTENSION_CHATBOT_BLOCKER_ENABLED, extId: chatbotBlockerExtension.id },
+    fileUpload: { fileEnabled: EXTENSION_FILE_UPLOAD_ENABLED, extId: fileUploadExtension.id },
     livros: { fileEnabled: true, extId: wikiLivrosExtension.id },
     universitario: { fileEnabled: true, extId: wikiUniversitarioExtension.id },
     jornal: { fileEnabled: true, extId: jornalWazzimaGiyggExtension.id },
