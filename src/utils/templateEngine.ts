@@ -7366,6 +7366,1030 @@ function renderBuiltinTemplate(
     );
   }
 
+  // 254. {{Em uso}} / {{In use}} / {{G-inuse}} / {{Em edição ativa}}
+  if (['em uso', 'in use', 'g-inuse', 'em edição ativa', 'em edicao ativa'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', 'editor', '1'], '');
+    const prazo = getParam(call, ['prazo', 'tempo', 'duration', '2'], 'algumas horas');
+    const tema = getParam(call, ['tema', 'seção', 'secao', 'scope', '3'], '');
+    const missingParams = !rawUsuario ? ['usuário'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Em uso', missingParams) : undefined;
+    const usuario = rawUsuario || 'EditorAtivo';
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Em uso}}: usuário', missingParams, 'missing_required_param', 'Informe usuário=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox ${missingParams.length > 0 ? 'wiki-template-has-missing-params ring-1 ring-amber-400/70 dark:ring-amber-600/70' : ''} not-prose my-4 rounded-lg border border-sky-200 dark:border-sky-800/80 bg-sky-50/85 dark:bg-sky-950/35 p-4 text-xs text-sky-950 dark:text-sky-100 font-sans flex items-start gap-3" role="note" data-template="Em uso">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-sky-200 dark:border-sky-800 bg-white/90 dark:bg-sky-900/40 flex items-center justify-center font-bold text-sky-700 dark:text-sky-300" aria-hidden="true">✎</span>
+        <div class="min-w-0 flex-1 space-y-1">
+          <strong class="block font-bold">Artigo em edição ativa</strong>
+          <p class="m-0 leading-relaxed">Esta página está sendo editada intensivamente por <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a> (prazo estimado: <span class="font-mono tabular-nums">${escapeTemplateHtml(prazo)}</span>)${tema ? ` — foco: <strong>${escapeTemplateHtml(tema)}</strong>` : ''}. Aguarde antes de realizar edições paralelas para evitar conflitos.</p>
+          ${missingWarnHtml}
+        </div>
+      </div>`
+    );
+  }
+
+  // 255. {{Prosa}} / {{Em formato de lista}} / {{Prose}} / {{Converter em prosa}}
+  if (['prosa', 'em formato de lista', 'prose', 'converter em prosa'].includes(normalizedKey)) {
+    const secao = getParam(call, ['seção', 'secao', 'section', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans flex items-start gap-3" role="note" data-template="Prosa">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-amber-200 dark:border-amber-800 bg-white/90 dark:bg-amber-900/40 flex items-center justify-center font-bold text-amber-700 dark:text-amber-300" aria-hidden="true">¶</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">${secao ? `A seção «${escapeTemplateHtml(secao)}»` : 'Este artigo ou seção'} encontra-se em formato de lista${dataNote}</strong>
+          <span>Ajude convertendo os tópicos em prosa enciclopédica fluida com referências integradas.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 256. {{Copidesque}} / {{Copy edit}} / {{Revisão ortográfica}}
+  if (['copidesque', 'copy edit', 'revisão ortográfica', 'revisao ortografica'].includes(normalizedKey)) {
+    const rawFoco = getParam(call, ['foco', 'motivo', 'for', 'aspecto', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const missingParams = !rawFoco ? ['foco'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Copidesque', missingParams) : undefined;
+    const foco = rawFoco || 'Revisão ortográfica, gramatical e de fluidez textual.';
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Copidesque}}: foco', missingParams, 'missing_required_param', 'Informe foco=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox ${missingParams.length > 0 ? 'wiki-template-has-missing-params ring-1 ring-amber-400/70 dark:ring-amber-600/70' : ''} not-prose my-4 rounded-lg border border-violet-200 dark:border-violet-800/80 bg-violet-50/85 dark:bg-violet-950/35 p-4 text-xs text-violet-950 dark:text-violet-100 font-sans flex items-start gap-3" role="note" data-template="Copidesque">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-violet-900/40 flex items-center justify-center font-bold text-violet-700 dark:text-violet-300" aria-hidden="true">Aa</span>
+        <div class="min-w-0 flex-1 space-y-1">
+          <strong class="block font-bold">Necessita de copidesque e revisão linguística${dataNote}</strong>
+          <p class="m-0 leading-relaxed">${escapeTemplateHtml(foco)}</p>
+          ${missingWarnHtml}
+        </div>
+      </div>`
+    );
+  }
+
+  // 257. {{Aviso legal}} / {{Legal disclaimer}} / {{Aviso jurídico}}
+  if (['aviso legal', 'legal disclaimer', 'aviso jurídico', 'aviso juridico'].includes(normalizedKey)) {
+    const jurisdicao = getParam(call, ['jurisdição', 'jurisdicao', 'jurisdiction', 'área', 'area', '1'], '');
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-900/80 p-4 text-xs text-slate-800 dark:text-slate-200 font-sans flex items-start gap-3" role="note" data-template="Aviso legal">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center font-bold text-slate-700 dark:text-slate-300" aria-hidden="true">§</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold text-slate-900 dark:text-slate-100 mb-0.5">Aviso de conteúdo jurídico${jurisdicao ? ` · ${escapeTemplateHtml(jurisdicao)}` : ''}</strong>
+          <span>As informações jurídicas deste artigo têm finalidade estritamente informativa e enciclopédica, não constituindo consultoria legal profissional.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 258. {{Navegação por ano}} / {{Year nav}} / {{Anos}} / {{Cronologia anual}}
+  if (['navegação por ano', 'navegacao por ano', 'year nav', 'anos', 'cronologia anual'].includes(normalizedKey)) {
+    const rawAno = getParam(call, ['ano', 'year', '1'], '');
+    const prefixo = getParam(call, ['prefixo', 'prefix', '2'], '');
+    const missingParams = !rawAno ? ['ano'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Navegação por ano', missingParams) : undefined;
+    const baseYear = Number.parseInt(rawAno || '2026', 10);
+    const centerYear = Number.isFinite(baseYear) ? baseYear : 2026;
+    const years = [centerYear - 3, centerYear - 2, centerYear - 1, centerYear, centerYear + 1, centerYear + 2, centerYear + 3];
+    const itemsHtml = years
+      .map(y => {
+        const label = `${prefixo}${y}`;
+        if (y === centerYear) {
+          return `<span class="px-2 py-0.5 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold font-mono tabular-nums">${escapeTemplateHtml(String(y))}</span>`;
+        }
+        return `<a href="#/wiki/${encodeURIComponent(label.replace(/\s+/g, '_'))}" class="wiki-link px-1.5 py-0.5 rounded hover:bg-slate-200/70 dark:hover:bg-slate-800 text-blue-700 dark:text-blue-400 font-mono tabular-nums">${escapeTemplateHtml(String(y))}</a>`;
+      })
+      .join('');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Navegação por ano}}: ano', missingParams, 'missing_required_param', 'Informe ano=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<nav class="wiki-template wiki-template-yearnav not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/75 px-3.5 py-2.5 text-xs font-sans space-y-1.5" aria-label="Navegação por ano" data-template="Navegação por ano">
+        <div class="flex flex-wrap items-center justify-center gap-1.5">${prefixo ? `<span class="text-slate-600 dark:text-slate-400 font-medium mr-1">${escapeTemplateHtml(prefixo.trim())}:</span>` : ''}${itemsHtml}</div>
+        ${missingWarnHtml}
+      </nav>`
+    );
+  }
+
+  // 259. {{Glossário}} / {{Glossary link}} / {{Ver glossário}}
+  if (['glossário', 'glossario', 'glossary link', 'ver glossário', 'ver glossario'].includes(normalizedKey)) {
+    const rawArtigo = getParam(call, ['artigo', 'página', 'pagina', 'glossary', '1'], '');
+    const termo = getParam(call, ['termo', 'term', 'entrada', '2'], '');
+    const missingParams = !rawArtigo ? ['artigo'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Glossário', missingParams) : undefined;
+    const artigo = rawArtigo || 'Glossário';
+    const href = `#/wiki/${encodeURIComponent(artigo.replace(/\s+/g, '_'))}`;
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Glossário}}: artigo', missingParams, 'missing_required_param', 'Informe artigo=...', diagId, true)
+        : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-hatnote not-prose my-2 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/60 text-xs text-slate-700 dark:text-slate-300 font-sans flex flex-wrap items-center gap-2" data-template="Glossário">
+        <span>Consulte ${termo ? `<strong>${escapeTemplateHtml(termo)}</strong> em ` : ''}<a href="${href}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(artigo)}</a>.</span>
+        ${missingWarnHtml}
+      </div>`
+    );
+  }
+
+  // 260. {{Árvore genealógica}} / {{Family tree}} / {{Genealogia}} / {{Linhagem}}
+  if (['árvore genealógica', 'arvore genealogica', 'family tree', 'genealogia', 'linhagem'].includes(normalizedKey)) {
+    const titulo = getParam(call, ['título', 'titulo', 'title'], 'Árvore genealógica');
+    const ancestrais = getParam(call, ['ancestrais', 'pais', 'roots', '1'], '');
+    const rawSujeito = getParam(call, ['sujeito', 'centro', 'subject', '2'], '');
+    const descendentes = getParam(call, ['descendentes', 'filhos', 'descendants', '3'], '');
+    const missingParams = !rawSujeito ? ['sujeito'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Árvore genealógica', missingParams) : undefined;
+    const sujeito = rawSujeito || 'Nó central';
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Árvore genealógica}}: sujeito', missingParams, 'missing_required_param', 'Informe sujeito=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-familytree not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/75 p-4 text-xs font-sans text-center space-y-2.5" data-template="Árvore genealógica">
+        <div class="font-bold text-slate-900 dark:text-slate-100">${escapeTemplateHtml(titulo)}</div>
+        ${ancestrais ? `<div class="inline-block px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300">${escapeTemplateHtml(ancestrais)}</div><div class="text-slate-400 dark:text-slate-500 font-mono" aria-hidden="true">↓</div>` : ''}
+        <div><span class="inline-block px-3.5 py-1.5 rounded-md border border-blue-300 dark:border-blue-700 bg-blue-50 dark:bg-blue-950/40 font-bold text-blue-950 dark:text-blue-100">${escapeTemplateHtml(sujeito)}</span></div>
+        ${descendentes ? `<div class="text-slate-400 dark:text-slate-500 font-mono" aria-hidden="true">↓</div><div class="inline-block px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300">${escapeTemplateHtml(descendentes)}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 261. {{Infocaixa rodovia}} / {{Info/Rodovia}} / {{Infobox road}}
+  if (['infocaixa rodovia', 'info/rodovia', 'infobox road'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa rodovia', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Extensão', value: getParam(call, ['extensão', 'extensao', 'length', 'km'], '') },
+      { label: 'Extremo inicial', value: getParam(call, ['início', 'inicio', 'start', 'terminus_a'], '') },
+      { label: 'Extremo final', value: getParam(call, ['término', 'termino', 'end', 'terminus_b'], '') },
+      { label: 'Jurisdição', value: getParam(call, ['jurisdição', 'jurisdicao', 'jurisdiction', 'operador'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa rodovia}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa rodovia',
+      title: nome,
+      subtitle: 'Infraestrutura Rodoviária',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 262. {{Infocaixa museu}} / {{Info/Museu}} / {{Infobox museum}}
+  if (['infocaixa museu', 'info/museu', 'infobox museum'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa museu', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Localização', value: getParam(call, ['localização', 'localizacao', 'location', 'cidade'], '') },
+      { label: 'Fundação', value: getParam(call, ['fundação', 'fundacao', 'established', 'ano'], '') },
+      { label: 'Acervo', value: getParam(call, ['acervo', 'collection', 'obras'], '') },
+      { label: 'Website', value: getParam(call, ['website', 'site', 'url'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa museu}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa museu',
+      title: nome,
+      subtitle: 'Museu & Patrimônio Cultural',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 263. {{Infocaixa escritor}} / {{Info/Escritor}} / {{Infobox writer}}
+  if (['infocaixa escritor', 'info/escritor', 'infobox writer'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa escritor', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Nascimento', value: getParam(call, ['nascimento', 'birth_date', 'data_nascimento'], '') },
+      { label: 'Nacionalidade', value: getParam(call, ['nacionalidade', 'nationality', 'país', 'pais'], '') },
+      { label: 'Gêneros', value: getParam(call, ['gênero', 'genero', 'genre'], '') },
+      { label: 'Movimento', value: getParam(call, ['movimento', 'movement', 'escola'], '') },
+      { label: 'Obras principais', value: getParam(call, ['obras', 'notable_works', 'principais_obras'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa escritor}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa escritor',
+      title: nome,
+      subtitle: 'Biografia Literária',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 264. {{Infocaixa navio}} / {{Info/Navio}} / {{Infobox ship}} / {{Infocaixa embarcação}}
+  if (['infocaixa navio', 'info/navio', 'infobox ship', 'infocaixa embarcação', 'infocaixa embarcacao'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa navio', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const tipo = getParam(call, ['tipo', 'classe', 'class', 'type'], '');
+    const rows = [
+      { label: 'Classe / Tipo', value: tipo },
+      { label: 'Operador', value: getParam(call, ['operador', 'marinha', 'operator'], '') },
+      { label: 'Comprimento', value: getParam(call, ['comprimento', 'length', 'eslora'], '') },
+      { label: 'Lançamento', value: getParam(call, ['lançamento', 'lancamento', 'launched', 'ano'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa navio}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa navio',
+      title: nome,
+      subtitle: tipo || 'Ficha Naval',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 265. {{Infocaixa hospital}} / {{Info/Hospital}} / {{Infobox hospital}}
+  if (['infocaixa hospital', 'info/hospital', 'infobox hospital'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa hospital', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Localização', value: getParam(call, ['localização', 'localizacao', 'location', 'cidade'], '') },
+      { label: 'Leitos', value: getParam(call, ['leitos', 'beds', 'capacidade'], '') },
+      { label: 'Especialidades', value: getParam(call, ['especialidades', 'tipo', 'speciality'], '') },
+      { label: 'Fundação', value: getParam(call, ['fundação', 'fundacao', 'founded', 'ano'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa hospital}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa hospital',
+      title: nome,
+      subtitle: 'Instituição Hospitalar',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 266. {{Caixa de citação}} / {{Quote box}} / {{Citação destacada}}
+  if (['caixa de citação', 'caixa de citacao', 'quote box', 'citação destacada', 'citacao destacada'].includes(normalizedKey)) {
+    const rawTexto = getParam(call, ['texto', 'quote', 'citação', 'citacao', '1'], '');
+    const autor = getParam(call, ['autor', 'author', '2'], '');
+    const fonte = getParam(call, ['fonte', 'source', 'obra', '3'], '');
+    const alinhamento = getParam(call, ['alinhamento', 'align'], 'centro').toLowerCase();
+    const missingParams = !rawTexto ? ['texto'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Caixa de citação', missingParams) : undefined;
+    const texto = rawTexto || 'Citação editorial destacada.';
+    const alignClass = alinhamento === 'esquerda' || alinhamento === 'left' ? 'text-left' : alinhamento === 'direita' || alinhamento === 'right' ? 'text-right' : 'text-center';
+    const attribution = [autor ? `<strong>${escapeTemplateHtml(autor)}</strong>` : '', fonte ? `<span class="italic">${escapeTemplateHtml(fonte)}</span>` : ''].filter(Boolean).join(', ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Caixa de citação}}: texto', missingParams, 'missing_required_param', 'Informe texto=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<figure class="wiki-template wiki-template-quotebox not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/75 p-4 font-sans ${alignClass}" data-template="Caixa de citação">
+        <blockquote class="m-0 text-sm italic leading-relaxed text-slate-800 dark:text-slate-200">“${escapeTemplateHtml(texto)}”</blockquote>
+        ${attribution ? `<figcaption class="mt-2 text-xs text-slate-600 dark:text-slate-400">— ${attribution}</figcaption>` : ''}
+        ${missingWarnHtml}
+      </figure>`
+    );
+  }
+
+  // 267. {{Etimologia}} / {{Origem do termo}} / {{Etymology}}
+  if (['etimologia', 'origem do termo', 'etymology'].includes(normalizedKey)) {
+    const idioma = getParam(call, ['1', 'idioma', 'lang'], '');
+    const etimo = getParam(call, ['2', 'termo', 'étimo', 'etimo'], '');
+    const glosa = getParam(call, ['3', 'glosa', 'significado'], '');
+    const missingParams = [!idioma ? '1' : '', !etimo ? '2' : ''].filter(Boolean);
+    if (missingParams.length > 0) {
+      const diagId = registerMissingRequired?.('Etimologia', missingParams);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Etimologia}}: informe idioma e étimo', missingParams, 'missing_required_param', 'Use {{Etimologia|latim|encyclopaedia}}', diagId, true);
+      }
+      return '';
+    }
+    return `<span class="wiki-template-etymology text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Etimologia">do ${escapeTemplateHtml(idioma)} <em class="font-serif text-slate-900 dark:text-slate-100">${escapeTemplateHtml(etimo)}</em>${glosa ? ` («${escapeTemplateHtml(glosa)}»)` : ''}</span>`;
+  }
+
+  // 268. {{Etiqueta de versão}} / {{Release badge}} / {{Desde a versão}} / {{Since version}}
+  if (['etiqueta de versão', 'etiqueta de versao', 'release badge', 'desde a versão', 'desde a versao', 'since version'].includes(normalizedKey)) {
+    const versao = getParam(call, ['1', 'versão', 'versao', 'version'], '');
+    const status = getParam(call, ['status', 'estado', '2'], '').toLowerCase();
+    if (!versao) {
+      const diagId = registerMissingRequired?.('Etiqueta de versão', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Etiqueta de versão}}: versão ausente', ['1'], 'missing_required_param', 'Use {{Etiqueta de versão|v2.4.0}}', diagId, true);
+      }
+      return '';
+    }
+    let tone = 'border-sky-200 dark:border-sky-800 bg-sky-50 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200';
+    if (['estável', 'estavel', 'stable'].includes(status)) {
+      tone = 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200';
+    } else if (['beta', 'experimental', 'rc'].includes(status)) {
+      tone = 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200';
+    } else if (['obsoleto', 'deprecated', 'removido'].includes(status)) {
+      tone = 'border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+    }
+    return `<span class="wiki-template-version inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-mono tabular-nums font-semibold ${tone}" data-template="Etiqueta de versão">${escapeTemplateHtml(versao)}${status ? ` · ${escapeTemplateHtml(status)}` : ''}</span>`;
+  }
+
+  // 269. {{Nota de tradução}} / {{Tradução literal}} / {{Lit}} / {{Literalmente}}
+  if (['nota de tradução', 'nota de traducao', 'tradução literal', 'traducao literal', 'lit', 'literalmente'].includes(normalizedKey)) {
+    const literal = getParam(call, ['1', 'significado', 'tradução', 'traducao', 'lit'], '');
+    const idioma = getParam(call, ['idioma', 'lang', '2'], '');
+    if (!literal) {
+      const diagId = registerMissingRequired?.('Nota de tradução', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Nota de tradução}}: significado literal ausente', ['1'], 'missing_required_param', 'Use {{Nota de tradução|instrução circular}}', diagId, true);
+      }
+      return '';
+    }
+    return `<span class="wiki-template-lit text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Nota de tradução">${idioma ? `${escapeTemplateHtml(idioma)}, ` : ''}<abbr title="tradução literal" class="no-underline font-medium">lit.</abbr> «${escapeTemplateHtml(literal)}»</span>`;
+  }
+
+  // 270. {{Citar relatório}} / {{Cite report}} / {{Citar informe}}
+  if (['citar relatório', 'citar relatorio', 'cite report', 'citar informe'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', '1'], '');
+    const autor = getParam(call, ['autor', 'author', 'instituição', 'instituicao'], '');
+    const numero = getParam(call, ['número', 'numero', 'number', 'série', 'serie'], '');
+    const ano = getParam(call, ['ano', 'data', 'year', 'date'], '');
+    const url = getParam(call, ['url', 'link'], '');
+    const missingParams = !rawTitulo ? ['título'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citar relatório', missingParams) : undefined;
+    const titulo = rawTitulo || 'Relatório Técnico';
+    const safeHref = /^https?:\/\//i.test(url) ? escapeHtmlAttr(url) : '';
+    const titlePart = safeHref
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline font-medium"><em>${escapeTemplateHtml(titulo)}</em></a>`
+      : `<em>${escapeTemplateHtml(titulo)}</em>`;
+    const missingBadge =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('parâmetro ausente: título', missingParams, 'missing_required_param', 'Informe título=...', diagId, true)
+        : '';
+    const parts = [
+      autor ? `${escapeTemplateHtml(autor)}.` : '',
+      titlePart + '.',
+      numero ? `(${escapeTemplateHtml(numero)}).` : '',
+      ano ? `<span class="tabular-nums">${escapeTemplateHtml(ano)}.</span>` : '',
+      missingBadge,
+    ].filter(Boolean);
+    return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar relatório">${parts.join(' ')}</cite>`;
+  }
+
+  // 271. {{Citar software}} / {{Cite software}}
+  if (['citar software', 'cite software'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', 'nome', '1'], '');
+    const dev = getParam(call, ['desenvolvedor', 'autor', 'developer', 'author'], '');
+    const versao = getParam(call, ['versão', 'versao', 'version'], '');
+    const ano = getParam(call, ['ano', 'data', 'year', 'date'], '');
+    const url = getParam(call, ['url', 'link', 'repositório', 'repositorio'], '');
+    const missingParams = !rawTitulo ? ['título'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citar software', missingParams) : undefined;
+    const titulo = rawTitulo || 'Software';
+    const safeHref = /^https?:\/\//i.test(url) ? escapeHtmlAttr(url) : '';
+    const titlePart = safeHref
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline font-medium"><em>${escapeTemplateHtml(titulo)}</em></a>`
+      : `<em>${escapeTemplateHtml(titulo)}</em>`;
+    const missingBadge =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('parâmetro ausente: título', missingParams, 'missing_required_param', 'Informe título=...', diagId, true)
+        : '';
+    const parts = [
+      dev ? `${escapeTemplateHtml(dev)}.` : '',
+      titlePart,
+      versao ? `<span class="font-mono tabular-nums">(v. ${escapeTemplateHtml(versao)})</span>` : '',
+      '[software].',
+      ano ? `<span class="tabular-nums">${escapeTemplateHtml(ano)}.</span>` : '',
+      missingBadge,
+    ].filter(Boolean);
+    return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar software">${parts.join(' ')}</cite>`;
+  }
+
+  // 272. {{Citar patente}} / {{Cite patent}} / {{Patente}}
+  if (['citar patente', 'cite patent', 'patente'].includes(normalizedKey)) {
+    const rawNumero = getParam(call, ['número', 'numero', 'patent-number', '1'], '');
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', '2'], '');
+    const titular = getParam(call, ['titular', 'inventor', 'assignee', 'autor'], '');
+    const ano = getParam(call, ['ano', 'data', 'year', 'date'], '');
+    const missingParams = [!rawNumero ? 'número' : '', !rawTitulo ? 'título' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citar patente', missingParams) : undefined;
+    const numero = rawNumero || 'Patente';
+    const titulo = rawTitulo || 'Documento de Patente';
+    const missingBadge =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`parâmetros ausentes: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe número=... e título=...', diagId, true)
+        : '';
+    const parts = [
+      titular ? `${escapeTemplateHtml(titular)}.` : '',
+      `«${escapeTemplateHtml(titulo)}».`,
+      `Patente <span class="font-mono tabular-nums font-semibold">${escapeTemplateHtml(numero)}</span>.`,
+      ano ? `<span class="tabular-nums">${escapeTemplateHtml(ano)}.</span>` : '',
+      missingBadge,
+    ].filter(Boolean);
+    return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar patente">${parts.join(' ')}</cite>`;
+  }
+
+  // 273. {{OCLC}} / {{WorldCat}}
+  if (['oclc', 'worldcat'].includes(normalizedKey)) {
+    const oclc = getParam(call, ['1', 'oclc', 'id'], '');
+    const titulo = getParam(call, ['título', 'titulo', 'rótulo', 'rotulo', '2'], '');
+    if (!oclc) {
+      const diagId = registerMissingRequired?.('OCLC', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{OCLC}}: identificador ausente', ['1'], 'missing_required_param', 'Use {{OCLC|1023456789}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanOclc = oclc.replace(/[^0-9]/g, '');
+    const href = `https://www.worldcat.org/oclc/${encodeURIComponent(cleanOclc || oclc)}`;
+    return `<span class="wiki-template-oclc font-mono text-xs tabular-nums whitespace-nowrap" data-template="OCLC">${titulo ? `${escapeTemplateHtml(titulo)} (` : ''}OCLC <a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(cleanOclc || oclc)}</a>${titulo ? ')' : ''}</span>`;
+  }
+
+  // 274. {{Desvio de bloqueio}} / {{Block evasion}} / {{Evasão de bloqueio}} / {{Sock block}}
+  if (['desvio de bloqueio', 'block evasion', 'evasão de bloqueio', 'evasao de bloqueio', 'sock block'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawOriginal = getParam(call, ['conta_original', 'principal', 'master', '2'], '');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawOriginal ? 'conta_original' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Desvio de bloqueio', missingParams) : undefined;
+    const usuario = rawUsuario || 'ContaSecundaria';
+    const original = rawOriginal || 'ContaPrincipal';
+    const meta = [
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Desvio de bloqueio}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e conta_original=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-rose-300 dark:border-rose-800/80 bg-rose-50/90 dark:bg-rose-950/35 p-4 text-xs text-rose-950 dark:text-rose-100 font-sans space-y-1.5" data-template="Desvio de bloqueio">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-rose-200 dark:border-rose-800/70">
+          <div class="font-bold">Bloqueio por evasão de sanção (Block evasion)</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <p class="m-0">Conta identificada em contorno de bloqueio vigente em <a href="#/wiki/Usuário:${encodeURIComponent(original.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(original)}</a>.</p>
+        ${meta ? `<div class="text-[11px] text-rose-900/80 dark:text-rose-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 275. {{Revisão de texto oculto}} / {{Content removal}} / {{Remoção por difamação}} / {{BLP suppression}}
+  if (['revisão de texto oculto', 'revisao de texto oculto', 'content removal', 'remoção por difamação', 'remocao por difamacao', 'blp suppression'].includes(normalizedKey)) {
+    const rawPagina = getParam(call, ['página', 'pagina', 'page', 'artigo', '1'], '');
+    const rawMotivo = getParam(call, ['motivo', 'reason', '2'], '');
+    const resp = getParam(call, ['responsável', 'responsavel', 'supervisor', 'admin', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawPagina ? 'página' : '', !rawMotivo ? 'motivo' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Revisão de texto oculto', missingParams) : undefined;
+    const pagina = rawPagina || 'Artigo';
+    const motivo = rawMotivo || 'Supressão por proteção em biografia de pessoa viva.';
+    const meta = [
+      resp ? `Responsável: ${escapeTemplateHtml(resp)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Revisão de texto oculto}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe página=... e motivo=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-900/80 p-4 text-xs text-slate-800 dark:text-slate-200 font-sans space-y-1.5" data-template="Revisão de texto oculto">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-800">
+          <div class="font-bold text-slate-900 dark:text-slate-100">Remoção saneadora / Revisão de texto oculto</div>
+          <a href="#/wiki/${encodeURIComponent(pagina.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(pagina)}</a>
+        </div>
+        <p class="m-0"><strong>Fundamentação:</strong> ${escapeTemplateHtml(motivo)}</p>
+        ${meta ? `<div class="text-[11px] text-slate-600 dark:text-slate-400">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 276. {{Proteção por vandalismo em massa}} / {{Mass vandalism protection}} / {{Emergency protect}}
+  if (['proteção por vandalismo em massa', 'protecao por vandalismo em massa', 'mass vandalism protection', 'emergency protect'].includes(normalizedKey)) {
+    const rawPagina = getParam(call, ['página', 'pagina', 'page', '1'], '');
+    const nivel = getParam(call, ['nível', 'nivel', 'level'], 'autoconfirmados');
+    const rawPrazo = getParam(call, ['prazo', 'duração', 'duracao', 'duration', '2'], '');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawPagina ? 'página' : '', !rawPrazo ? 'prazo' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Proteção por vandalismo em massa', missingParams) : undefined;
+    const pagina = rawPagina || pageTitle;
+    const prazo = rawPrazo || '72 horas';
+    const meta = [
+      `Nível: ${escapeTemplateHtml(nivel)}`,
+      `Duração: <span class="font-mono tabular-nums">${escapeTemplateHtml(prazo)}</span>`,
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Proteção por vandalismo em massa}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe página=... e prazo=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans space-y-1.5" data-template="Proteção por vandalismo em massa">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-amber-200 dark:border-amber-800/70">
+          <div class="font-bold">Proteção emergencial contra vandalismo coordenado</div>
+          <a href="#/wiki/${encodeURIComponent(pagina.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(pagina)}</a>
+        </div>
+        <div class="text-[11px] text-amber-900/85 dark:text-amber-200/85">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 277. {{Estatuto de importador}} / {{Importer flag}} / {{Importador nomeado}} / {{Transwiki importer}}
+  if (['estatuto de importador', 'importer flag', 'importador nomeado', 'transwiki importer'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawAcao = getParam(call, ['ação', 'acao', 'action', '2'], '');
+    const escopo = getParam(call, ['escopo', 'scope'], 'Importação transwiki');
+    const burocrata = getParam(call, ['burocrata', 'bureaucrat', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawAcao ? 'ação' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Estatuto de importador', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const acao = rawAcao || 'Concedido';
+    const meta = [
+      `Escopo: ${escapeTemplateHtml(escopo)}`,
+      burocrata ? `Burocrata: ${escapeTemplateHtml(burocrata)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Estatuto de importador}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e ação=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-bureaucrat not-prose my-4 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/85 dark:bg-indigo-950/35 p-4 text-xs text-indigo-950 dark:text-indigo-100 font-sans space-y-1.5" data-template="Estatuto de importador">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-indigo-200/80 dark:border-indigo-800/70">
+          <div class="font-bold">Estatuto de Importador · ${escapeTemplateHtml(acao)}</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <div class="text-[11px] text-indigo-900/80 dark:text-indigo-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 278. {{Estatuto de isento de captcha}} / {{Confirmed flag}} / {{Auto-confirmed override}} / {{Captcha exempt}}
+  if (['estatuto de isento de captcha', 'confirmed flag', 'auto-confirmed override', 'captcha exempt'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawMotivo = getParam(call, ['motivo', 'reason', '2'], '');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawMotivo ? 'motivo' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Estatuto de isento de captcha', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const motivo = rawMotivo || 'Conta verificada manualmente.';
+    const meta = [
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Estatuto de isento de captcha}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e motivo=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/85 dark:bg-emerald-950/30 p-4 text-xs text-emerald-950 dark:text-emerald-100 font-sans space-y-1.5" data-template="Estatuto de isento de captcha">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-200/80 dark:border-emerald-800/70">
+          <div class="font-bold">Conta Confirmada (Confirmed / Isenção de Captcha)</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <p class="m-0"><strong>Motivo:</strong> ${escapeTemplateHtml(motivo)}</p>
+        ${meta ? `<div class="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 279. {{Estatuto de criador de contas}} / {{Account creator}} / {{Criador de contas nomeado}}
+  if (['estatuto de criador de contas', 'account creator', 'criador de contas nomeado'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawEvento = getParam(call, ['evento', 'projeto', 'event', '2'], '');
+    const prazo = getParam(call, ['prazo', 'validade', 'duration'], '7 dias');
+    const burocrata = getParam(call, ['burocrata', 'administrador', 'admin', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawEvento ? 'evento' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Estatuto de criador de contas', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const evento = rawEvento || 'Evento editorial autorizado';
+    const meta = [
+      `Vigência: <span class="font-mono tabular-nums">${escapeTemplateHtml(prazo)}</span>`,
+      burocrata ? `Autorizado por: ${escapeTemplateHtml(burocrata)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Estatuto de criador de contas}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e evento=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-bureaucrat not-prose my-4 rounded-lg border border-sky-200 dark:border-sky-800/80 bg-sky-50/85 dark:bg-sky-950/35 p-4 text-xs text-sky-950 dark:text-sky-100 font-sans space-y-1.5" data-template="Estatuto de criador de contas">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-sky-200/80 dark:border-sky-800/70">
+          <div class="font-bold">Estatuto de Criador de Contas (Accountcreator)</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <p class="m-0"><strong>Evento / Oficina:</strong> ${escapeTemplateHtml(evento)}</p>
+        <div class="text-[11px] text-sky-900/80 dark:text-sky-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 280. {{Estatuto de patrulheiro}} / {{Patroller flag}} / {{Reversor nomeado}} / {{Rollback flag}}
+  if (['estatuto de patrulheiro', 'patroller flag', 'reversor nomeado', 'rollback flag'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawEstatuto = getParam(call, ['estatuto', 'flag', '2'], '');
+    const acao = getParam(call, ['ação', 'acao', 'action'], 'Concedido');
+    const admin = getParam(call, ['administrador', 'burocrata', 'admin', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawEstatuto ? 'estatuto' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Estatuto de patrulheiro', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const estatuto = rawEstatuto || 'Reversor';
+    const meta = [
+      `Ação: ${escapeTemplateHtml(acao)}`,
+      admin ? `Responsável: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Estatuto de patrulheiro}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e estatuto=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/85 dark:bg-indigo-950/35 p-4 text-xs text-indigo-950 dark:text-indigo-100 font-sans space-y-1.5" data-template="Estatuto de patrulheiro">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-indigo-200/80 dark:border-indigo-800/70">
+          <div class="font-bold">Estatuto de Patrulha · ${escapeTemplateHtml(estatuto)}</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <div class="text-[11px] text-indigo-900/80 dark:text-indigo-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 281. {{Estatuto de eliminador}} / {{Eliminator flag}} / {{Eliminador nomeado}}
+  if (['estatuto de eliminador', 'eliminator flag', 'eliminador nomeado'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawAcao = getParam(call, ['ação', 'acao', 'action', '2'], '');
+    const consenso = getParam(call, ['consenso', 'quórum', 'quorum', 'pedido', '3'], 'Consenso comunitário.');
+    const burocrata = getParam(call, ['burocrata', 'bureaucrat'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawAcao ? 'ação' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Estatuto de eliminador', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const acao = rawAcao || 'Concedido';
+    const meta = [
+      `Consenso: ${escapeTemplateHtml(consenso)}`,
+      burocrata ? `Burocrata: ${escapeTemplateHtml(burocrata)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Estatuto de eliminador}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e ação=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-bureaucrat not-prose my-4 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/85 dark:bg-indigo-950/35 p-4 text-xs text-indigo-950 dark:text-indigo-100 font-sans space-y-1.5" data-template="Estatuto de eliminador">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-indigo-200/80 dark:border-indigo-800/70">
+          <div class="font-bold">Estatuto de Eliminador · ${escapeTemplateHtml(acao)}</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <div class="text-[11px] text-indigo-900/80 dark:text-indigo-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 282. {{Alteração de configuração local}} / {{Site notice}} / {{MediaWiki config}} / {{Interface edit}}
+  if (['alteração de configuração local', 'alteracao de configuracao local', 'site notice', 'mediawiki config', 'interface edit'].includes(normalizedKey)) {
+    const rawRecurso = getParam(call, ['recurso', 'página', 'pagina', 'page', '1'], '');
+    const rawAlteracao = getParam(call, ['alteração', 'alteracao', 'change', 'descrição', 'descricao', '2'], '');
+    const resp = getParam(call, ['responsável', 'responsavel', 'admin', 'intadmin', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawRecurso ? 'recurso' : '', !rawAlteracao ? 'alteração' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Alteração de configuração local', missingParams) : undefined;
+    const recurso = rawRecurso || 'MediaWiki:Sitenotice';
+    const alteracao = rawAlteracao || 'Atualização de configuração local.';
+    const meta = [
+      resp ? `Responsável: ${escapeTemplateHtml(resp)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Alteração de configuração local}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe recurso=... e alteração=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-sky-200 dark:border-sky-800/80 bg-sky-50/85 dark:bg-sky-950/35 p-4 text-xs text-sky-950 dark:text-sky-100 font-sans space-y-1.5" data-template="Alteração de configuração local">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-sky-200/80 dark:border-sky-800/70">
+          <div class="font-bold">Alteração de Interface / Configuração Local</div>
+          <code class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 border border-sky-200 dark:border-sky-800">${escapeTemplateHtml(recurso)}</code>
+        </div>
+        <p class="m-0"><strong>Alteração:</strong> ${escapeTemplateHtml(alteracao)}</p>
+        ${meta ? `<div class="text-[11px] text-sky-900/80 dark:text-sky-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 283. {{Lista branca de spam}} / {{Spam whitelist}} / {{Exceção de spam}} / {{Whitelist request}}
+  if (['lista branca de spam', 'spam whitelist', 'exceção de spam', 'excecao de spam', 'whitelist request'].includes(normalizedKey)) {
+    const rawDominio = getParam(call, ['domínio', 'dominio', 'domain', 'url', '1'], '');
+    const rawMotivo = getParam(call, ['motivo', 'reason', '2'], '');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawDominio ? 'domínio' : '', !rawMotivo ? 'motivo' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Lista branca de spam', missingParams) : undefined;
+    const dominio = rawDominio || 'exemplo.org';
+    const motivo = rawMotivo || 'Uso legítimo como fonte verificável.';
+    const meta = [
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Lista branca de spam}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe domínio=... e motivo=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/85 dark:bg-emerald-950/30 p-4 text-xs text-emerald-950 dark:text-emerald-100 font-sans space-y-1.5" data-template="Lista branca de spam">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-200/80 dark:border-emerald-800/70">
+          <div class="font-bold">Exceção na Lista Branca de Spam (Spam-whitelist)</div>
+          <code class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800">${escapeTemplateHtml(dominio)}</code>
+        </div>
+        <p class="m-0"><strong>Justificativa:</strong> ${escapeTemplateHtml(motivo)}</p>
+        ${meta ? `<div class="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 284. {{Lista branca de títulos}} / {{Title whitelist}} / {{Exceção de título}}
+  if (['lista branca de títulos', 'lista branca de titulos', 'title whitelist', 'exceção de título', 'excecao de titulo'].includes(normalizedKey)) {
+    const rawPadrao = getParam(call, ['padrão', 'padrao', 'título', 'titulo', 'pattern', '1'], '');
+    const rawMotivo = getParam(call, ['motivo', 'reason', '2'], '');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawPadrao ? 'padrão' : '', !rawMotivo ? 'motivo' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Lista branca de títulos', missingParams) : undefined;
+    const padrao = rawPadrao || 'Título autorizado';
+    const motivo = rawMotivo || 'Falso positivo na lista negra de títulos.';
+    const meta = [
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Lista branca de títulos}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe padrão=... e motivo=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/85 dark:bg-emerald-950/30 p-4 text-xs text-emerald-950 dark:text-emerald-100 font-sans space-y-1.5" data-template="Lista branca de títulos">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-200/80 dark:border-emerald-800/70">
+          <div class="font-bold">Exceção na Lista Branca de Títulos</div>
+          <code class="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800">${escapeTemplateHtml(padrao)}</code>
+        </div>
+        <p class="m-0"><strong>Justificativa:</strong> ${escapeTemplateHtml(motivo)}</p>
+        ${meta ? `<div class="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 285. {{Desbloqueio global}} / {{Global unblock}} / {{Steward unblock}}
+  if (['desbloqueio global', 'global unblock', 'steward unblock'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawMotivo = getParam(call, ['motivo', 'reason', '2'], '');
+    const steward = getParam(call, ['steward', 'executor', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawMotivo ? 'motivo' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Desbloqueio global', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const motivo = rawMotivo || 'Revisão concluída favoravelmente.';
+    const meta = [
+      steward ? `Steward: ${escapeTemplateHtml(steward)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Desbloqueio global}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e motivo=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-bureaucrat not-prose my-4 rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/85 dark:bg-emerald-950/30 p-4 text-xs text-emerald-950 dark:text-emerald-100 font-sans space-y-1.5" data-template="Desbloqueio global">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-200/80 dark:border-emerald-800/70">
+          <div class="font-bold">Revogação de Bloqueio Global / Destrancamento</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <p class="m-0"><strong>Fundamentação:</strong> ${escapeTemplateHtml(motivo)}</p>
+        ${meta ? `<div class="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 286. {{Auditoria de CheckUser concluída}} / {{CU audit}} / {{Verificação negativa}} / {{CheckUser cleared}}
+  if (['auditoria de checkuser concluída', 'auditoria de checkuser concluida', 'cu audit', 'verificação negativa', 'verificacao negativa', 'checkuser cleared'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawCaso = getParam(call, ['caso', 'case', 'inquérito', 'inquerito', '2'], '');
+    const verificador = getParam(call, ['verificador', 'checkuser', 'cu', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawCaso ? 'caso' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Auditoria de CheckUser concluída', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const caso = rawCaso || 'Pedido de verificação';
+    const meta = [
+      `Caso: <span class="font-mono tabular-nums">${escapeTemplateHtml(caso)}</span>`,
+      verificador ? `Verificador: ${escapeTemplateHtml(verificador)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Auditoria de CheckUser concluída}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e caso=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/85 dark:bg-emerald-950/30 p-4 text-xs text-emerald-950 dark:text-emerald-100 font-sans space-y-1.5" data-template="Auditoria de CheckUser concluída">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-200/80 dark:border-emerald-800/70">
+          <div class="font-bold">Auditoria CheckUser · Resultado Negativo (Sem vínculo irregular)</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <div class="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 287. {{Concessão temporária de estatuto}} / {{Temp userright}} / {{Adminship temporário}} / {{Temporary flag}}
+  if (['concessão temporária de estatuto', 'concessao temporaria de estatuto', 'temp userright', 'adminship temporário', 'adminship temporario', 'temporary flag'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawEstatuto = getParam(call, ['estatuto', 'flag', '2'], '');
+    const rawValidade = getParam(call, ['validade', 'prazo', 'duration', '3'], '');
+    const burocrata = getParam(call, ['burocrata', 'steward'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawEstatuto ? 'estatuto' : '', !rawValidade ? 'validade' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Concessão temporária de estatuto', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const estatuto = rawEstatuto || 'Administrador';
+    const validade = rawValidade || '30 dias';
+    const meta = [
+      `Expiração automática: <span class="font-mono tabular-nums">${escapeTemplateHtml(validade)}</span>`,
+      burocrata ? `Burocrata: ${escapeTemplateHtml(burocrata)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Concessão temporária de estatuto}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=..., estatuto=... e validade=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-bureaucrat not-prose my-4 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/85 dark:bg-indigo-950/35 p-4 text-xs text-indigo-950 dark:text-indigo-100 font-sans space-y-1.5" data-template="Concessão temporária de estatuto">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-indigo-200/80 dark:border-indigo-800/70">
+          <div class="font-bold">Concessão Temporária de Estatuto · ${escapeTemplateHtml(estatuto)}</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <div class="text-[11px] text-indigo-900/80 dark:text-indigo-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 288. {{Desbloqueio de e-mail}} / {{Email unblock}} / {{Restauro de e-mail}}
+  if (['desbloqueio de e-mail', 'desbloqueio de e mail', 'desbloqueio de email', 'email unblock', 'restauro de e-mail', 'restauro de email'].includes(normalizedKey)) {
+    const rawUsuario = getParam(call, ['usuário', 'usuario', 'user', '1'], '');
+    const rawMotivo = getParam(call, ['motivo', 'reason', '2'], '');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawUsuario ? 'usuário' : '', !rawMotivo ? 'motivo' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Desbloqueio de e-mail', missingParams) : undefined;
+    const usuario = rawUsuario || 'Usuário';
+    const motivo = rawMotivo || 'Recurso reativado após revisão administrativa.';
+    const meta = [
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Desbloqueio de e-mail}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe usuário=... e motivo=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-emerald-200 dark:border-emerald-800/80 bg-emerald-50/85 dark:bg-emerald-950/30 p-4 text-xs text-emerald-950 dark:text-emerald-100 font-sans space-y-1.5" data-template="Desbloqueio de e-mail">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-emerald-200/80 dark:border-emerald-800/70">
+          <div class="font-bold">Restabelecimento do Envio de E-mail</div>
+          <a href="#/wiki/Usuário:${encodeURIComponent(usuario.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(usuario)}</a>
+        </div>
+        <p class="m-0"><strong>Motivo:</strong> ${escapeTemplateHtml(motivo)}</p>
+        ${meta ? `<div class="text-[11px] text-emerald-900/80 dark:text-emerald-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 289. {{Transferência de histórico administrativa}} / {{History split}} / {{Cisão de histórico}}
+  if (['transferência de histórico administrativa', 'transferencia de historico administrativa', 'history split', 'cisão de histórico', 'cisao de historico'].includes(normalizedKey)) {
+    const rawOrigem = getParam(call, ['origem', 'source', '1'], '');
+    const rawDestino = getParam(call, ['destino', 'target', '2'], '');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop', '3'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawOrigem ? 'origem' : '', !rawDestino ? 'destino' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Transferência de histórico administrativa', missingParams) : undefined;
+    const origem = rawOrigem || 'Página origem';
+    const destino = rawDestino || 'Página destino';
+    const meta = [
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Transferência de histórico administrativa}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe origem=... e destino=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-sky-200 dark:border-sky-800/80 bg-sky-50/85 dark:bg-sky-950/35 p-4 text-xs text-sky-950 dark:text-sky-100 font-sans space-y-1.5" data-template="Transferência de histórico administrativa">
+        <div class="font-bold">Cisão / Transferência Seletiva de Histórico (CC BY-SA)</div>
+        <p class="m-0"><a href="#/wiki/${encodeURIComponent(origem.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(origem)}</a> → <a href="#/wiki/${encodeURIComponent(destino.replace(/\s+/g, '_'))}" class="wiki-link font-semibold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(destino)}</a></p>
+        ${meta ? `<div class="text-[11px] text-sky-900/80 dark:text-sky-200/80">${meta}</div>` : ''}
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 290. {{Bloqueio de faixa IPv6}} / {{IPv6 rangeblock}} / {{Bloqueio /64}}
+  if (['bloqueio de faixa ipv6', 'ipv6 rangeblock', 'bloqueio /64'].includes(normalizedKey)) {
+    const rawFaixa = getParam(call, ['faixa', 'cidr', 'prefixo', 'ip', '1'], '');
+    const rawDuracao = getParam(call, ['duração', 'duracao', 'prazo', 'duration', '2'], '');
+    const motivo = getParam(call, ['motivo', 'reason', '3'], 'Abuso contínuo na faixa IPv6.');
+    const admin = getParam(call, ['administrador', 'admin', 'sysop'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawFaixa ? 'faixa' : '', !rawDuracao ? 'duração' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Bloqueio de faixa IPv6', missingParams) : undefined;
+    const faixa = rawFaixa || '2001:db8::/64';
+    const duracao = rawDuracao || '14 dias';
+    const meta = [
+      `Duração: <span class="font-mono tabular-nums">${escapeTemplateHtml(duracao)}</span>`,
+      admin ? `Administrador: ${escapeTemplateHtml(admin)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Bloqueio de faixa IPv6}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe faixa=... e duração=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-admin not-prose my-4 rounded-lg border border-rose-300 dark:border-rose-800/80 bg-rose-50/90 dark:bg-rose-950/35 p-4 text-xs text-rose-950 dark:text-rose-100 font-sans space-y-1.5" data-template="Bloqueio de faixa IPv6">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-rose-200 dark:border-rose-800/70">
+          <div class="font-bold">Bloqueio de Prefixo IPv6 (CIDR)</div>
+          <code class="font-mono tabular-nums text-[11px] px-1.5 py-0.5 rounded bg-white/80 dark:bg-slate-900 border border-rose-200 dark:border-rose-800">${escapeTemplateHtml(faixa)}</code>
+        </div>
+        <p class="m-0"><strong>Motivo:</strong> ${escapeTemplateHtml(motivo)}</p>
+        <div class="text-[11px] text-rose-900/80 dark:text-rose-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
+  // 291. {{Homologação de candidatura burocrata}} / {{Bureaucrat certification}} / {{Encerramento de burocrata}}
+  if (['homologação de candidatura burocrata', 'homologacao de candidatura burocrata', 'bureaucrat certification', 'encerramento de burocrata'].includes(normalizedKey)) {
+    const rawCandidatura = getParam(call, ['candidatura', 'usuário', 'usuario', 'candidate', '1'], '');
+    const rawResultado = getParam(call, ['resultado', 'decisão', 'decisao', 'status', '2'], '');
+    const quorum = getParam(call, ['quórum', 'quorum', 'votos', '3'], 'Quórum atingido.');
+    const burocrata = getParam(call, ['burocrata', 'bureaucrat'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const missingParams = [!rawCandidatura ? 'candidatura' : '', !rawResultado ? 'resultado' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Homologação de candidatura burocrata', missingParams) : undefined;
+    const candidatura = rawCandidatura || 'Candidatura';
+    const resultado = rawResultado || 'Aprovada';
+    const meta = [
+      `Apuração: <span class="tabular-nums">${escapeTemplateHtml(quorum)}</span>`,
+      burocrata ? `Burocrata: ${escapeTemplateHtml(burocrata)}` : '',
+      data ? `<span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : '',
+    ].filter(Boolean).join(' · ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Homologação de candidatura burocrata}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe candidatura=... e resultado=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<section class="wiki-template wiki-template-bureaucrat not-prose my-4 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/85 dark:bg-indigo-950/35 p-4 text-xs text-indigo-950 dark:text-indigo-100 font-sans space-y-1.5" data-template="Homologação de candidatura burocrata">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 border-b border-indigo-200/80 dark:border-indigo-800/70">
+          <div class="font-bold">Homologação de Candidatura · ${escapeTemplateHtml(candidatura)}</div>
+          <span class="font-semibold">Resultado: ${escapeTemplateHtml(resultado)}</span>
+        </div>
+        <div class="text-[11px] text-indigo-900/80 dark:text-indigo-200/80">${meta}</div>
+        ${missingWarnHtml}
+      </section>`
+    );
+  }
+
   return null;
 }
 

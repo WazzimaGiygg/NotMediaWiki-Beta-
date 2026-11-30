@@ -647,10 +647,10 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
     expect(analysis.suggestions[3].missingRequiredParams).toEqual(['2']);
   });
 
-  it('registers, renders, and validates the 87 administrative and bureaucrat action templates (including Diff and expanded governance actions)', () => {
+  it('registers, renders, and validates the 105 administrative and bureaucrat action templates (including Diff and expanded governance actions)', () => {
     const builtins = templateService.listBuiltinTemplates();
     const adminTemplates = builtins.filter(t => t.category === 'administracao');
-    expect(adminTemplates.length).toBe(87);
+    expect(adminTemplates.length).toBe(105);
 
     const names = new Set(adminTemplates.map(t => t.name));
     for (const expectedName of [
@@ -741,6 +741,24 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
       'Autorização de bot global',
       'Banimento comunitário',
       'Remoção emergencial de estatuto',
+      'Desvio de bloqueio',
+      'Revisão de texto oculto',
+      'Proteção por vandalismo em massa',
+      'Estatuto de importador',
+      'Estatuto de isento de captcha',
+      'Estatuto de criador de contas',
+      'Estatuto de patrulheiro',
+      'Estatuto de eliminador',
+      'Alteração de configuração local',
+      'Lista branca de spam',
+      'Lista branca de títulos',
+      'Desbloqueio global',
+      'Auditoria de CheckUser concluída',
+      'Concessão temporária de estatuto',
+      'Desbloqueio de e-mail',
+      'Transferência de histórico administrativa',
+      'Bloqueio de faixa IPv6',
+      'Homologação de candidatura burocrata',
     ]) {
       expect(names.has(expectedName)).toBe(true);
     }
@@ -833,6 +851,24 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
       '{{Global bot|robô=InterwikiSyncBot|operador=MantenedorGlobal|tarefa=Sincronização interwiki|steward=StewardGlobal|data=2026}}',
       '{{Community ban|usuário=UsuarioBanido|origem=Consenso #29|administrador=Burocrata1|data=2026}}',
       '{{Emergency desysop|usuário=ContaComprometida|estatuto=Administrador|motivo=Suspeita de invasão|executor=Steward1|data=2026}}',
+      '{{Block evasion|usuário=ContaSecundaria|conta_original=UsuarioBloqueado|administrador=Sysop1|data=2026}}',
+      '{{BLP suppression|página=Biografia Exemplo|motivo=Alegação sem fontes (BPV)|responsável=Supervisor1|data=2026}}',
+      '{{Emergency protect|página=Evento Atual|nível=autoconfirmados|prazo=72 horas|administrador=Sysop1|data=2026}}',
+      '{{Importer flag|usuário=EditorImportador|ação=Concedido|escopo=Importação XML|burocrata=Burocrata1|data=2026}}',
+      '{{Confirmed flag|usuário=PesquisadorNovo|motivo=Editatona acadêmica verificada|administrador=Sysop1|data=2026}}',
+      '{{Account creator|usuário=OrganizadorEvento|evento=Editatona 2026|prazo=7 dias|burocrata=Burocrata1|data=2026}}',
+      '{{Patroller flag|usuário=GuardiaoWiki|estatuto=Reversor|ação=Concedido|administrador=Sysop1|data=2026}}',
+      '{{Eliminator flag|usuário=EliminadorEleito|ação=Concedido|consenso=89% apoio|burocrata=Burocrata1|data=2026}}',
+      '{{Site notice|recurso=MediaWiki:Sitenotice|alteração=Banner da votação anual|responsável=IntAdmin1|data=2026}}',
+      '{{Spam whitelist|domínio=repositorio.academico.example|motivo=Fonte primária confiável|administrador=Sysop1|data=2026}}',
+      '{{Title whitelist|padrão=Artigo Técnico Especial|motivo=Título legítimo publicado|administrador=Sysop1|data=2026}}',
+      '{{Global unblock|usuário=ContaReabilitada|motivo=Titularidade verificada|steward=StewardGlobal|data=2026}}',
+      '{{CU audit|usuário=EditorVerificado|caso=Inquérito 2026-22|verificador=CU1|data=2026}}',
+      '{{Temp userright|usuário=CoordenadorMutirao|estatuto=Administrador|validade=30 dias|burocrata=Burocrata1|data=2026}}',
+      '{{Email unblock|usuário=EditorExemplo|motivo=Canal restabelecido|administrador=Sysop1|data=2026}}',
+      '{{History split|origem=Artigo Composto|destino=Subtema Derivado|administrador=Sysop1|data=2026}}',
+      '{{IPv6 rangeblock|faixa=2001:db8:abcd::/64|duração=14 dias|motivo=Vandalismo rotativo|administrador=Sysop1|data=2026}}',
+      '{{Bureaucrat certification|candidatura=MariaSilva (Admin)|resultado=Aprovada|quórum=91% apoio|burocrata=BurocrataGeral|data=2026}}',
     ].join('\n\n');
 
     const res = clientParsoid.parse(wikitext, 'Painel Administrativo');
@@ -938,6 +974,25 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
     expect(res.html).toContain('data-template="Autorização de bot global"');
     expect(res.html).toContain('data-template="Banimento comunitário"');
     expect(res.html).toContain('data-template="Remoção emergencial de estatuto"');
+    expect(res.html).toContain('data-template="Desvio de bloqueio"');
+    expect(res.html).toContain('data-template="Revisão de texto oculto"');
+    expect(res.html).toContain('data-template="Proteção por vandalismo em massa"');
+    expect(res.html).toContain('data-template="Estatuto de importador"');
+    expect(res.html).toContain('data-template="Estatuto de isento de captcha"');
+    expect(res.html).toContain('data-template="Estatuto de criador de contas"');
+    expect(res.html).toContain('data-template="Estatuto de patrulheiro"');
+    expect(res.html).toContain('data-template="Estatuto de eliminador"');
+    expect(res.html).toContain('data-template="Alteração de configuração local"');
+    expect(res.html).toContain('data-template="Lista branca de spam"');
+    expect(res.html).toContain('data-template="Lista branca de títulos"');
+    expect(res.html).toContain('data-template="Desbloqueio global"');
+    expect(res.html).toContain('data-template="Auditoria de CheckUser concluída"');
+    expect(res.html).toContain('data-template="Concessão temporária de estatuto"');
+    expect(res.html).toContain('data-template="Desbloqueio de e-mail"');
+    expect(res.html).toContain('data-template="Transferência de histórico administrativa"');
+    expect(res.html).toContain('data-template="Bloqueio de faixa IPv6"');
+    expect(res.html).toContain('2001:db8:abcd::/64');
+    expect(res.html).toContain('data-template="Homologação de candidatura burocrata"');
     expect(res.html).not.toContain('border-l-4');
 
     const unsafe = [
@@ -953,6 +1008,8 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
       '{{Decisão de arbitragem|caso=<script>xss()</script>|deliberação=Ok}}',
       '{{Contribuição paga não declarada|usuário=<script>xss()</script>|alvo=Empresa}}',
       '{{Banimento comunitário|usuário=<img src=x onerror=alert(1)>|origem=Caso 1}}',
+      '{{Desvio de bloqueio|usuário=<script>xss()</script>|conta_original=Alvo}}',
+      '{{Bloqueio de faixa IPv6|faixa=2001:db8::/64|duração=7 dias|motivo=<img src=x onerror=alert(1)>}}',
     ].join('\n\n');
     const safeRes = clientParsoid.parse(unsafe, 'Segurança Admin');
     expect(safeRes.html).not.toContain('<script>');
@@ -974,6 +1031,9 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
         '{{Decisão de arbitragem|caso=Caso-1}}',
         '{{Autorização de bot global|robô=GlobalBot}}',
         '{{Banimento comunitário|usuário=Banido1}}',
+        '{{Desvio de bloqueio|usuário=ContaSecundaria}}',
+        '{{Concessão temporária de estatuto|usuário=Coord1|estatuto=Administrador}}',
+        '{{Homologação de candidatura burocrata|candidatura=CandidatoX}}',
       ].join('\n')
     );
     expect(analysis.suggestions.map(s => s.templateName)).toEqual([
@@ -990,6 +1050,9 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
       'Decisão de arbitragem',
       'Autorização de bot global',
       'Banimento comunitário',
+      'Desvio de bloqueio',
+      'Concessão temporária de estatuto',
+      'Homologação de candidatura burocrata',
     ]);
     expect(analysis.suggestions[0].missingRequiredParams).toEqual(['regra']);
     expect(analysis.suggestions[1].missingRequiredParams).toEqual(['estatuto']);
@@ -1004,5 +1067,119 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
     expect(analysis.suggestions[10].missingRequiredParams).toEqual(['deliberação']);
     expect(analysis.suggestions[11].missingRequiredParams).toEqual(['operador']);
     expect(analysis.suggestions[12].missingRequiredParams).toEqual(['origem']);
+    expect(analysis.suggestions[13].missingRequiredParams).toEqual(['conta_original']);
+    expect(analysis.suggestions[14].missingRequiredParams).toEqual(['validade']);
+    expect(analysis.suggestions[15].missingRequiredParams).toEqual(['resultado']);
+  });
+
+  it('registers, renders, and validates the 20 new encyclopedic built-in templates across avisos, navegacao, infocaixa, editorial, and dados', () => {
+    const builtins = templateService.listBuiltinTemplates();
+    const names = new Set(builtins.map(t => t.name));
+
+    for (const expectedName of [
+      'Em uso',
+      'Prosa',
+      'Copidesque',
+      'Aviso legal',
+      'Navegação por ano',
+      'Glossário',
+      'Árvore genealógica',
+      'Infocaixa rodovia',
+      'Infocaixa museu',
+      'Infocaixa escritor',
+      'Infocaixa navio',
+      'Infocaixa hospital',
+      'Caixa de citação',
+      'Etimologia',
+      'Etiqueta de versão',
+      'Nota de tradução',
+      'Citar relatório',
+      'Citar software',
+      'Citar patente',
+      'OCLC',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{In use|usuário=EditorAtivo|prazo=2 horas|tema=Referências}}',
+      '{{Prose|seção=Cronologia|data=2026}}',
+      '{{Copy edit|foco=Fluidez textual|data=2026}}',
+      '{{Legal disclaimer|jurisdição=Direito Civil}}',
+      '{{Year nav|ano=2026|prefixo=Eventos em }}',
+      '{{Glossary link|artigo=Glossário de computação|termo=Hipertexto}}',
+      '{{Family tree|título=Linhagem|ancestrais=Ascendente A|sujeito=Figura Central|descendentes=Sucessor 1}}',
+      '{{Info/Rodovia|nome=BR-116|extensão=4 660 km|início=Fortaleza|término=Jaguarão|jurisdição=Federal}}',
+      '{{Info/Museu|nome=Museu Aberto|localização=São Paulo|fundação=1948|acervo=5 000 obras|website=https://exemplo.org}}',
+      '{{Info/Escritor|nome=Clarice Lispector|nascimento=1920|nacionalidade=Brasileira|gênero=Romance|obras=A Hora da Estrela}}',
+      '{{Info/Navio|nome=NPo Maximiano|tipo=Navio polar|operador=Marinha do Brasil|comprimento=93,4 m|lançamento=1974}}',
+      '{{Info/Hospital|nome=Hospital das Clínicas|localização=São Paulo|leitos=2 400|especialidades=Quaternário|fundação=1944}}',
+      '{{Quote box|texto=O conhecimento permanece acessível.|autor=Maria Silva|fonte=Ensaios (2025)|alinhamento=centro}}',
+      'Raiz {{Etymology|latim|encyclopaedia|instrução geral}}.',
+      'Recurso {{Release badge|v2.4.0|status=estável}}.',
+      'Expressão ({{Lit|instrução circular|idioma=grego}}).',
+      '{{Cite report|autor=IPEA|título=Panorama Digital|número=NT 18|ano=2026|url=https://exemplo.org/relatorio}}',
+      '{{Cite software|título=MediaWiki|desenvolvedor=Wikimedia Foundation|versão=1.43|ano=2026|url=https://www.mediawiki.org}}',
+      '{{Cite patent|número=BR 10 2024 001234-5|título=Indexação distribuída|titular=Instituto Tecnológico|ano=2025}}',
+      'Catálogo {{WorldCat|1023456789}}.',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Teste');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Em uso"');
+    expect(res.html).toContain('data-template="Prosa"');
+    expect(res.html).toContain('data-template="Copidesque"');
+    expect(res.html).toContain('data-template="Aviso legal"');
+    expect(res.html).toContain('data-template="Navegação por ano"');
+    expect(res.html).toContain('data-template="Glossário"');
+    expect(res.html).toContain('data-template="Árvore genealógica"');
+    expect(res.html).toContain('data-template="Infocaixa rodovia"');
+    expect(res.html).toContain('data-template="Infocaixa museu"');
+    expect(res.html).toContain('data-template="Infocaixa escritor"');
+    expect(res.html).toContain('data-template="Infocaixa navio"');
+    expect(res.html).toContain('data-template="Infocaixa hospital"');
+    expect(res.html).toContain('data-template="Caixa de citação"');
+    expect(res.html).toContain('data-template="Etimologia"');
+    expect(res.html).toContain('data-template="Etiqueta de versão"');
+    expect(res.html).toContain('data-template="Nota de tradução"');
+    expect(res.html).toContain('data-template="Citar relatório"');
+    expect(res.html).toContain('data-template="Citar software"');
+    expect(res.html).toContain('data-template="Citar patente"');
+    expect(res.html).toContain('data-template="OCLC"');
+    expect(res.html).toContain('https://www.worldcat.org/oclc/1023456789');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Em uso|usuário=<script>xss()</script>}}',
+      '{{Citar relatório|título=Relatório|url=javascript:alert(1)}}',
+      '{{Citar software|título=<img src=x onerror=alert(1)>|url=javascript:alert(2)}}',
+      '{{Caixa de citação|texto=<script>alert(3)</script>}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança Geral');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('<img ');
+    expect(safeRes.html).not.toContain('javascript:');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Em uso}}',
+        '{{Copidesque}}',
+        '{{Etimologia|latim}}',
+        '{{Citar patente|número=BR-1}}',
+        '{{OCLC}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Em uso',
+      'Copidesque',
+      'Etimologia',
+      'Citar patente',
+      'OCLC',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['usuário']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['foco']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['2']);
+    expect(analysis.suggestions[3].missingRequiredParams).toEqual(['título']);
+    expect(analysis.suggestions[4].missingRequiredParams).toEqual(['1']);
   });
 });
