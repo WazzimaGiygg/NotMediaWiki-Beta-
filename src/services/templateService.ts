@@ -1930,6 +1930,265 @@ const BUILTIN_PARAM_ALIASES: Record<string, Record<string, string[]>> = {
     burocrata: ['burocrata', 'bureaucrat'],
     data: ['data', 'date'],
   },
+  'falta de categorização': {
+    tema: ['tema', 'assunto', 'area', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'tom ensaístico': {
+    seção: ['seção', 'secao', 'section', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'muito longo': {
+    tamanho: ['tamanho', 'size', 'extensão', 'extensao', '1'],
+    sugestão: ['sugestão', 'sugestao', 'motivo', '2'],
+    data: ['data', 'date'],
+  },
+  'enredo longo': {
+    seção: ['seção', 'secao', 'section', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'aviso de ficção': {
+    obra: ['obra', 'universo', 'subject', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'navegação por século': {
+    século: ['século', 'seculo', 'century', '1'],
+    prefixo: ['prefixo', 'prefix', '2'],
+  },
+  'mapa de rota': {
+    título: ['título', 'titulo', 'title', 'linha', '1'],
+    origem: ['origem', 'início', 'inicio', '2'],
+    paradas: ['paradas', 'estações', 'estacoes', 'stops', '3'],
+    destino: ['destino', 'término', 'termino', '4'],
+  },
+  'barra de predefinição': {
+    '1': ['1', 'predefinição', 'predefinicao', 'template', 'nome'],
+    rótulo: ['rótulo', 'rotulo', 'label', '2'],
+  },
+  'redirecionamento suave': {
+    destino: ['destino', 'alvo', 'target', '1'],
+    motivo: ['motivo', 'nota', 'reason', '2'],
+  },
+  'infocaixa ilha': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    arquipélago: ['arquipélago', 'arquipelago', 'archipelago', 'região', 'regiao'],
+    área: ['área', 'area'],
+    população: ['população', 'populacao', 'population'],
+    país: ['país', 'pais', 'country'],
+  },
+  'infocaixa ponte': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    atravessa: ['atravessa', 'crosses', 'rio'],
+    localização: ['localização', 'localizacao', 'location', 'cidade'],
+    comprimento: ['comprimento', 'length', 'extensão', 'extensao'],
+    inauguração: ['inauguração', 'inauguracao', 'opened', 'ano'],
+  },
+  'infocaixa usina': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    tipo: ['tipo', 'fonte', 'type'],
+    potência: ['potência', 'potencia', 'capacity', 'capacidade'],
+    país: ['país', 'pais', 'country'],
+    inauguração: ['inauguração', 'inauguracao', 'commissioned', 'ano'],
+  },
+  'infocaixa telescópio': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    tipo: ['tipo', 'style', 'espectro'],
+    abertura: ['abertura', 'diameter', 'diâmetro', 'diametro'],
+    localização: ['localização', 'localizacao', 'location', 'órbita', 'orbita'],
+    operação: ['operação', 'operacao', 'first_light', 'ano'],
+  },
+  'infocaixa revista': {
+    título: ['título', 'titulo', 'title', 'nome', '1'],
+    área: ['área', 'area', 'discipline', 'assunto'],
+    editora: ['editora', 'publisher'],
+    frequência: ['frequência', 'frequencia', 'frequency', 'periodicidade'],
+    issn: ['issn', 'ISSN'],
+  },
+  'infocaixa teatro': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    localização: ['localização', 'localizacao', 'location', 'cidade'],
+    capacidade: ['capacidade', 'capacity', 'lugares'],
+    inauguração: ['inauguração', 'inauguracao', 'opened', 'ano'],
+    arquiteto: ['arquiteto', 'architect'],
+  },
+  ruby: {
+    '1': ['1', 'texto', 'base'],
+    '2': ['2', 'leitura', 'rt', 'furigana'],
+  },
+  'amostra de cor': {
+    '1': ['1', 'cor', 'color', 'hex'],
+    rótulo: ['rótulo', 'rotulo', 'label', 'nome', '2'],
+  },
+  'fórmula química': {
+    '1': ['1', 'fórmula', 'formula', 'expr'],
+  },
+  botão: {
+    '1': ['1', 'rótulo', 'rotulo', 'texto', 'label'],
+    cor: ['cor', 'color', 'tipo', '2'],
+  },
+  'verificar fonte': {
+    motivo: ['motivo', 'nota', 'reason', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'arquivo web': {
+    url: ['url', '1'],
+    data: ['data', 'date', '2'],
+    título: ['título', 'titulo', 'title', '3'],
+  },
+  'citar discurso': {
+    título: ['título', 'titulo', 'title', '1'],
+    orador: ['orador', 'autor', 'speaker', 'author', '2'],
+    evento: ['evento', 'ocasião', 'ocasiao', 'event'],
+    local: ['local', 'location'],
+    data: ['data', 'ano', 'date', 'year'],
+    url: ['url', 'link'],
+  },
+  'citar entrevista': {
+    entrevistado: ['entrevistado', 'sujeito', 'subject', '1'],
+    título: ['título', 'titulo', 'title', '2'],
+    entrevistador: ['entrevistador', 'interviewer'],
+    veículo: ['veículo', 'veiculo', 'trabalho', 'work', 'publicação', 'publicacao'],
+    data: ['data', 'ano', 'date', 'year'],
+    url: ['url', 'link'],
+  },
+  bibcode: {
+    '1': ['1', 'bibcode', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  lccn: {
+    '1': ['1', 'lccn', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  'revisão por especialista': {
+    área: ['área', 'area', 'assunto', 'subject', '1'],
+    motivo: ['motivo', 'reason', '2'],
+    data: ['data', 'date'],
+  },
+  'contexto temporal': {
+    trecho: ['trecho', 'seção', 'secao', 'section', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'excesso de citações': {
+    seção: ['seção', 'secao', 'section', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'tradução incompleta': {
+    idioma: ['idioma', 'lang', '1'],
+    seção: ['seção', 'secao', 'section', '2'],
+    data: ['data', 'date'],
+  },
+  'sem notas de rodapé': {
+    artigo: ['artigo', 'seção', 'secao', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'navegação por década': {
+    década: ['década', 'decada', 'decade', '1'],
+    prefixo: ['prefixo', 'prefix', '2'],
+  },
+  'artigo principal da categoria': {
+    artigo: ['artigo', '1'],
+    título: ['título', 'titulo', '2'],
+  },
+  'ver subpáginas': {
+    raiz: ['raiz', 'prefixo', '1'],
+    itens: ['itens', 'subpáginas', 'subpaginas', '2'],
+  },
+  'série de artigos': {
+    título: ['título', 'titulo', 'tema', '1'],
+    itens: ['itens', 'tópicos', 'topicos', 'artigos', '2'],
+    atual: ['atual', 'current', '3'],
+  },
+  'infocaixa aeroporto': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    iata: ['iata', 'IATA'],
+    icao: ['icao', 'ICAO'],
+    cidade: ['cidade', 'localização', 'localizacao', 'city'],
+    pistas: ['pistas', 'runways'],
+    inauguração: ['inauguração', 'inauguracao', 'opened', 'ano'],
+  },
+  'infocaixa ferrovia': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    extensão: ['extensão', 'extensao', 'length', 'km'],
+    bitola: ['bitola', 'gauge'],
+    estações: ['estações', 'estacoes', 'stations'],
+    inauguração: ['inauguração', 'inauguracao', 'opened', 'ano'],
+  },
+  'infocaixa vulcão': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    altitude: ['altitude', 'elevation', 'elevação', 'elevacao'],
+    país: ['país', 'pais', 'country', 'localização', 'localizacao'],
+    tipo: ['tipo', 'type'],
+    última_erupção: ['última_erupção', 'ultima_erupcao', 'last_eruption'],
+  },
+  'infocaixa lago': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    área: ['área', 'area'],
+    profundidade: ['profundidade', 'depth'],
+    país: ['país', 'pais', 'country'],
+    afluentes: ['afluentes', 'inflow'],
+  },
+  'infocaixa satélite': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    agência: ['agência', 'agencia', 'operator', 'agency'],
+    lançamento: ['lançamento', 'lancamento', 'launch_date'],
+    órbita: ['órbita', 'orbita', 'orbit'],
+    duração: ['duração', 'duracao', 'duration', 'mission_duration'],
+  },
+  'infocaixa partido político': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    sigla: ['sigla', 'abreviação', 'abreviacao', 'abbreviation'],
+    ideologia: ['ideologia', 'ideology'],
+    fundação: ['fundação', 'fundacao', 'founded', 'ano'],
+    país: ['país', 'pais', 'country'],
+  },
+  'revelação oculta': {
+    '1': ['1', 'texto', 'conteúdo', 'conteudo'],
+    aviso: ['aviso', 'rótulo', 'rotulo', 'label', '2'],
+  },
+  'lista ordenada': {
+    '1': ['1', 'itens', 'items'],
+    início: ['início', 'inicio', 'start', '2'],
+  },
+  'caixa de fórmula': {
+    equação: ['equação', 'equacao', 'equation', 'fórmula', 'formula', '1'],
+    rótulo: ['rótulo', 'rotulo', 'número', 'numero', 'label', '2'],
+    descrição: ['descrição', 'descricao', 'description', '3'],
+  },
+  'citação em bloco': {
+    texto: ['texto', 'quote', 'citação', 'citacao', '1'],
+    autor: ['autor', 'author', '2'],
+    obra: ['obra', 'fonte', 'source', '3'],
+  },
+  'bloco de código': {
+    código: ['código', 'codigo', 'code', '1'],
+    linguagem: ['linguagem', 'lang', '2'],
+  },
+  'citar áudio': {
+    título: ['título', 'titulo', 'title', '1'],
+    autor: ['autor', 'intérprete', 'interprete', 'artist', 'author', '2'],
+    gravadora: ['gravadora', 'selo', 'label'],
+    ano: ['ano', 'data', 'year', 'date'],
+    url: ['url', 'link'],
+  },
+  'citar documento oficial': {
+    título: ['título', 'titulo', 'title', '1'],
+    órgão: ['órgão', 'orgao', 'instituição', 'instituicao', 'emissor', '2'],
+    protocolo: ['protocolo', 'número', 'numero', 'id'],
+    data: ['data', 'ano', 'date', 'year'],
+    url: ['url', 'link'],
+  },
+  handle: {
+    '1': ['1', 'hdl', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  s2cid: {
+    '1': ['1', 's2cid', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  ssrn: {
+    '1': ['1', 'ssrn', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
 };
 
 function stripAccents(value: string): string {

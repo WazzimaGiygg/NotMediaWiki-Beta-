@@ -35,6 +35,7 @@ import { WikiFooter } from './components/WikiFooter';
 import { LGPD_INVESTIGATION_SLUG } from './data/lgpdInvestigationArticle';
 import { ThemeSelectorModal } from './components/ThemeSelectorModal';
 import { WikidiotaParodyBanner } from './components/WikidiotaParodyBanner';
+import { GlobalSiteNoticeBanner } from './components/GlobalSiteNoticeBanner';
 import { AppInstallModal } from './components/AppInstallModal';
 import { MobileAppNavBar } from './components/MobileAppNavBar';
 import { useAppPlatformMode } from './hooks/usePWAInstall';
@@ -369,6 +370,9 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         setCurrentView('dev_admin');
       } else if (hash === '#/users') {
         setAdminSubTab('users');
+        setCurrentView('dev_admin');
+      } else if (hash === '#/sitenotice' || hash === '#/site-notice' || hash === '#/avisos-globais') {
+        setAdminSubTab('site_notice');
         setCurrentView('dev_admin');
       } else if (hash === '#/domains' || hash === '#/allowed_domains') {
         setAdminSubTab('domains');
@@ -838,6 +842,15 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         <GoogleOneTapPopup
           currentUser={currentUser}
           onUserChanged={setCurrentUser}
+        />
+      )}
+
+      {/* Global SiteNotice Banner (top of all wiki pages for all users) */}
+      {!(isZenMode && currentView === 'reader') && (
+        <GlobalSiteNoticeBanner
+          onNavigateHash={hashUrl => {
+            window.location.hash = hashUrl;
+          }}
         />
       )}
 

@@ -1182,4 +1182,276 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
     expect(analysis.suggestions[3].missingRequiredParams).toEqual(['título']);
     expect(analysis.suggestions[4].missingRequiredParams).toEqual(['1']);
   });
+
+  it('registers, renders, sanitizes, and validates the 25 Wave 5 encyclopedic built-in templates across all categories', () => {
+    const builtins = templateService.listBuiltinTemplates();
+    const names = new Set(builtins.map(t => t.name));
+
+    for (const expectedName of [
+      'Falta de categorização',
+      'Tom ensaístico',
+      'Muito longo',
+      'Enredo longo',
+      'Aviso de ficção',
+      'Navegação por século',
+      'Mapa de rota',
+      'Barra de predefinição',
+      'Redirecionamento suave',
+      'Infocaixa ilha',
+      'Infocaixa ponte',
+      'Infocaixa usina',
+      'Infocaixa telescópio',
+      'Infocaixa revista',
+      'Infocaixa teatro',
+      'Ruby',
+      'Amostra de cor',
+      'Fórmula química',
+      'Botão',
+      'Verificar fonte',
+      'Arquivo web',
+      'Citar discurso',
+      'Citar entrevista',
+      'Bibcode',
+      'LCCN',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{Uncategorized|tema=História|data=2026}}',
+      '{{Essay-like|seção=Análise|data=2026}}',
+      '{{Very long|tamanho=185 KB|sugestão=Dividir cronologia|data=2026}}',
+      '{{Plot|seção=Sinopse|data=2026}}',
+      '{{In-universe|obra=Crônicas Estelares|data=2026}}',
+      '{{Century nav|século=20|prefixo=Século }}',
+      '{{Routemap|título=Linha Norte-Sul|origem=Central|paradas=Praça da Luz; Campus Norte|destino=Terminal}}',
+      '{{Navbar|Navbox|rótulo=Atalhos}}',
+      '{{Soft redirect|destino=Enciclopedismo|motivo=Título consolidado}}',
+      '{{Info/Ilha|nome=Ilha de Santa Catarina|arquipélago=Litoral Catarinense|área=424,4 km²|país=Brasil}}',
+      '{{Info/Ponte|nome=Ponte Hercílio Luz|atravessa=Canal do Estreito|comprimento=821 m|inauguração=1926}}',
+      '{{Info/Usina|nome=Usina de Itaipu|tipo=Hidrelétrica|potência=14 000 MW|país=Brasil}}',
+      '{{Info/Telescópio|nome=James Webb|tipo=Infravermelho|abertura=6,5 m|operação=2022}}',
+      '{{Info/Revista|título=Revista Ciência|área=Física|editora=Academia|frequência=Trimestral|issn=1234-5678}}',
+      '{{Info/Teatro|nome=Teatro Amazonas|localização=Manaus|capacidade=701 lugares|inauguração=1896}}',
+      'Capital {{Furigana|東京|とうきょう}}.',
+      'Tom {{Color box|#2563eb|Azul Cobalto}}.',
+      'Molécula {{Chem|H2O}} e íon {{Chem2|Ca^2+}}.',
+      'Clique em {{Button|Publicar|cor=blue}}.',
+      'Trecho disputado{{Verify source|motivo=Conferir tabela|data=2026}}.',
+      'Cópia ({{Wayback|url=https://web.archive.org/web/20250101000000/https://exemplo.org|data=2025-01-01}}).',
+      '{{Cite speech|orador=Ana Ribeiro|título=Enciclopédias Abertas|evento=Simpósio|local=São Paulo|data=2026|url=https://exemplo.org/fala}}',
+      '{{Cite interview|entrevistado=Carlos Mendes|título=Arquitetura Moderna|entrevistador=Luciana Costa|veículo=Jornal|data=2026|url=https://exemplo.org/ent}}',
+      'Artigo {{ADS|2024ApJ...960...12A}}.',
+      'Autoridade {{Library of Congress|n79021164}}.',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Wave 5');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Falta de categorização"');
+    expect(res.html).toContain('data-template="Tom ensaístico"');
+    expect(res.html).toContain('data-template="Muito longo"');
+    expect(res.html).toContain('data-template="Enredo longo"');
+    expect(res.html).toContain('data-template="Aviso de ficção"');
+    expect(res.html).toContain('data-template="Navegação por século"');
+    expect(res.html).toContain('XVIII');
+    expect(res.html).toContain('XXII');
+    expect(res.html).toContain('data-template="Mapa de rota"');
+    expect(res.html).toContain('data-template="Barra de predefinição"');
+    expect(res.html).toContain('data-template="Redirecionamento suave"');
+    expect(res.html).toContain('data-template="Infocaixa ilha"');
+    expect(res.html).toContain('data-template="Infocaixa ponte"');
+    expect(res.html).toContain('data-template="Infocaixa usina"');
+    expect(res.html).toContain('data-template="Infocaixa telescópio"');
+    expect(res.html).toContain('data-template="Infocaixa revista"');
+    expect(res.html).toContain('data-template="Infocaixa teatro"');
+    expect(res.html).toContain('data-template="Ruby"');
+    expect(res.html).toContain('<ruby');
+    expect(res.html).toContain('data-template="Amostra de cor"');
+    expect(res.html).toContain('data-template="Fórmula química"');
+    expect(res.html).toContain('H<sub>2</sub>O');
+    expect(res.html).toContain('data-template="Botão"');
+    expect(res.html).toContain('data-template="Verificar fonte"');
+    expect(res.html).toContain('data-template="Arquivo web"');
+    expect(res.html).toContain('data-template="Citar discurso"');
+    expect(res.html).toContain('data-template="Citar entrevista"');
+    expect(res.html).toContain('data-template="Bibcode"');
+    expect(res.html).toContain('https://ui.adsabs.harvard.edu/abs/2024ApJ...960...12A');
+    expect(res.html).toContain('data-template="LCCN"');
+    expect(res.html).toContain('https://lccn.loc.gov/n79021164');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Amostra de cor|red;background:url(javascript:alert(1))|<script>xss()</script>}}',
+      '{{Arquivo web|url=javascript:alert(1)|título=<img src=x onerror=alert(1)>}}',
+      '{{Citar discurso|orador=<script>xss()</script>|título=Teste|url=javascript:alert(2)}}',
+      '{{Citar entrevista|entrevistado=A|título=<img src=x onerror=alert(1)>|url=javascript:alert(3)}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança Wave 5');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('<img ');
+    expect(safeRes.html).not.toContain('javascript:');
+    expect(safeRes.html).toContain('background-color:#64748b');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Navegação por século}}',
+        '{{Mapa de rota|título=Linha 1}}',
+        '{{Ruby|東京}}',
+        '{{Citar discurso|título=Palestra}}',
+        '{{Bibcode}}',
+        '{{LCCN}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Navegação por século',
+      'Mapa de rota',
+      'Ruby',
+      'Citar discurso',
+      'Bibcode',
+      'LCCN',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['século']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['paradas']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['2']);
+    expect(analysis.suggestions[3].missingRequiredParams).toEqual(['orador']);
+    expect(analysis.suggestions[4].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[5].missingRequiredParams).toEqual(['1']);
+  });
+
+  it('registers, renders, sanitizes, and validates the 25 Wave 6 encyclopedic built-in templates across all categories', () => {
+    const builtins = templateService.listBuiltinTemplates();
+    const names = new Set(builtins.map(t => t.name));
+
+    for (const expectedName of [
+      'Revisão por especialista',
+      'Contexto temporal',
+      'Excesso de citações',
+      'Tradução incompleta',
+      'Sem notas de rodapé',
+      'Navegação por década',
+      'Artigo principal da categoria',
+      'Ver subpáginas',
+      'Série de artigos',
+      'Infocaixa aeroporto',
+      'Infocaixa ferrovia',
+      'Infocaixa vulcão',
+      'Infocaixa lago',
+      'Infocaixa satélite',
+      'Infocaixa partido político',
+      'Revelação oculta',
+      'Lista ordenada',
+      'Caixa de fórmula',
+      'Citação em bloco',
+      'Bloco de código',
+      'Citar áudio',
+      'Citar documento oficial',
+      'Handle',
+      'S2CID',
+      'SSRN',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{Expert needed|área=Física Quântica|motivo=Conferir equações|data=2026}}',
+      '{{Time-context|trecho=Seção História|data=2026}}',
+      '{{Over-quotation|seção=Crítica|data=2026}}',
+      '{{Incomplete translation|idioma=inglês|seção=Biografia|data=2026}}',
+      '{{No footnotes|artigo=Imprensa|data=2026}}',
+      '{{Decade nav|década=2000|prefixo=Década de }}',
+      '{{Cat main|artigo=Arquitetura moderna|título=Arquitetura Moderna}}',
+      '{{Subpages|raiz=Projeto Enciclopédia|itens=Regras; Arquivo}}',
+      '{{Part of a series|título=História da Computação|itens=Ábaco; ENIAC; Transistor|atual=ENIAC}}',
+      '{{Info/Aeródromo|nome=Aeroporto de Guarulhos|iata=GRU|icao=SBGR|cidade=São Paulo|inauguração=1985}}',
+      '{{Info/Ferrovia|nome=Estrada de Ferro Carajás|extensão=892 km|bitola=1 600 mm|estações=15}}',
+      '{{Info/Vulcão|nome=Monte Fuji|altitude=3 776 m|país=Japão|tipo=Estratovulcão}}',
+      '{{Info/Lago|nome=Lago Titicaca|área=8 372 km²|profundidade=281 m|país=Peru / Bolívia}}',
+      '{{Info/Satélite|nome=SCD-1|agência=INPE|lançamento=1993|órbita=LEO}}',
+      '{{Info/Partido político|nome=Partido Exemplo|sigla=PE|ideologia=Social-democracia|país=Brasil}}',
+      'Final revelado: {{Inline spoiler|O narrador era o autor|aviso=Ver revelação}}.',
+      '{{Ordered list|Passo 1; Passo 2; Passo 3|início=2}}',
+      '{{Mathbox|equação=E = mc²|rótulo=Eq. 1|descrição=Relação massa-energia}}',
+      '{{Blockquote|texto=Instrumentos de memória coletiva.|autor=Autor Exemplo|obra=Ensaios}}',
+      '{{Code block|código=const x = 42;|linguagem=typescript}}',
+      '{{Cite audio|autor=Tom Jobim|título=Águas de Março|gravadora=Philips|ano=1972|url=https://exemplo.org/audio}}',
+      '{{Cite document|órgão=Arquivo Nacional|título=Ata nº 42|protocolo=AN-2026|data=2026|url=https://exemplo.org/ata}}',
+      'Repositório {{HDL|10183/12345}}.',
+      'Corpus {{Semantic Scholar|215416146}}.',
+      'Paper {{Social Science Research Network|4123456}}.',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Wave 6');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Revisão por especialista"');
+    expect(res.html).toContain('data-template="Contexto temporal"');
+    expect(res.html).toContain('data-template="Excesso de citações"');
+    expect(res.html).toContain('data-template="Tradução incompleta"');
+    expect(res.html).toContain('data-template="Sem notas de rodapé"');
+    expect(res.html).toContain('data-template="Navegação por década"');
+    expect(res.html).toContain('1980');
+    expect(res.html).toContain('2020');
+    expect(res.html).toContain('data-template="Artigo principal da categoria"');
+    expect(res.html).toContain('data-template="Ver subpáginas"');
+    expect(res.html).toContain('data-template="Série de artigos"');
+    expect(res.html).toContain('data-template="Infocaixa aeroporto"');
+    expect(res.html).toContain('data-template="Infocaixa ferrovia"');
+    expect(res.html).toContain('data-template="Infocaixa vulcão"');
+    expect(res.html).toContain('data-template="Infocaixa lago"');
+    expect(res.html).toContain('data-template="Infocaixa satélite"');
+    expect(res.html).toContain('data-template="Infocaixa partido político"');
+    expect(res.html).toContain('data-template="Revelação oculta"');
+    expect(res.html).toContain('data-template="Lista ordenada"');
+    expect(res.html).toContain('start="2"');
+    expect(res.html).toContain('data-template="Caixa de fórmula"');
+    expect(res.html).toContain('data-template="Citação em bloco"');
+    expect(res.html).toContain('data-template="Bloco de código"');
+    expect(res.html).toContain('data-template="Citar áudio"');
+    expect(res.html).toContain('data-template="Citar documento oficial"');
+    expect(res.html).toContain('data-template="Handle"');
+    expect(res.html).toContain('https://hdl.handle.net/10183/12345');
+    expect(res.html).toContain('data-template="S2CID"');
+    expect(res.html).toContain('https://api.semanticscholar.org/CorpusID:215416146');
+    expect(res.html).toContain('data-template="SSRN"');
+    expect(res.html).toContain('https://papers.ssrn.com/sol3/papers.cfm?abstract_id=4123456');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Revelação oculta|<script>xss()</script>|aviso=<img src=x onerror=alert(1)>}}',
+      '{{Citar áudio|autor=<script>xss()</script>|título=Disco|url=javascript:alert(1)}}',
+      '{{Citar documento oficial|órgão=Órgão|título=<img src=x onerror=alert(1)>|url=javascript:alert(2)}}',
+      '{{Bloco de código|código=<script>alert(1)</script>|linguagem=<img src=x onerror=alert(1)>}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança Wave 6');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('<img ');
+    expect(safeRes.html).not.toContain('javascript:');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Navegação por década}}',
+        '{{Série de artigos|título=Série X}}',
+        '{{Citar áudio|título=Disco}}',
+        '{{Citar documento oficial|título=Ata 1}}',
+        '{{Handle}}',
+        '{{S2CID}}',
+        '{{SSRN}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Navegação por década',
+      'Série de artigos',
+      'Citar áudio',
+      'Citar documento oficial',
+      'Handle',
+      'S2CID',
+      'SSRN',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['década']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['itens']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['autor']);
+    expect(analysis.suggestions[3].missingRequiredParams).toEqual(['órgão']);
+    expect(analysis.suggestions[4].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[5].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[6].missingRequiredParams).toEqual(['1']);
+  });
 });

@@ -25,7 +25,9 @@ import {
   ArticleNotification,
   FcmTokenRegistration,
   UserContributionItem,
+  SiteNotice,
 } from './types';
+import { SITE_NOTICES_UPDATED_EVENT } from './utils/siteNotice';
 import { botAgentService } from './services/botAgentService';
 import {
   initializeFCM,
@@ -89,6 +91,12 @@ import {
   calculateKarmaRank,
   ensureUserPageInFirestore,
   resolveCurrentFirestoreUser,
+  fetchSiteNoticesFromFirestore,
+  fetchSiteNoticesFromFirestoreStrict,
+  saveSiteNoticeToFirestore,
+  deleteSiteNoticeFromFirestore,
+  subscribeToSiteNoticesFromFirestore,
+  SaveSiteNoticeInput,
   auth,
 } from './firebase';
 
@@ -1206,6 +1214,38 @@ export const api = {
 
   subscribeAllowedDomains(callback: (domains: AllowedDomain[]) => void, onError?: (err: any) => void) {
     return subscribeToAllowedDomainsFromFirestore(callback, onError);
+  },
+
+  // ---------------------------------------------------------------------------
+  // 10.1 Global Site Notices (SiteNotice - Admin / Bureaucrat)
+  // ---------------------------------------------------------------------------
+  async getSiteNotices(strict: boolean = false): Promise<SiteNotice[]> {
+    if (strict) {
+      return fetchSiteNoticesFromFirestoreStrict();
+    }
+    return fetchSiteNoticesFromFirestore();
+  },
+
+  async saveSiteNotice(
+    noticeData: SaveSiteNoticeInput,
+    user?: UserSession | null
+  ): Promise<SiteNotice> {
+    const saved = await saveSiteNoticeToFirestore(noticeData, user);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SITE_NOTICES_UPDATED_EVENT));
+    }
+    return saved;
+  },
+
+  async deleteSiteNotice(noticeId: string, user?: UserSession | null): Promise<void> {
+    await deleteSiteNoticeFromFirestore(noticeId, user);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent(SITE_NOTICES_UPDATED_EVENT));
+    }
+  },
+
+  subscribeSiteNotices(callback: (notices: SiteNotice[]) => void, onError?: (err: any) => void) {
+    return subscribeToSiteNoticesFromFirestore(callback, onError);
   },
 
   // ---------------------------------------------------------------------------

@@ -686,6 +686,57 @@ service cloud.firestore {
       );
     }
 
+    function isValidSiteNoticeId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSiteNotice(data, noticeId) {
+      return data.keys().hasOnly([
+          'id', 'title', 'message', 'severity', 'enabled', 'dismissible',
+          'linkLabel', 'linkUrl', 'priority', 'startsAt', 'endsAt',
+          'updatedBy', 'updatedByUid', 'updatedByRole', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'title', 'message', 'severity', 'enabled', 'dismissible',
+          'priority', 'updatedBy', 'updatedByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == noticeId && isValidSiteNoticeId(data.id)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 160
+        && data.message is string && data.message.size() > 0 && data.message.size() <= 1000
+        && data.severity in ['info', 'warning', 'critical', 'success']
+        && data.enabled is bool
+        && data.dismissible is bool
+        && data.priority is number && data.priority >= 0 && data.priority <= 1000
+        && (!('linkLabel' in data) || (data.linkLabel is string && data.linkLabel.size() <= 80))
+        && (!('linkUrl' in data) || (
+          data.linkUrl is string &&
+          data.linkUrl.size() <= 500 &&
+          (data.linkUrl == '' || data.linkUrl.matches('^https?://.*') || data.linkUrl.matches('^#/.*'))
+        ))
+        && (!('startsAt' in data) || (data.startsAt is string && data.startsAt.size() <= 64))
+        && (!('endsAt' in data) || (data.endsAt is string && data.endsAt.size() <= 64))
+        && data.updatedBy is string && data.updatedBy.size() > 0 && data.updatedBy.size() <= 128
+        && data.updatedByUid is string && data.updatedByUid.size() > 0 && data.updatedByUid.size() <= 128
+        && (!('updatedByRole' in data) || (data.updatedByRole is string && data.updatedByRole.size() <= 64))
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    match /site_notices/{noticeId} {
+      allow get: if isValidSiteNoticeId(noticeId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidSiteNoticeId(noticeId)
+        && isValidSiteNotice(request.resource.data, noticeId)
+        && request.resource.data.updatedByUid == request.auth.uid;
+      allow update: if isAdmin()
+        && isValidSiteNoticeId(noticeId)
+        && isValidSiteNotice(request.resource.data, noticeId)
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin() && isValidSiteNoticeId(noticeId);
+    }
+
     // Default Deny
     match /{document=**} {
       allow read, write: if false;

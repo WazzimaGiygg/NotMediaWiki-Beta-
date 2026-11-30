@@ -104,5 +104,22 @@ describe('Firestore Security Rules Static Analysis & Invariants', () => {
     expect(uploadedBlock).toContain("affectedKeys().hasOnly(['caption', 'wikitextSnippet'])");
     expect(uploadedBlock).toContain('allow delete: if isValidUploadedFileId(fileId)');
   });
+
+  it('Hardens /site_notices global notices rules for DevAdminDashboard SiteNotice management', () => {
+    expect(rulesContent).toContain('function isValidSiteNoticeId(id)');
+    expect(rulesContent).toContain('function isValidSiteNotice(data, noticeId)');
+    const siteNoticesBlock = rulesContent.substring(
+      rulesContent.indexOf('match /site_notices/{noticeId}')
+    );
+    expect(siteNoticesBlock).toContain('allow get: if isValidSiteNoticeId(noticeId);');
+    expect(siteNoticesBlock).toContain('allow list: if true;');
+    expect(siteNoticesBlock).toContain('allow create: if isAdmin()');
+    expect(siteNoticesBlock).toContain('allow update: if isAdmin()');
+    expect(siteNoticesBlock).toContain('allow delete: if isAdmin()');
+    expect(siteNoticesBlock).toContain('isValidSiteNotice(request.resource.data, noticeId)');
+    expect(siteNoticesBlock).toContain('request.resource.data.updatedByUid == request.auth.uid');
+    expect(siteNoticesBlock).toContain('request.resource.data.createdAt == resource.data.createdAt');
+  });
 });
+
 

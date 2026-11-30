@@ -783,3 +783,25 @@ export interface UploadedWikiFile {
   uploaderName: string;
   createdAt: string;
 }
+
+export type SiteNoticeSeverity = 'info' | 'warning' | 'critical' | 'success';
+
+export interface SiteNotice {
+  id: string;
+  title: string;
+  message: string;
+  severity: SiteNoticeSeverity;
+  enabled: boolean;
+  dismissible: boolean;
+  linkLabel?: string;
+  linkUrl?: string;
+  priority: number;
+  startsAt?: string;
+  endsAt?: string;
+  updatedBy: string;
+  updatedByUid: string;
+  updatedByRole?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

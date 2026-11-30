@@ -63,7 +63,14 @@ import {
   ArticleVoteSummary,
   UserKarmaProfile,
   UserContributionItem,
+  SiteNotice,
+  SiteNoticeSeverity,
 } from './types';
+import {
+  buildValidSiteNoticeId,
+  sanitizeSiteNoticeUrl,
+  sortSiteNotices,
+} from './utils/siteNotice';
 import { DEFAULT_EXTENSIONS } from './data/defaultExtensions';
 import { api } from './api';
 
@@ -4177,6 +4184,290 @@ export async function fetchTopKarmaEditorsFromFirestore(limitCount: number = 10)
     return [];
   }
 }
+
+// =============================================================================
+// GLOBAL SITE NOTICES (SiteNotice) - FIRESTORE SYNC & ADMIN MANAGEMENT
+// =============================================================================
+
+export interface SaveSiteNoticeInput {
+  id?: string;
+  title: string;
+  message: string;
+  severity: SiteNoticeSeverity;
+  enabled: boolean;
+  dismissible: boolean;
+  linkLabel?: string;
+  linkUrl?: string;
+  priority?: number;
+  startsAt?: string;
+  endsAt?: string;
+  createdAt?: string;
+}
+
+function normalizeSiteNoticeDoc(raw: Record<string, any>, fallbackId: string): SiteNotice {
+  const severity: SiteNoticeSeverity =
+    raw.severity === 'warning' ||
+    raw.severity === 'critical' ||
+    raw.severity === 'success'
+      ? raw.severity
+      : 'info';
+
+  return {
+    id: String(raw.id || fallbackId),
+    title: String(raw.title || '').slice(0, 160),
+    message: String(raw.message || '').slice(0, 1000),
+    severity,
+    enabled: Boolean(raw.enabled),
+    dismissible: raw.dismissible !== undefined ? Boolean(raw.dismissible) : true,
+    linkLabel: typeof raw.linkLabel === 'string' && raw.linkLabel.trim() ? raw.linkLabel.slice(0, 80) : undefined,
+    linkUrl: typeof raw.linkUrl === 'string' && raw.linkUrl.trim() ? sanitizeSiteNoticeUrl(raw.linkUrl) || undefined : undefined,
+    priority: Number.isFinite(Number(raw.priority)) ? Math.max(0, Math.min(1000, Math.round(Number(raw.priority)))) : 100,
+    startsAt: typeof raw.startsAt === 'string' && raw.startsAt.trim() ? raw.startsAt.slice(0, 64) : undefined,
+    endsAt: typeof raw.endsAt === 'string' && raw.endsAt.trim() ? raw.endsAt.slice(0, 64) : undefined,
+    updatedBy: String(raw.updatedBy || 'Administrador'),
+    updatedByUid: String(raw.updatedByUid || ''),
+    updatedByRole: typeof raw.updatedByRole === 'string' ? raw.updatedByRole : undefined,
+    createdAt: String(raw.createdAt || new Date().toISOString()),
+    updatedAt: String(raw.updatedAt || raw.createdAt || new Date().toISOString()),
+  };
+}
+
+/**
+ * Fetches all SiteNotice records directly from Firestore /site_notices (strict error handling for admin UI)
+ */
+export async function fetchSiteNoticesFromFirestoreStrict(): Promise<SiteNotice[]> {
+  const path = 'site_notices';
+  try {
+    const snap = await getDocs(collection(db, path));
+    const notices: SiteNotice[] = [];
+    snap.forEach(docSnap => {
+      notices.push(normalizeSiteNoticeDoc(docSnap.data(), docSnap.id));
+    });
+    return sortSiteNotices(notices);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+/**
+ * Fetches all SiteNotice records from Firestore /site_notices with safe fallback for public visitors
+ */
+export async function fetchSiteNoticesFromFirestore(): Promise<SiteNotice[]> {
+  try {
+    return await fetchSiteNoticesFromFirestoreStrict();
+  } catch (err) {
+    console.warn('Notice: Could not fetch site notices from Firestore:', err);
+    return [];
+  }
+}
+
+/**
+ * Subscribes to real-time SiteNotice changes in Firestore /site_notices
+ */
+export function subscribeToSiteNoticesFromFirestore(
+  onUpdate: (notices: SiteNotice[]) => void,
+  onError?: (err: any) => void
+) {
+  const path = 'site_notices';
+  return onSnapshot(
+    collection(db, path),
+    snapshot => {
+      const notices: SiteNotice[] = [];
+      snapshot.forEach(docSnap => {
+        notices.push(normalizeSiteNoticeDoc(docSnap.data(), docSnap.id));
+      });
+      onUpdate(sortSiteNotices(notices));
+    },
+    err => {
+      if (onError) onError(err);
+      handleFirestoreError(err, OperationType.GET, path);
+    }
+  );
+}
+
+/**
+ * Creates or updates a SiteNotice document in Firestore /site_notices/{noticeId}
+ */
+export async function saveSiteNoticeToFirestore(
+  input: SaveSiteNoticeInput,
+  currentUser?: UserSession | null
+): Promise<SiteNotice> {
+  const path = 'site_notices';
+  const firebaseUser = auth.currentUser;
+  const authEmail = firebaseUser?.email || currentUser?.email || null;
+
+  if (!firebaseUser) {
+    throw new Error('Autenticação Firebase via Google obrigatória para salvar avisos globais.');
+  }
+
+  const roleLower = (currentUser?.role || '').toLowerCase();
+  const isAuthorizedAdmin =
+    hasBureaucratPrivileges(currentUser, authEmail) || roleLower === 'admin';
+
+  if (!isAuthorizedAdmin) {
+    throw new Error('Permissão negada: apenas administradores e burocratas podem gerenciar avisos globais.');
+  }
+
+  const title = (input.title || '').trim();
+  const message = (input.message || '').trim();
+  if (!title) {
+    throw new Error('O título do aviso global é obrigatório.');
+  }
+  if (!message) {
+    throw new Error('A mensagem do aviso global é obrigatória.');
+  }
+
+  const rawUrl = (input.linkUrl || '').trim();
+  let safeLinkUrl = '';
+  if (rawUrl) {
+    const validated = sanitizeSiteNoticeUrl(rawUrl);
+    if (!validated) {
+      throw new Error('URL do link inválida. Utilize apenas https://, http:// ou rotas internas #/...');
+    }
+    safeLinkUrl = validated;
+  }
+
+  const startsAt = (input.startsAt || '').trim();
+  const endsAt = (input.endsAt || '').trim();
+  if (startsAt && endsAt && Date.parse(startsAt) > Date.parse(endsAt)) {
+    throw new Error('A data de início programado deve ser anterior à data de término.');
+  }
+
+  const noticeId = buildValidSiteNoticeId(input.id);
+  const nowIso = new Date().toISOString();
+  const isUpdate = Boolean(input.id);
+  let preservedCreatedAt = (input.createdAt || '').trim();
+
+  if (isUpdate && !preservedCreatedAt) {
+    try {
+      const existingSnap = await getDoc(doc(db, path, noticeId));
+      if (existingSnap.exists()) {
+        preservedCreatedAt = String(existingSnap.data().createdAt || nowIso);
+      }
+    } catch {
+      preservedCreatedAt = nowIso;
+    }
+  }
+
+  const createdAt = preservedCreatedAt || nowIso;
+  const priority = Number.isFinite(Number(input.priority))
+    ? Math.max(0, Math.min(1000, Math.round(Number(input.priority))))
+    : 100;
+  const severity: SiteNoticeSeverity =
+    input.severity === 'warning' ||
+    input.severity === 'critical' ||
+    input.severity === 'success'
+      ? input.severity
+      : 'info';
+
+  const updatedBy = (
+    currentUser?.username ||
+    firebaseUser.displayName ||
+    authEmail ||
+    'Administrador'
+  ).slice(0, 128);
+  const updatedByRole = (currentUser?.role || 'bureaucrat').slice(0, 64);
+
+  const firestorePayload: Record<string, any> = {
+    id: noticeId,
+    title: title.slice(0, 160),
+    message: message.slice(0, 1000),
+    severity,
+    enabled: Boolean(input.enabled),
+    dismissible: Boolean(input.dismissible),
+    priority,
+    updatedBy,
+    updatedByUid: firebaseUser.uid,
+    updatedByRole,
+    createdAt,
+    updatedAt: nowIso,
+  };
+
+  const cleanLabel = (input.linkLabel || '').trim();
+  if (cleanLabel && safeLinkUrl) {
+    firestorePayload.linkLabel = cleanLabel.slice(0, 80);
+  }
+  if (safeLinkUrl) {
+    firestorePayload.linkUrl = safeLinkUrl;
+  }
+  if (startsAt) {
+    firestorePayload.startsAt = startsAt.slice(0, 64);
+  }
+  if (endsAt) {
+    firestorePayload.endsAt = endsAt.slice(0, 64);
+  }
+
+  try {
+    await setDoc(doc(db, path, noticeId), firestorePayload);
+
+    writeSystemLog({
+      level: severity === 'critical' ? 'WARN' : 'INFO',
+      service: 'SiteNoticeManager',
+      message: `Aviso global "${firestorePayload.title}" (${firestorePayload.enabled ? 'ATIVO' : 'INATIVO'}) salvo por "${updatedBy}" [${updatedByRole}]`,
+      traceId: `tr-sn-${Date.now().toString(36)}`,
+      details: {
+        noticeId,
+        severity,
+        enabled: firestorePayload.enabled,
+        priority,
+        updatedBy,
+        updatedByUid: firebaseUser.uid,
+      },
+    }).catch(() => {});
+
+    return normalizeSiteNoticeDoc(firestorePayload, noticeId);
+  } catch (err) {
+    handleFirestoreError(
+      err,
+      isUpdate ? OperationType.UPDATE : OperationType.CREATE,
+      `${path}/${noticeId}`
+    );
+  }
+}
+
+/**
+ * Deletes a SiteNotice document from Firestore /site_notices/{noticeId}
+ */
+export async function deleteSiteNoticeFromFirestore(
+  noticeId: string,
+  currentUser?: UserSession | null
+): Promise<void> {
+  const path = 'site_notices';
+  const firebaseUser = auth.currentUser;
+  const authEmail = firebaseUser?.email || currentUser?.email || null;
+
+  if (!firebaseUser) {
+    throw new Error('Autenticação Firebase via Google obrigatória para remover avisos globais.');
+  }
+
+  const roleLower = (currentUser?.role || '').toLowerCase();
+  const isAuthorizedAdmin =
+    hasBureaucratPrivileges(currentUser, authEmail) || roleLower === 'admin';
+
+  if (!isAuthorizedAdmin) {
+    throw new Error('Permissão negada: apenas administradores e burocratas podem remover avisos globais.');
+  }
+
+  const cleanId = buildValidSiteNoticeId(noticeId);
+
+  try {
+    await deleteDoc(doc(db, path, cleanId));
+
+    writeSystemLog({
+      level: 'WARN',
+      service: 'SiteNoticeManager',
+      message: `Aviso global "${cleanId}" removido por "${currentUser?.username || authEmail || 'Administrador'}"`,
+      traceId: `tr-sndel-${Date.now().toString(36)}`,
+      details: {
+        noticeId: cleanId,
+        removedByUid: firebaseUser.uid,
+      },
+    }).catch(() => {});
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `${path}/${cleanId}`);
+  }
+}
+
 
 
 

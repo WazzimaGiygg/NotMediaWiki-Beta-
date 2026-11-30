@@ -25,6 +25,7 @@ import {
   HeartHandshake,
   Award,
   Bot,
+  Megaphone,
 } from 'lucide-react';
 import { HistoryDiff } from './HistoryDiff';
 import { MeshTopology } from './MeshTopology';
@@ -47,6 +48,7 @@ import { BlpEthicsCouncil } from './admin/BlpEthicsCouncil';
 import { ChecklistGamificationAdmin } from './admin/ChecklistGamificationAdmin';
 import { BotAgentManager } from './admin/BotAgentManager';
 import { BotManagementView } from './admin/BotManagementView';
+import { SiteNoticesManager } from './SiteNoticesManager';
 import { UserSession, Article, WikiExtension } from '../types';
 import { api } from '../api';
 import { isFeatureExtensionEnabled } from '../extensions';
@@ -130,6 +132,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
     { id: 'lgpd_rules', label: 'Regras LGPD e Marco Civil', icon: Shield, badge: isGovernanceEnabled ? 'Legislação BR' : 'Desativado', category: 'governanca', enabled: isGovernanceEnabled },
     { id: 'blp_ethics', label: 'Conselho de Ética (Pessoas Vivas)', icon: HeartHandshake, badge: isGovernanceEnabled ? 'WP:BLP' : 'Desativado', category: 'governanca', enabled: isGovernanceEnabled },
     // Moderação & Administração
+    { id: 'site_notice', label: 'Avisos Globais (SiteNotice)', icon: Megaphone, badge: 'SiteNotice', category: 'governanca', enabled: true },
     { id: 'users', label: 'Gerenciamento de Usuários', icon: Users, badge: 'Moderação', category: 'governanca', enabled: true },
     { id: 'domains', label: 'Domínios Permitidos', icon: Globe, badge: 'Burocrata', category: 'governanca', enabled: true },
     // Sistema, Extensões & Infraestrutura
@@ -183,12 +186,12 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
         </div>
 
         {/* Quick Category Filter Pills */}
-        <div className="flex items-center gap-2 pt-3">
-          <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mr-1">Áreas:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-3">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1">Áreas:</span>
           {[
-            { id: 'todos', label: 'Todas as Seções (16)' },
-            { id: 'governanca', label: '⚖️ Governança, Jurídico & LGPD (8)' },
-            { id: 'sistema', label: '⚙️ Sistema & Infraestrutura (8)' },
+            { id: 'todos', label: `Todas as Seções (${adminTabs.length})` },
+            { id: 'governanca', label: `Governança, Jurídico & LGPD (${adminTabs.filter(t => t.category === 'governanca').length})` },
+            { id: 'sistema', label: `Sistema & Infraestrutura (${adminTabs.filter(t => t.category === 'sistema').length})` },
           ].map(cat => (
             <button
               key={cat.id}
@@ -329,6 +332,10 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
               onManageExtensions={() => setActiveTab('extensions')}
             />
           )
+        )}
+
+        {activeTab === 'site_notice' && (
+          <SiteNoticesManager currentUser={currentUser} />
         )}
 
         {activeTab === 'users' && (

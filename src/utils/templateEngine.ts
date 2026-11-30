@@ -8390,6 +8390,1120 @@ function renderBuiltinTemplate(
     );
   }
 
+  // 292. {{Falta de categorização}} / {{Sem categoria}} / {{Uncategorized}} / {{Categorizar}}
+  if (['falta de categorização', 'falta de categorizacao', 'sem categoria', 'uncategorized', 'categorizar'].includes(normalizedKey)) {
+    const tema = getParam(call, ['tema', 'assunto', 'area', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans flex items-start gap-3" role="note" data-template="Falta de categorização">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-amber-200 dark:border-amber-800 bg-white/90 dark:bg-amber-900/40 flex items-center justify-center font-bold text-amber-700 dark:text-amber-300" aria-hidden="true">#</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">Esta página ainda não possui categorias temáticas${dataNote}</strong>
+          <span>Ajude a organizá-la adicionando ao menos uma categoria enciclopédica${tema ? ` (sugestão: <strong>${escapeTemplateHtml(tema)}</strong>)` : ''}.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 293. {{Tom ensaístico}} / {{Essay-like}} / {{Ensaio}} / {{Tom opinativo}}
+  if (['tom ensaístico', 'tom ensaistico', 'essay-like', 'ensaio', 'tom opinativo'].includes(normalizedKey)) {
+    const secao = getParam(call, ['seção', 'secao', 'section', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans flex items-start gap-3" role="note" data-template="Tom ensaístico">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-amber-200 dark:border-amber-800 bg-white/90 dark:bg-amber-900/40 flex items-center justify-center font-bold text-amber-700 dark:text-amber-300" aria-hidden="true">✍</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">${secao ? `A seção «${escapeTemplateHtml(secao)}» apresenta` : 'Este artigo apresenta'} tom ensaístico ou opinativo${dataNote}</strong>
+          <span>Reescreva os trechos interpretativos em linguagem enciclopédica neutra, objetiva e baseada em fontes verificáveis.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 294. {{Muito longo}} / {{Very long}} / {{Longo demais}} / {{Extenso demais}}
+  if (['muito longo', 'very long', 'longo demais', 'extenso demais'].includes(normalizedKey)) {
+    const tamanho = getParam(call, ['tamanho', 'size', 'extensão', 'extensao', '1'], '');
+    const sugestao = getParam(call, ['sugestão', 'sugestao', 'motivo', '2'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-violet-200 dark:border-violet-800/80 bg-violet-50/85 dark:bg-violet-950/35 p-4 text-xs text-violet-950 dark:text-violet-100 font-sans flex items-start gap-3" role="note" data-template="Muito longo">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-violet-900/40 flex items-center justify-center font-bold text-violet-700 dark:text-violet-300" aria-hidden="true">↕</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">Artigo excessivamente extenso${tamanho ? ` (${escapeTemplateHtml(tamanho)})` : ''}${dataNote}</strong>
+          <span>Considere sintetizar seções secundárias em estilo sumário${sugestao ? ` — ${escapeTemplateHtml(sugestao)}` : '.'}</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 295. {{Enredo longo}} / {{Plot}} / {{Sinopse longa}} / {{Resumo de enredo}}
+  if (['enredo longo', 'plot', 'sinopse longa', 'resumo de enredo'].includes(normalizedKey)) {
+    const secao = getParam(call, ['seção', 'secao', 'section', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans flex items-start gap-3" role="note" data-template="Enredo longo">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-amber-200 dark:border-amber-800 bg-white/90 dark:bg-amber-900/40 flex items-center justify-center font-bold text-amber-700 dark:text-amber-300" aria-hidden="true">✂</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">${secao ? `A seção «${escapeTemplateHtml(secao)}» contém` : 'O resumo de enredo está'} excessivamente detalhado${dataNote}</strong>
+          <span>Condense a sinopse destacando apenas os arcos centrais, dando equilíbrio às seções de produção, análise e recepção.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 296. {{Aviso de ficção}} / {{In-universe}} / {{Universo ficcional}} / {{Ficção}}
+  if (['aviso de ficção', 'aviso de ficcao', 'in-universe', 'universo ficcional', 'ficção', 'ficcao'].includes(normalizedKey)) {
+    const obra = getParam(call, ['obra', 'universo', 'subject', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-sky-200 dark:border-sky-800/80 bg-sky-50/85 dark:bg-sky-950/35 p-4 text-xs text-sky-950 dark:text-sky-100 font-sans flex items-start gap-3" role="note" data-template="Aviso de ficção">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-sky-200 dark:border-sky-800 bg-white/90 dark:bg-sky-900/40 flex items-center justify-center font-bold text-sky-700 dark:text-sky-300" aria-hidden="true">✦</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">Perspectiva do mundo real necessária${obra ? ` · ${escapeTemplateHtml(obra)}` : ''}${dataNote}</strong>
+          <span>Descreva personagens, cenários e eventos fictícios indicando claramente autoria, contexto de publicação e relevância cultural fora da obra.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 297. {{Navegação por século}} / {{Century nav}} / {{Séculos}} / {{Cronologia secular}}
+  if (['navegação por século', 'navegacao por seculo', 'century nav', 'séculos', 'seculos', 'cronologia secular'].includes(normalizedKey)) {
+    const rawSeculo = getParam(call, ['século', 'seculo', 'century', '1'], '');
+    const prefixo = getParam(call, ['prefixo', 'prefix', '2'], 'Século ');
+    const missingParams = !rawSeculo ? ['século'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Navegação por século', missingParams) : undefined;
+    const parsedCentury = Number.parseInt(rawSeculo || '21', 10);
+    const center = Number.isFinite(parsedCentury) && parsedCentury >= 1 && parsedCentury <= 40 ? parsedCentury : 21;
+    const toRoman = (num: number): string => {
+      const pairs: Array<[number, string]> = [[40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+      let rem = Math.max(1, Math.min(49, num));
+      let out = '';
+      for (const [val, sym] of pairs) {
+        while (rem >= val) { out += sym; rem -= val; }
+      }
+      return out;
+    };
+    const items = [-2, -1, 0, 1, 2]
+      .map(offset => center + offset)
+      .filter(c => c >= 1 && c <= 40)
+      .map(c => {
+        const roman = toRoman(c);
+        const target = `${prefixo}${roman}`.trim();
+        if (c === center) {
+          return `<span class="px-2 py-0.5 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold font-serif">${escapeTemplateHtml(roman)}</span>`;
+        }
+        return `<a href="#/wiki/${encodeURIComponent(target.replace(/\s+/g, '_'))}" class="wiki-link px-1.5 py-0.5 rounded hover:bg-slate-200/70 dark:hover:bg-slate-800 text-blue-700 dark:text-blue-400 font-serif">${escapeTemplateHtml(roman)}</a>`;
+      })
+      .join('');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Navegação por século}}: século', missingParams, 'missing_required_param', 'Informe século=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<nav class="wiki-template wiki-template-centurynav not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/75 px-3.5 py-2.5 text-xs font-sans space-y-1.5" aria-label="Navegação por século" data-template="Navegação por século">
+        <div class="flex flex-wrap items-center justify-center gap-1.5">${prefixo ? `<span class="text-slate-600 dark:text-slate-400 font-medium mr-1">${escapeTemplateHtml(prefixo.trim())}:</span>` : ''}${items}</div>
+        ${missingWarnHtml}
+      </nav>`
+    );
+  }
+
+  // 298. {{Mapa de rota}} / {{Routemap}} / {{BS-map}} / {{Trajeto}}
+  if (['mapa de rota', 'routemap', 'bs-map', 'trajeto'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', 'linha', '1'], '');
+    const origem = getParam(call, ['origem', 'início', 'inicio', '2'], '');
+    const rawParadas = getParam(call, ['paradas', 'estações', 'estacoes', 'stops', '3'], '');
+    const destino = getParam(call, ['destino', 'término', 'termino', '4'], '');
+    const missingParams = [!rawTitulo ? 'título' : '', !rawParadas ? 'paradas' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Mapa de rota', missingParams) : undefined;
+    const titulo = rawTitulo || 'Traçado da linha';
+    const stopsList = [
+      origem ? { name: origem, endpoint: true } : null,
+      ...(rawParadas || 'Parada A; Parada B')
+        .split(/[;•|]/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map(name => ({ name, endpoint: false })),
+      destino ? { name: destino, endpoint: true } : null,
+    ].filter((x): x is { name: string; endpoint: boolean } => x !== null);
+    const stopsHtml = stopsList
+      .map(
+        st => `<li class="flex items-center gap-2.5 py-1">
+          <span class="w-2.5 h-2.5 rounded-full shrink-0 ${st.endpoint ? 'bg-blue-600 dark:bg-blue-400 ring-2 ring-blue-200 dark:ring-blue-900' : 'border border-blue-500 dark:border-blue-400 bg-white dark:bg-slate-900'}" aria-hidden="true"></span>
+          <a href="#/wiki/${encodeURIComponent(st.name.replace(/\s+/g, '_'))}" class="wiki-link ${st.endpoint ? 'font-bold text-slate-900 dark:text-slate-100' : 'text-slate-700 dark:text-slate-300'} hover:text-blue-700 dark:hover:text-blue-400 hover:underline">${escapeTemplateHtml(st.name)}</a>
+        </li>`
+      )
+      .join('');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Mapa de rota}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe título=... e paradas=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<aside class="wiki-template wiki-template-routemap not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-900/80 p-4 text-xs font-sans space-y-2 max-w-md" data-template="Mapa de rota">
+        <div class="font-bold text-slate-900 dark:text-slate-100 pb-1.5 border-b border-slate-200 dark:border-slate-800">${escapeTemplateHtml(titulo)}</div>
+        <ul class="m-0 p-0 list-none space-y-0.5">${stopsHtml}</ul>
+        ${missingWarnHtml}
+      </aside>`
+    );
+  }
+
+  // 299. {{Barra de predefinição}} / {{Navbar}} / {{Tnavbar}} / {{Links de predefinição}}
+  if (['barra de predefinição', 'barra de predefinicao', 'navbar', 'tnavbar', 'links de predefinição', 'links de predefinicao'].includes(normalizedKey)) {
+    const rawTarget = getParam(call, ['1', 'predefinição', 'predefinicao', 'template', 'nome'], '');
+    const rotulo = getParam(call, ['rótulo', 'rotulo', 'label', '2'], '');
+    if (!rawTarget) {
+      const diagId = registerMissingRequired?.('Barra de predefinição', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Barra de predefinição}}: nome ausente', ['1'], 'missing_required_param', 'Use {{Barra de predefinição|Navbox}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanTarget = rawTarget.replace(/^(?:Predefinição|Predef|Template):/i, '').trim() || rawTarget;
+    const slug = encodeURIComponent(`Predefinição:${cleanTarget.replace(/\s+/g, '_')}`);
+    const talkSlug = encodeURIComponent(`Predefinição_Discussão:${cleanTarget.replace(/\s+/g, '_')}`);
+    return `<span class="wiki-template-navbar inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-[11px] font-mono text-slate-600 dark:text-slate-400" data-template="Barra de predefinição">${rotulo ? `<span class="font-sans mr-1 text-slate-700 dark:text-slate-300">${escapeTemplateHtml(rotulo)}:</span>` : ''}<a href="#/wiki/${slug}" title="Ver predefinição" class="text-blue-700 dark:text-blue-400 hover:underline">v</a><span>·</span><a href="#/wiki/${talkSlug}" title="Discussão da predefinição" class="text-blue-700 dark:text-blue-400 hover:underline">d</a><span>·</span><a href="#/edit/${slug}" title="Editar predefinição" class="text-blue-700 dark:text-blue-400 hover:underline">e</a></span>`;
+  }
+
+  // 300. {{Redirecionamento suave}} / {{Soft redirect}} / {{Redir suave}} / {{Categoria redirecionada}}
+  if (['redirecionamento suave', 'soft redirect', 'redir suave', 'categoria redirecionada'].includes(normalizedKey)) {
+    const rawDestino = getParam(call, ['destino', 'alvo', 'target', '1'], '');
+    const motivo = getParam(call, ['motivo', 'nota', 'reason', '2'], '');
+    const missingParams = !rawDestino ? ['destino'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Redirecionamento suave', missingParams) : undefined;
+    const destino = rawDestino || 'Página Principal';
+    const href = `#/wiki/${encodeURIComponent(destino.replace(/\s+/g, '_'))}`;
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Redirecionamento suave}}: destino', missingParams, 'missing_required_param', 'Informe destino=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-softredirect not-prose my-4 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-900/80 p-4 text-xs text-slate-800 dark:text-slate-200 font-sans flex items-start gap-3" role="note" data-template="Redirecionamento suave">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center justify-center font-bold text-blue-700 dark:text-blue-400" aria-hidden="true">↳</span>
+        <div class="min-w-0 flex-1 space-y-1">
+          <div>Esta página encaminha para: <a href="${href}" class="wiki-link font-bold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(destino)}</a></div>
+          ${motivo ? `<p class="m-0 text-slate-600 dark:text-slate-400">${escapeTemplateHtml(motivo)}</p>` : ''}
+          ${missingWarnHtml}
+        </div>
+      </div>`
+    );
+  }
+
+  // 301. {{Infocaixa ilha}} / {{Info/Ilha}} / {{Infobox island}}
+  if (['infocaixa ilha', 'info/ilha', 'infobox island'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa ilha', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Arquipélago', value: getParam(call, ['arquipélago', 'arquipelago', 'archipelago', 'região', 'regiao'], '') },
+      { label: 'Área total', value: getParam(call, ['área', 'area'], '') },
+      { label: 'População', value: getParam(call, ['população', 'populacao', 'population'], '') },
+      { label: 'País / Território', value: getParam(call, ['país', 'pais', 'country'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa ilha}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa ilha',
+      title: nome,
+      subtitle: 'Geografia Insular',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 302. {{Infocaixa ponte}} / {{Info/Ponte}} / {{Infobox bridge}}
+  if (['infocaixa ponte', 'info/ponte', 'infobox bridge'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa ponte', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Atravessa', value: getParam(call, ['atravessa', 'crosses', 'rio'], '') },
+      { label: 'Localização', value: getParam(call, ['localização', 'localizacao', 'location', 'cidade'], '') },
+      { label: 'Comprimento', value: getParam(call, ['comprimento', 'length', 'extensão', 'extensao'], '') },
+      { label: 'Inauguração', value: getParam(call, ['inauguração', 'inauguracao', 'opened', 'ano'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa ponte}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa ponte',
+      title: nome,
+      subtitle: 'Obra de Arte Viária',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 303. {{Infocaixa usina}} / {{Info/Usina}} / {{Infobox power station}} / {{Infocaixa central elétrica}}
+  if (['infocaixa usina', 'info/usina', 'infobox power station', 'infocaixa central elétrica', 'infocaixa central eletrica'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa usina', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const tipo = getParam(call, ['tipo', 'fonte', 'type'], '');
+    const rows = [
+      { label: 'Tipo / Fonte', value: tipo },
+      { label: 'Potência instalada', value: getParam(call, ['potência', 'potencia', 'capacity', 'capacidade'], '') },
+      { label: 'País', value: getParam(call, ['país', 'pais', 'country'], '') },
+      { label: 'Operação desde', value: getParam(call, ['inauguração', 'inauguracao', 'commissioned', 'ano'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa usina}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa usina',
+      title: nome,
+      subtitle: tipo || 'Central Geradora',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 304. {{Infocaixa telescópio}} / {{Info/Telescópio}} / {{Infobox telescope}}
+  if (['infocaixa telescópio', 'infocaixa telescopio', 'info/telescópio', 'info/telescopio', 'infobox telescope'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa telescópio', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Tipo', value: getParam(call, ['tipo', 'style', 'espectro'], '') },
+      { label: 'Abertura', value: getParam(call, ['abertura', 'diameter', 'diâmetro', 'diametro'], '') },
+      { label: 'Localização', value: getParam(call, ['localização', 'localizacao', 'location', 'órbita', 'orbita'], '') },
+      { label: 'Operação', value: getParam(call, ['operação', 'operacao', 'first_light', 'ano'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa telescópio}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa telescópio',
+      title: nome,
+      subtitle: 'Instrumento Astronômico',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 305. {{Infocaixa revista}} / {{Info/Revista}} / {{Infobox journal}} / {{Infocaixa periódico científico}}
+  if (['infocaixa revista', 'info/revista', 'infobox journal', 'infocaixa periódico científico', 'infocaixa periodico cientifico'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', 'nome', '1'], '');
+    const missingParams = !rawTitulo ? ['título'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa revista', missingParams) : undefined;
+    const titulo = rawTitulo || pageTitle;
+    const rows = [
+      { label: 'Disciplina', value: getParam(call, ['área', 'area', 'discipline', 'assunto'], '') },
+      { label: 'Editora', value: getParam(call, ['editora', 'publisher'], '') },
+      { label: 'Periodicidade', value: getParam(call, ['frequência', 'frequencia', 'frequency', 'periodicidade'], '') },
+      { label: 'ISSN', value: getParam(call, ['issn', 'ISSN'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa revista}}: título', missingParams, 'missing_required_param', 'Informe título=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa revista',
+      title: titulo,
+      subtitle: 'Periódico Especializado',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 306. {{Infocaixa teatro}} / {{Info/Teatro}} / {{Infobox theatre}} / {{Infobox venue}}
+  if (['infocaixa teatro', 'info/teatro', 'infobox theatre', 'infobox venue'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa teatro', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Localização', value: getParam(call, ['localização', 'localizacao', 'location', 'cidade'], '') },
+      { label: 'Capacidade', value: getParam(call, ['capacidade', 'capacity', 'lugares'], '') },
+      { label: 'Inauguração', value: getParam(call, ['inauguração', 'inauguracao', 'opened', 'ano'], '') },
+      { label: 'Arquiteto(a)', value: getParam(call, ['arquiteto', 'architect'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa teatro}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa teatro',
+      title: nome,
+      subtitle: 'Espaço Cênico & Auditório',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 307. {{Ruby}} / {{Furigana}} / {{Anotação fonética}} / {{Rubi}}
+  if (['ruby', 'furigana', 'anotação fonética', 'anotacao fonetica', 'rubi'].includes(normalizedKey)) {
+    const base = getParam(call, ['1', 'texto', 'base'], '');
+    const leitura = getParam(call, ['2', 'leitura', 'rt', 'furigana'], '');
+    const missingParams = [!base ? '1' : '', !leitura ? '2' : ''].filter(Boolean);
+    if (missingParams.length > 0) {
+      const diagId = registerMissingRequired?.('Ruby', missingParams);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Ruby}}: informe texto base e leitura', missingParams, 'missing_required_param', 'Use {{Ruby|東京|とうきょう}}', diagId, true);
+      }
+      return escapeTemplateHtml(base);
+    }
+    return `<ruby class="wiki-template-ruby" data-template="Ruby">${escapeTemplateHtml(base)}<rp>(</rp><rt class="text-[10px] text-slate-600 dark:text-slate-400 font-normal">${escapeTemplateHtml(leitura)}</rt><rp>)</rp></ruby>`;
+  }
+
+  // 308. {{Amostra de cor}} / {{Color box}} / {{Color swatch}} / {{Cor}}
+  if (['amostra de cor', 'color box', 'color swatch', 'cor'].includes(normalizedKey)) {
+    const rawCor = getParam(call, ['1', 'cor', 'color', 'hex'], '');
+    const rotulo = getParam(call, ['rótulo', 'rotulo', 'label', 'nome', '2'], '');
+    if (!rawCor) {
+      const diagId = registerMissingRequired?.('Amostra de cor', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Amostra de cor}}: cor ausente', ['1'], 'missing_required_param', 'Use {{Amostra de cor|#2563eb|Azul}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanCor = /^(?:#[0-9a-fA-F]{3,8}|[a-zA-Z]{3,20})$/.test(rawCor.trim()) ? rawCor.trim() : '#64748b';
+    return `<span class="wiki-template-swatch inline-flex items-center gap-1.5 px-1.5 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-sans text-slate-800 dark:text-slate-200" data-template="Amostra de cor"><span class="inline-block w-3 h-3 rounded-xs border border-black/15 dark:border-white/20 shrink-0" style="background-color:${escapeHtmlAttr(cleanCor)}" aria-hidden="true"></span><span>${escapeTemplateHtml(rotulo || cleanCor)}</span></span>`;
+  }
+
+  // 309. {{Fórmula química}} / {{Chem}} / {{Chem2}} / {{Química}}
+  if (['fórmula química', 'formula quimica', 'chem', 'chem2', 'química', 'quimica'].includes(normalizedKey)) {
+    const rawFormula = getParam(call, ['1', 'fórmula', 'formula', 'expr'], '');
+    if (!rawFormula) {
+      const diagId = registerMissingRequired?.('Fórmula química', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Fórmula química}}: fórmula ausente', ['1'], 'missing_required_param', 'Use {{Fórmula química|H2O}}', diagId, true);
+      }
+      return '';
+    }
+    const formatted = escapeTemplateHtml(rawFormula)
+      .replace(/([A-Za-z)\]])(\d+)/g, '$1<sub>$2</sub>')
+      .replace(/\^([0-9]*[+-])/g, '<sup>$1</sup>');
+    return `<span class="wiki-template-chem font-sans text-slate-900 dark:text-slate-100 whitespace-nowrap" data-template="Fórmula química">${formatted}</span>`;
+  }
+
+  // 310. {{Botão}} / {{Button}} / {{UI button}} / {{Botão UI}}
+  if (['botão', 'botao', 'button', 'ui button', 'botão ui', 'botao ui'].includes(normalizedKey)) {
+    const label = getParam(call, ['1', 'rótulo', 'rotulo', 'texto', 'label'], '');
+    const cor = getParam(call, ['cor', 'color', 'tipo', '2'], 'neutral').toLowerCase();
+    if (!label) {
+      const diagId = registerMissingRequired?.('Botão', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Botão}}: rótulo ausente', ['1'], 'missing_required_param', 'Use {{Botão|Salvar}}', diagId, true);
+      }
+      return '';
+    }
+    let btnCls = 'border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-100';
+    if (['blue', 'azul', 'primary'].includes(cor)) {
+      btnCls = 'border-blue-600 dark:border-blue-500 bg-blue-600 text-white';
+    } else if (['emerald', 'verde', 'success'].includes(cor)) {
+      btnCls = 'border-emerald-600 dark:border-emerald-500 bg-emerald-600 text-white';
+    } else if (['rose', 'vermelho', 'danger', 'red'].includes(cor)) {
+      btnCls = 'border-rose-600 dark:border-rose-500 bg-rose-600 text-white';
+    }
+    return `<span class="wiki-template-button inline-flex items-center px-2 py-0.5 rounded border text-[11px] font-sans font-semibold shadow-2xs ${btnCls}" data-template="Botão">${escapeTemplateHtml(label)}</span>`;
+  }
+
+  // 311. {{Verificar fonte}} / {{Verify source}} / {{Checar fonte}} / {{Verificação necessária}}
+  if (['verificar fonte', 'verify source', 'checar fonte', 'verificação necessária', 'verificacao necessaria'].includes(normalizedKey)) {
+    const motivo = getParam(call, ['motivo', 'nota', 'reason', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const tooltip = [motivo || 'Conferir correspondência fiel com a fonte citada.', data ? `(${data})` : ''].filter(Boolean).join(' ');
+    return `<sup class="wiki-template-verify text-[10px] font-sans font-semibold text-amber-700 dark:text-amber-400" title="${escapeHtmlAttr(tooltip)}" data-template="Verificar fonte">[verificar fonte]</sup>`;
+  }
+
+  // 312. {{Arquivo web}} / {{Wayback}} / {{Webarchive}} / {{Arquivo da web}}
+  if (['arquivo web', 'wayback', 'webarchive', 'arquivo da web'].includes(normalizedKey)) {
+    const url = getParam(call, ['url', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const titulo = getParam(call, ['título', 'titulo', 'title', '3'], 'Arquivado');
+    if (!url) {
+      const diagId = registerMissingRequired?.('Arquivo web', ['url']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Arquivo web}}: url ausente', ['url'], 'missing_required_param', 'Use {{Arquivo web|url=https://web.archive.org/...}}', diagId, true);
+      }
+      return '';
+    }
+    const safeHref = /^https?:\/\//i.test(url) ? escapeHtmlAttr(url) : '';
+    const linkPart = safeHref
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline font-medium">${escapeTemplateHtml(titulo)}</a>`
+      : `<span class="text-slate-600 dark:text-slate-400">${escapeTemplateHtml(titulo)}</span>`;
+    return `<span class="wiki-template-webarchive text-xs font-sans text-slate-600 dark:text-slate-400" data-template="Arquivo web">${linkPart}${data ? ` em <span class="font-mono tabular-nums">${escapeTemplateHtml(data)}</span>` : ''}</span>`;
+  }
+
+  // 313. {{Citar discurso}} / {{Cite speech}} / {{Citar palestra}}
+  if (['citar discurso', 'cite speech', 'citar palestra'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', '1'], '');
+    const rawOrador = getParam(call, ['orador', 'autor', 'speaker', 'author', '2'], '');
+    const evento = getParam(call, ['evento', 'ocasião', 'ocasiao', 'event'], '');
+    const local = getParam(call, ['local', 'location'], '');
+    const data = getParam(call, ['data', 'ano', 'date', 'year'], '');
+    const url = getParam(call, ['url', 'link'], '');
+    const missingParams = [!rawTitulo ? 'título' : '', !rawOrador ? 'orador' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citar discurso', missingParams) : undefined;
+    const titulo = rawTitulo || 'Discurso';
+    const orador = rawOrador || 'Orador';
+    const safeHref = /^https?:\/\//i.test(url) ? escapeHtmlAttr(url) : '';
+    const titlePart = safeHref
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline font-medium">«${escapeTemplateHtml(titulo)}»</a>`
+      : `«${escapeTemplateHtml(titulo)}»`;
+    const missingBadge =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`parâmetros ausentes: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe título=... e orador=...', diagId, true)
+        : '';
+    const parts = [
+      `${escapeTemplateHtml(orador)}.`,
+      titlePart + '.',
+      evento ? `<em>${escapeTemplateHtml(evento)}</em>.` : '',
+      local ? `${escapeTemplateHtml(local)},` : '',
+      data ? `<span class="tabular-nums">${escapeTemplateHtml(data)}.</span>` : '',
+      missingBadge,
+    ].filter(Boolean);
+    return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar discurso">${parts.join(' ')}</cite>`;
+  }
+
+  // 314. {{Citar entrevista}} / {{Cite interview}} / {{Entrevista}}
+  if (['citar entrevista', 'cite interview', 'entrevista'].includes(normalizedKey)) {
+    const rawEntrevistado = getParam(call, ['entrevistado', 'sujeito', 'subject', '1'], '');
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', '2'], '');
+    const entrevistador = getParam(call, ['entrevistador', 'interviewer'], '');
+    const veiculo = getParam(call, ['veículo', 'veiculo', 'trabalho', 'work', 'publicação', 'publicacao'], '');
+    const data = getParam(call, ['data', 'ano', 'date', 'year'], '');
+    const url = getParam(call, ['url', 'link'], '');
+    const missingParams = [!rawEntrevistado ? 'entrevistado' : '', !rawTitulo ? 'título' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citar entrevista', missingParams) : undefined;
+    const entrevistado = rawEntrevistado || 'Entrevistado';
+    const titulo = rawTitulo || 'Entrevista';
+    const safeHref = /^https?:\/\//i.test(url) ? escapeHtmlAttr(url) : '';
+    const titlePart = safeHref
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline font-medium">«${escapeTemplateHtml(titulo)}»</a>`
+      : `«${escapeTemplateHtml(titulo)}»`;
+    const missingBadge =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`parâmetros ausentes: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe entrevistado=... e título=...', diagId, true)
+        : '';
+    const parts = [
+      `${escapeTemplateHtml(entrevistado)}.`,
+      titlePart,
+      entrevistador ? `(entrevistado por ${escapeTemplateHtml(entrevistador)}).` : '(entrevista).',
+      veiculo ? `<em>${escapeTemplateHtml(veiculo)}</em>.` : '',
+      data ? `<span class="tabular-nums">${escapeTemplateHtml(data)}.</span>` : '',
+      missingBadge,
+    ].filter(Boolean);
+    return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar entrevista">${parts.join(' ')}</cite>`;
+  }
+
+  // 315. {{Bibcode}} / {{ADS}} / {{Astrophysics Data System}}
+  if (['bibcode', 'ads', 'astrophysics data system'].includes(normalizedKey)) {
+    const code = getParam(call, ['1', 'bibcode', 'id'], '');
+    const titulo = getParam(call, ['título', 'titulo', 'rótulo', 'rotulo', '2'], '');
+    if (!code) {
+      const diagId = registerMissingRequired?.('Bibcode', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Bibcode}}: código ausente', ['1'], 'missing_required_param', 'Use {{Bibcode|2024ApJ...960...12A}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanCode = code.replace(/[^A-Za-z0-9.&]/g, '');
+    const href = `https://ui.adsabs.harvard.edu/abs/${encodeURIComponent(cleanCode || code)}`;
+    return `<span class="wiki-template-bibcode font-mono text-xs tabular-nums whitespace-nowrap" data-template="Bibcode">${titulo ? `${escapeTemplateHtml(titulo)} (` : ''}Bibcode <a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(cleanCode || code)}</a>${titulo ? ')' : ''}</span>`;
+  }
+
+  // 316. {{LCCN}} / {{Library of Congress}}
+  if (['lccn', 'library of congress'].includes(normalizedKey)) {
+    const code = getParam(call, ['1', 'lccn', 'id'], '');
+    const titulo = getParam(call, ['título', 'titulo', 'rótulo', 'rotulo', '2'], '');
+    if (!code) {
+      const diagId = registerMissingRequired?.('LCCN', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{LCCN}}: código ausente', ['1'], 'missing_required_param', 'Use {{LCCN|n79021164}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanCode = code.replace(/[^A-Za-z0-9-]/g, '');
+    const href = `https://lccn.loc.gov/${encodeURIComponent(cleanCode || code)}`;
+    return `<span class="wiki-template-lccn font-mono text-xs tabular-nums whitespace-nowrap" data-template="LCCN">${titulo ? `${escapeTemplateHtml(titulo)} (` : ''}LCCN <a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(cleanCode || code)}</a>${titulo ? ')' : ''}</span>`;
+  }
+
+  // 317. {{Revisão por especialista}} / {{Expert needed}} / {{Especialista}} / {{Revisão técnica}}
+  if (['revisão por especialista', 'revisao por especialista', 'expert needed', 'especialista', 'revisão técnica', 'revisao tecnica'].includes(normalizedKey)) {
+    const area = getParam(call, ['área', 'area', 'assunto', 'subject', '1'], '');
+    const motivo = getParam(call, ['motivo', 'reason', '2'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-violet-200 dark:border-violet-800/80 bg-violet-50/85 dark:bg-violet-950/35 p-4 text-xs text-violet-950 dark:text-violet-100 font-sans flex items-start gap-3" role="note" data-template="Revisão por especialista">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-violet-900/40 flex items-center justify-center font-bold text-violet-700 dark:text-violet-300" aria-hidden="true">⚛</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">Solicita-se revisão técnica especializada${area ? ` · ${escapeTemplateHtml(area)}` : ''}${dataNote}</strong>
+          <span>${motivo ? escapeTemplateHtml(motivo) : 'Editores com formação ou domínio na área são convidados a conferir a precisão terminológica e conceitual.'}</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 318. {{Contexto temporal}} / {{Time-context}} / {{Anacronismo}} / {{Cronologia confusa}}
+  if (['contexto temporal', 'time-context', 'anacronismo', 'cronologia confusa'].includes(normalizedKey)) {
+    const trecho = getParam(call, ['trecho', 'seção', 'secao', 'section', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans flex items-start gap-3" role="note" data-template="Contexto temporal">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-amber-200 dark:border-amber-800 bg-white/90 dark:bg-amber-900/40 flex items-center justify-center font-bold text-amber-700 dark:text-amber-300" aria-hidden="true">◷</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">${trecho ? `Em «${escapeTemplateHtml(trecho)}», faltam` : 'Faltam'} referências temporais absolutas${dataNote}</strong>
+          <span>Substitua expressões vagas como «atualmente» ou «recentemente» por anos ou períodos exatos verificáveis.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 319. {{Excesso de citações}} / {{Over-quotation}} / {{Muitas citações}} / {{Citação excessiva}}
+  if (['excesso de citações', 'excesso de citacoes', 'over-quotation', 'muitas citações', 'muitas citacoes', 'citação excessiva', 'citacao excessiva'].includes(normalizedKey)) {
+    const secao = getParam(call, ['seção', 'secao', 'section', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans flex items-start gap-3" role="note" data-template="Excesso de citações">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-amber-200 dark:border-amber-800 bg-white/90 dark:bg-amber-900/40 flex items-center justify-center font-bold text-amber-700 dark:text-amber-300" aria-hidden="true">“”</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">${secao ? `A seção «${escapeTemplateHtml(secao)}» contém` : 'Este verbete contém'} excesso de citações literais${dataNote}</strong>
+          <span>Resuma os trechos transcritos em paráfrase enciclopédica própria, mantendo as referências bibliográficas originais.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 320. {{Tradução incompleta}} / {{Incomplete translation}} / {{Falta traduzir}} / {{Trecho não traduzido}}
+  if (['tradução incompleta', 'traducao incompleta', 'incomplete translation', 'falta traduzir', 'trecho não traduzido', 'trecho nao traduzido'].includes(normalizedKey)) {
+    const idioma = getParam(call, ['idioma', 'lang', '1'], '');
+    const secao = getParam(call, ['seção', 'secao', 'section', '2'], '');
+    const data = getParam(call, ['data', 'date'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-sky-200 dark:border-sky-800/80 bg-sky-50/85 dark:bg-sky-950/35 p-4 text-xs text-sky-950 dark:text-sky-100 font-sans flex items-start gap-3" role="note" data-template="Tradução incompleta">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-sky-200 dark:border-sky-800 bg-white/90 dark:bg-sky-900/40 flex items-center justify-center font-bold text-sky-700 dark:text-sky-300" aria-hidden="true">文</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">Tradução em andamento ainda incompleta${idioma ? ` (do ${escapeTemplateHtml(idioma)})` : ''}${dataNote}</strong>
+          <span>${secao ? `A seção «${escapeTemplateHtml(secao)}» ainda apresenta` : 'Ainda há'} trechos pendentes de tradução para o português.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 321. {{Sem notas de rodapé}} / {{No footnotes}} / {{Referências sem notas}} / {{Notas no texto}}
+  if (['sem notas de rodapé', 'sem notas de rodape', 'no footnotes', 'referências sem notas', 'referencias sem notas', 'notas no texto'].includes(normalizedKey)) {
+    const artigo = getParam(call, ['artigo', 'seção', 'secao', '1'], '');
+    const data = getParam(call, ['data', 'date', '2'], '');
+    const dataNote = data ? ` <span class="text-[11px] font-mono tabular-nums opacity-75">(${escapeTemplateHtml(data)})</span>` : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-ambox not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-800/80 bg-amber-50/90 dark:bg-amber-950/35 p-4 text-xs text-amber-950 dark:text-amber-100 font-sans flex items-start gap-3" role="note" data-template="Sem notas de rodapé">
+        <span class="shrink-0 w-7 h-7 rounded-md border border-amber-200 dark:border-amber-800 bg-white/90 dark:bg-amber-900/40 flex items-center justify-center font-bold text-amber-700 dark:text-amber-300" aria-hidden="true">[1]</span>
+        <div class="leading-relaxed">
+          <strong class="block font-bold mb-0.5">Fontes listadas sem notas de rodapé em linha${artigo ? ` (${escapeTemplateHtml(artigo)})` : ''}${dataNote}</strong>
+          <span>Vincule cada afirmação diretamente às fontes citadas usando chamadas <code>&lt;ref&gt;...&lt;/ref&gt;</code> ao longo do texto.</span>
+        </div>
+      </div>`
+    );
+  }
+
+  // 322. {{Navegação por década}} / {{Decade nav}} / {{Décadas}} / {{Cronologia decenal}}
+  if (['navegação por década', 'navegacao por decada', 'decade nav', 'décadas', 'decadas', 'cronologia decenal'].includes(normalizedKey)) {
+    const rawDecada = getParam(call, ['década', 'decada', 'decade', '1'], '');
+    const prefixo = getParam(call, ['prefixo', 'prefix', '2'], 'Década de ');
+    const missingParams = !rawDecada ? ['década'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Navegação por década', missingParams) : undefined;
+    const parsed = Number.parseInt(rawDecada || '2020', 10);
+    const center = Number.isFinite(parsed) ? Math.floor(parsed / 10) * 10 : 2020;
+    const decades = [-20, -10, 0, 10, 20].map(off => center + off);
+    const itemsHtml = decades
+      .map(dec => {
+        const target = `${prefixo}${dec}`.trim();
+        if (dec === center) {
+          return `<span class="px-2 py-0.5 rounded bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold font-mono tabular-nums">${escapeTemplateHtml(String(dec))}</span>`;
+        }
+        return `<a href="#/wiki/${encodeURIComponent(target.replace(/\s+/g, '_'))}" class="wiki-link px-1.5 py-0.5 rounded hover:bg-slate-200/70 dark:hover:bg-slate-800 text-blue-700 dark:text-blue-400 font-mono tabular-nums">${escapeTemplateHtml(String(dec))}</a>`;
+      })
+      .join('');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Navegação por década}}: década', missingParams, 'missing_required_param', 'Informe década=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<nav class="wiki-template wiki-template-decadenav not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/75 px-3.5 py-2.5 text-xs font-sans space-y-1.5" aria-label="Navegação por década" data-template="Navegação por década">
+        <div class="flex flex-wrap items-center justify-center gap-1.5">${prefixo ? `<span class="text-slate-600 dark:text-slate-400 font-medium mr-1">${escapeTemplateHtml(prefixo.trim())}:</span>` : ''}${itemsHtml}</div>
+        ${missingWarnHtml}
+      </nav>`
+    );
+  }
+
+  // 323. {{Artigo principal da categoria}} / {{Cat main}} / {{Category main}} / {{Categoria principal}}
+  if (['artigo principal da categoria', 'cat main', 'category main', 'categoria principal'].includes(normalizedKey)) {
+    const rawArtigo = getParam(call, ['artigo', '1'], '');
+    const titulo = getParam(call, ['título', 'titulo', '2'], '');
+    const missingParams = !rawArtigo ? ['artigo'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Artigo principal da categoria', missingParams) : undefined;
+    const artigo = rawArtigo || 'Artigo Principal';
+    const label = titulo || artigo;
+    const href = `#/wiki/${encodeURIComponent(artigo.replace(/\s+/g, '_'))}`;
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Artigo principal da categoria}}: artigo', missingParams, 'missing_required_param', 'Informe artigo=...', diagId, true)
+        : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-hatnote not-prose my-2 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50/75 dark:bg-slate-900/60 text-xs text-slate-700 dark:text-slate-300 font-sans flex flex-wrap items-center gap-2" data-template="Artigo principal da categoria">
+        <span>O artigo principal desta categoria é <a href="${href}" class="wiki-link font-bold text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(label)}</a>.</span>
+        ${missingWarnHtml}
+      </div>`
+    );
+  }
+
+  // 324. {{Ver subpáginas}} / {{Subpages}} / {{Lista de subpáginas}} / {{PrefixIndex}}
+  if (['ver subpáginas', 'ver subpaginas', 'subpages', 'lista de subpáginas', 'lista de subpaginas', 'prefixindex'].includes(normalizedKey)) {
+    const rawRaiz = getParam(call, ['raiz', 'prefixo', '1'], '');
+    const rawItens = getParam(call, ['itens', 'subpáginas', 'subpaginas', '2'], 'Arquivo; Discussão');
+    const missingParams = !rawRaiz ? ['raiz'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Ver subpáginas', missingParams) : undefined;
+    const raiz = rawRaiz || pageTitle;
+    const listHtml = rawItens
+      .split(/[;•|]/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(sub => {
+        const full = `${raiz}/${sub}`;
+        return `<a href="#/wiki/${encodeURIComponent(full.replace(/\s+/g, '_'))}" class="wiki-link px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(sub)}</a>`;
+      })
+      .join('');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Ver subpáginas}}: raiz', missingParams, 'missing_required_param', 'Informe raiz=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<nav class="wiki-template wiki-template-subpages not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/75 p-3.5 text-xs font-sans space-y-2" aria-label="Subpáginas" data-template="Ver subpáginas">
+        <div class="font-bold text-slate-900 dark:text-slate-100">Subpáginas de <span class="font-mono">${escapeTemplateHtml(raiz)}/</span></div>
+        <div class="flex flex-wrap gap-1.5">${listHtml}</div>
+        ${missingWarnHtml}
+      </nav>`
+    );
+  }
+
+  // 325. {{Série de artigos}} / {{Part of a series}} / {{Parte da série}} / {{Série temática}}
+  if (['série de artigos', 'serie de artigos', 'part of a series', 'parte da série', 'parte da serie', 'série temática', 'serie tematica'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'tema', '1'], '');
+    const rawItens = getParam(call, ['itens', 'tópicos', 'topicos', 'artigos', '2'], '');
+    const atual = getParam(call, ['atual', 'current', '3'], '');
+    const missingParams = [!rawTitulo ? 'título' : '', !rawItens ? 'itens' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Série de artigos', missingParams) : undefined;
+    const titulo = rawTitulo || 'Série de Artigos';
+    const itemsHtml = (rawItens || 'Parte 1; Parte 2')
+      .split(/[;•|]/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(item => {
+        const isCurrent = atual && item.toLowerCase() === atual.trim().toLowerCase();
+        if (isCurrent) {
+          return `<li class="px-2.5 py-1 rounded bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800 font-bold text-blue-900 dark:text-blue-200">${escapeTemplateHtml(item)}</li>`;
+        }
+        return `<li><a href="#/wiki/${encodeURIComponent(item.replace(/\s+/g, '_'))}" class="wiki-link block px-2.5 py-1 rounded hover:bg-slate-100 dark:hover:bg-slate-800 text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(item)}</a></li>`;
+      })
+      .join('');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`Parâmetros ausentes em {{Série de artigos}}: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe título=... e itens=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<aside class="wiki-template wiki-template-series not-prose float-right clear-right ml-6 mb-4 w-64 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/90 dark:bg-slate-900/80 p-3.5 text-xs font-sans space-y-2" data-template="Série de artigos">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-slate-400">Parte da série sobre</div>
+        <div class="font-bold text-sm text-slate-900 dark:text-slate-100 pb-1.5 border-b border-slate-200 dark:border-slate-800">${escapeTemplateHtml(titulo)}</div>
+        <ul class="m-0 p-0 list-none space-y-1">${itemsHtml}</ul>
+        ${missingWarnHtml}
+      </aside>`
+    );
+  }
+
+  // 326. {{Infocaixa aeroporto}} / {{Infobox airport}} / {{Info/Aeródromo}} / {{Ficha de aeroporto}}
+  if (['infocaixa aeroporto', 'infobox airport', 'info/aeródromo', 'info/aerodromo', 'ficha de aeroporto'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa aeroporto', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'IATA', value: getParam(call, ['iata', 'IATA'], '') },
+      { label: 'ICAO', value: getParam(call, ['icao', 'ICAO'], '') },
+      { label: 'Cidade servida', value: getParam(call, ['cidade', 'localização', 'localizacao', 'city'], '') },
+      { label: 'Pistas', value: getParam(call, ['pistas', 'runways'], '') },
+      { label: 'Inauguração', value: getParam(call, ['inauguração', 'inauguracao', 'opened', 'ano'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa aeroporto}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa aeroporto',
+      title: nome,
+      subtitle: 'Infraestrutura Aeroportuária',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 327. {{Infocaixa ferrovia}} / {{Info/Ferrovia}} / {{Infobox rail line}} / {{Infobox railway}}
+  if (['infocaixa ferrovia', 'info/ferrovia', 'infobox rail line', 'infobox railway'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa ferrovia', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Extensão', value: getParam(call, ['extensão', 'extensao', 'length', 'km'], '') },
+      { label: 'Bitola', value: getParam(call, ['bitola', 'gauge'], '') },
+      { label: 'Estações', value: getParam(call, ['estações', 'estacoes', 'stations'], '') },
+      { label: 'Inauguração', value: getParam(call, ['inauguração', 'inauguracao', 'opened', 'ano'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa ferrovia}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa ferrovia',
+      title: nome,
+      subtitle: 'Sistema Ferroviário',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 328. {{Infocaixa vulcão}} / {{Info/Vulcão}} / {{Infobox volcano}}
+  if (['infocaixa vulcão', 'infocaixa vulcao', 'info/vulcão', 'info/vulcao', 'infobox volcano'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa vulcão', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Altitude', value: getParam(call, ['altitude', 'elevation', 'elevação', 'elevacao'], '') },
+      { label: 'País / Região', value: getParam(call, ['país', 'pais', 'country', 'localização', 'localizacao'], '') },
+      { label: 'Tipo', value: getParam(call, ['tipo', 'type'], '') },
+      { label: 'Última erupção', value: getParam(call, ['última_erupção', 'ultima_erupcao', 'last_eruption'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa vulcão}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa vulcão',
+      title: nome,
+      subtitle: 'Formação Vulcânica',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 329. {{Infocaixa lago}} / {{Info/Lago}} / {{Infobox lake}}
+  if (['infocaixa lago', 'info/lago', 'infobox lake'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa lago', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Área superficial', value: getParam(call, ['área', 'area'], '') },
+      { label: 'Profundidade', value: getParam(call, ['profundidade', 'depth'], '') },
+      { label: 'País(es)', value: getParam(call, ['país', 'pais', 'country'], '') },
+      { label: 'Afluentes', value: getParam(call, ['afluentes', 'inflow'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa lago}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa lago',
+      title: nome,
+      subtitle: 'Hidrografia Lacustre',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 330. {{Infocaixa satélite}} / {{Info/Satélite}} / {{Infobox satellite}}
+  if (['infocaixa satélite', 'infocaixa satelite', 'info/satélite', 'info/satelite', 'infobox satellite'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa satélite', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Agência / Operador', value: getParam(call, ['agência', 'agencia', 'operator', 'agency'], '') },
+      { label: 'Lançamento', value: getParam(call, ['lançamento', 'lancamento', 'launch_date'], '') },
+      { label: 'Órbita', value: getParam(call, ['órbita', 'orbita', 'orbit'], '') },
+      { label: 'Duração', value: getParam(call, ['duração', 'duracao', 'duration', 'mission_duration'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa satélite}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa satélite',
+      title: nome,
+      subtitle: 'Missão Espacial',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 331. {{Infocaixa partido político}} / {{Info/Partido político}} / {{Infobox political party}}
+  if (['infocaixa partido político', 'infocaixa partido politico', 'info/partido político', 'info/partido politico', 'infobox political party'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa partido político', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const sigla = getParam(call, ['sigla', 'abreviação', 'abreviacao', 'abbreviation'], '');
+    const rows = [
+      { label: 'Sigla', value: sigla },
+      { label: 'Ideologia', value: getParam(call, ['ideologia', 'ideology'], '') },
+      { label: 'Fundação', value: getParam(call, ['fundação', 'fundacao', 'founded', 'ano'], '') },
+      { label: 'País', value: getParam(call, ['país', 'pais', 'country'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa partido político}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa partido político',
+      title: nome,
+      subtitle: sigla ? `Organização Partidária · ${sigla}` : 'Organização Partidária',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 332. {{Revelação oculta}} / {{Inline spoiler}} / {{Texto velado}} / {{Spoiler inline}}
+  if (['revelação oculta', 'revelacao oculta', 'inline spoiler', 'texto velado', 'spoiler inline'].includes(normalizedKey)) {
+    const texto = getParam(call, ['1', 'texto', 'conteúdo', 'conteudo'], '');
+    const aviso = getParam(call, ['aviso', 'rótulo', 'rotulo', 'label', '2'], 'Spoiler');
+    if (!texto) {
+      const diagId = registerMissingRequired?.('Revelação oculta', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Revelação oculta}}: texto ausente', ['1'], 'missing_required_param', 'Use {{Revelação oculta|Texto revelado ao clicar}}', diagId, true);
+      }
+      return '';
+    }
+    return `<details class="wiki-template-inlinespoiler inline-block align-baseline rounded border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 px-1.5 py-0.5 text-xs font-sans" data-template="Revelação oculta"><summary class="cursor-pointer font-semibold text-amber-800 dark:text-amber-300 select-none">${escapeTemplateHtml(aviso)}</summary><span class="ml-1 text-slate-800 dark:text-slate-200">${escapeTemplateHtml(texto)}</span></details>`;
+  }
+
+  // 333. {{Lista ordenada}} / {{Ordered list}} / {{Olist}} / {{Lista numerada}}
+  if (['lista ordenada', 'ordered list', 'olist', 'lista numerada'].includes(normalizedKey)) {
+    const rawItens = getParam(call, ['1', 'itens', 'items'], '');
+    const rawInicio = getParam(call, ['início', 'inicio', 'start', '2'], '1');
+    const missingParams = !rawItens ? ['1'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Lista ordenada', missingParams) : undefined;
+    const startNum = Number.parseInt(rawInicio, 10);
+    const safeStart = Number.isFinite(startNum) && startNum >= 0 ? startNum : 1;
+    const items = (rawItens || 'Item 1; Item 2')
+      .split(/[;•]/)
+      .map(s => s.trim())
+      .filter(Boolean);
+    const itemsHtml = items.map(it => `<li>${escapeTemplateHtml(it)}</li>`).join('');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Lista ordenada}}: itens', missingParams, 'missing_required_param', 'Use {{Lista ordenada|Primeiro; Segundo}}', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-olist not-prose my-2 text-xs font-sans text-slate-800 dark:text-slate-200" data-template="Lista ordenada">
+        <ol start="${safeStart}" class="m-0 pl-5 list-decimal space-y-0.5">${itemsHtml}</ol>
+        ${missingWarnHtml}
+      </div>`
+    );
+  }
+
+  // 334. {{Caixa de fórmula}} / {{Mathbox}} / {{Equation box}} / {{Equação destacada}}
+  if (['caixa de fórmula', 'caixa de formula', 'mathbox', 'equation box', 'equação destacada', 'equacao destacada'].includes(normalizedKey)) {
+    const rawEq = getParam(call, ['equação', 'equacao', 'equation', 'fórmula', 'formula', '1'], '');
+    const rotulo = getParam(call, ['rótulo', 'rotulo', 'número', 'numero', 'label', '2'], '');
+    const descricao = getParam(call, ['descrição', 'descricao', 'description', '3'], '');
+    const missingParams = !rawEq ? ['equação'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Caixa de fórmula', missingParams) : undefined;
+    const eq = rawEq || 'E = mc²';
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Caixa de fórmula}}: equação', missingParams, 'missing_required_param', 'Informe equação=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<figure class="wiki-template wiki-template-mathbox not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/85 dark:bg-slate-900/75 px-4 py-3 font-sans space-y-1.5" data-template="Caixa de fórmula">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex-1 text-center font-serif text-base text-slate-900 dark:text-slate-100">${escapeTemplateHtml(eq)}</div>
+          ${rotulo ? `<span class="text-xs font-mono tabular-nums text-slate-500 dark:text-slate-400 shrink-0">${escapeTemplateHtml(rotulo)}</span>` : ''}
+        </div>
+        ${descricao ? `<figcaption class="text-xs text-center text-slate-600 dark:text-slate-400">${escapeTemplateHtml(descricao)}</figcaption>` : ''}
+        ${missingWarnHtml}
+      </figure>`
+    );
+  }
+
+  // 335. {{Citação em bloco}} / {{Blockquote}} / {{Citação recuada}}
+  if (['citação em bloco', 'citacao em bloco', 'blockquote', 'citação recuada', 'citacao recuada'].includes(normalizedKey)) {
+    const rawTexto = getParam(call, ['texto', 'quote', 'citação', 'citacao', '1'], '');
+    const autor = getParam(call, ['autor', 'author', '2'], '');
+    const obra = getParam(call, ['obra', 'fonte', 'source', '3'], '');
+    const missingParams = !rawTexto ? ['texto'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citação em bloco', missingParams) : undefined;
+    const texto = rawTexto || 'Trecho citado em bloco.';
+    const attribution = [autor ? `<strong>${escapeTemplateHtml(autor)}</strong>` : '', obra ? `<em>${escapeTemplateHtml(obra)}</em>` : ''].filter(Boolean).join(', ');
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Citação em bloco}}: texto', missingParams, 'missing_required_param', 'Informe texto=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<blockquote class="wiki-template wiki-template-blockquote not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/70 px-5 py-3.5 text-sm font-serif text-slate-800 dark:text-slate-200 space-y-2" data-template="Citação em bloco">
+        <p class="m-0 italic leading-relaxed">“${escapeTemplateHtml(texto)}”</p>
+        ${attribution ? `<footer class="text-xs font-sans text-slate-600 dark:text-slate-400">— ${attribution}</footer>` : ''}
+        ${missingWarnHtml}
+      </blockquote>`
+    );
+  }
+
+  // 336. {{Bloco de código}} / {{Code block}} / {{Source}} / {{Código fonte}}
+  if (['bloco de código', 'bloco de codigo', 'code block', 'source', 'código fonte', 'codigo fonte'].includes(normalizedKey)) {
+    const rawCodigo = getParam(call, ['código', 'codigo', 'code', '1'], '');
+    const linguagem = getParam(call, ['linguagem', 'lang', '2'], '');
+    const missingParams = !rawCodigo ? ['código'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Bloco de código', missingParams) : undefined;
+    const codigo = rawCodigo || '// código';
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Bloco de código}}: código', missingParams, 'missing_required_param', 'Informe código=...', diagId, false)
+        : '';
+    return compactHtmlBlock(
+      `<div class="wiki-template wiki-template-codeblock not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-950 text-slate-100 overflow-hidden text-xs font-mono" data-template="Bloco de código">
+        ${linguagem ? `<div class="px-3 py-1 border-b border-slate-800 bg-slate-900 text-[11px] text-slate-400 font-sans uppercase tracking-wider">${escapeTemplateHtml(linguagem)}</div>` : ''}
+        <pre class="m-0 p-3.5 overflow-x-auto leading-relaxed"><code>${escapeTemplateHtml(codigo)}</code></pre>
+        ${missingWarnHtml}
+      </div>`
+    );
+  }
+
+  // 337. {{Citar áudio}} / {{Cite audio}} / {{Citar gravação}} / {{Citar album}}
+  if (['citar áudio', 'citar audio', 'cite audio', 'citar gravação', 'citar gravacao', 'citar album'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', '1'], '');
+    const rawAutor = getParam(call, ['autor', 'intérprete', 'interprete', 'artist', 'author', '2'], '');
+    const gravadora = getParam(call, ['gravadora', 'selo', 'label'], '');
+    const ano = getParam(call, ['ano', 'data', 'year', 'date'], '');
+    const url = getParam(call, ['url', 'link'], '');
+    const missingParams = [!rawTitulo ? 'título' : '', !rawAutor ? 'autor' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citar áudio', missingParams) : undefined;
+    const titulo = rawTitulo || 'Gravação Sonora';
+    const autor = rawAutor || 'Artista';
+    const safeHref = /^https?:\/\//i.test(url) ? escapeHtmlAttr(url) : '';
+    const titlePart = safeHref
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline font-medium"><em>${escapeTemplateHtml(titulo)}</em></a>`
+      : `<em>${escapeTemplateHtml(titulo)}</em>`;
+    const missingBadge =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`parâmetros ausentes: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe título=... e autor=...', diagId, true)
+        : '';
+    const parts = [
+      `${escapeTemplateHtml(autor)}.`,
+      titlePart,
+      '[áudio].',
+      gravadora ? `${escapeTemplateHtml(gravadora)},` : '',
+      ano ? `<span class="tabular-nums">${escapeTemplateHtml(ano)}.</span>` : '',
+      missingBadge,
+    ].filter(Boolean);
+    return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar áudio">${parts.join(' ')}</cite>`;
+  }
+
+  // 338. {{Citar documento oficial}} / {{Cite document}} / {{Citar ata}} / {{Documento oficial}}
+  if (['citar documento oficial', 'cite document', 'citar ata', 'documento oficial'].includes(normalizedKey)) {
+    const rawTitulo = getParam(call, ['título', 'titulo', 'title', '1'], '');
+    const rawOrgao = getParam(call, ['órgão', 'orgao', 'instituição', 'instituicao', 'emissor', '2'], '');
+    const protocolo = getParam(call, ['protocolo', 'número', 'numero', 'id'], '');
+    const data = getParam(call, ['data', 'ano', 'date', 'year'], '');
+    const url = getParam(call, ['url', 'link'], '');
+    const missingParams = [!rawTitulo ? 'título' : '', !rawOrgao ? 'órgão' : ''].filter(Boolean);
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Citar documento oficial', missingParams) : undefined;
+    const titulo = rawTitulo || 'Documento Oficial';
+    const orgao = rawOrgao || 'Instituição';
+    const safeHref = /^https?:\/\//i.test(url) ? escapeHtmlAttr(url) : '';
+    const titlePart = safeHref
+      ? `<a href="${safeHref}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline font-medium">«${escapeTemplateHtml(titulo)}»</a>`
+      : `«${escapeTemplateHtml(titulo)}»`;
+    const missingBadge =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml(`parâmetros ausentes: ${missingParams.join(', ')}`, missingParams, 'missing_required_param', 'Informe título=... e órgão=...', diagId, true)
+        : '';
+    const parts = [
+      `${escapeTemplateHtml(orgao)}.`,
+      titlePart + '.',
+      protocolo ? `Protocolo <span class="font-mono tabular-nums">${escapeTemplateHtml(protocolo)}</span>.` : '',
+      data ? `<span class="tabular-nums">${escapeTemplateHtml(data)}.</span>` : '',
+      missingBadge,
+    ].filter(Boolean);
+    return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar documento oficial">${parts.join(' ')}</cite>`;
+  }
+
+  // 339. {{Handle}} / {{HDL}}
+  if (['handle', 'hdl'].includes(normalizedKey)) {
+    const code = getParam(call, ['1', 'hdl', 'id'], '');
+    const titulo = getParam(call, ['título', 'titulo', 'rótulo', 'rotulo', '2'], '');
+    if (!code) {
+      const diagId = registerMissingRequired?.('Handle', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{Handle}}: código ausente', ['1'], 'missing_required_param', 'Use {{Handle|10183/12345}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanCode = code.replace(/[^A-Za-z0-9._/-]/g, '');
+    const href = `https://hdl.handle.net/${(cleanCode || code).split('/').map(encodeURIComponent).join('/')}`;
+    return `<span class="wiki-template-handle font-mono text-xs tabular-nums whitespace-nowrap" data-template="Handle">${titulo ? `${escapeTemplateHtml(titulo)} (` : ''}hdl:<a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(cleanCode || code)}</a>${titulo ? ')' : ''}</span>`;
+  }
+
+  // 340. {{S2CID}} / {{Semantic Scholar}}
+  if (['s2cid', 'semantic scholar'].includes(normalizedKey)) {
+    const code = getParam(call, ['1', 's2cid', 'id'], '');
+    const titulo = getParam(call, ['título', 'titulo', 'rótulo', 'rotulo', '2'], '');
+    if (!code) {
+      const diagId = registerMissingRequired?.('S2CID', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{S2CID}}: identificador ausente', ['1'], 'missing_required_param', 'Use {{S2CID|215416146}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanCode = code.replace(/[^0-9]/g, '');
+    const href = `https://api.semanticscholar.org/CorpusID:${encodeURIComponent(cleanCode || code)}`;
+    return `<span class="wiki-template-s2cid font-mono text-xs tabular-nums whitespace-nowrap" data-template="S2CID">${titulo ? `${escapeTemplateHtml(titulo)} (` : ''}S2CID <a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(cleanCode || code)}</a>${titulo ? ')' : ''}</span>`;
+  }
+
+  // 341. {{SSRN}} / {{Social Science Research Network}}
+  if (['ssrn', 'social science research network'].includes(normalizedKey)) {
+    const code = getParam(call, ['1', 'ssrn', 'id'], '');
+    const titulo = getParam(call, ['título', 'titulo', 'rótulo', 'rotulo', '2'], '');
+    if (!code) {
+      const diagId = registerMissingRequired?.('SSRN', ['1']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml('{{SSRN}}: identificador ausente', ['1'], 'missing_required_param', 'Use {{SSRN|4123456}}', diagId, true);
+      }
+      return '';
+    }
+    const cleanCode = code.replace(/[^0-9]/g, '');
+    const href = `https://papers.ssrn.com/sol3/papers.cfm?abstract_id=${encodeURIComponent(cleanCode || code)}`;
+    return `<span class="wiki-template-ssrn font-mono text-xs tabular-nums whitespace-nowrap" data-template="SSRN">${titulo ? `${escapeTemplateHtml(titulo)} (` : ''}SSRN <a href="${escapeHtmlAttr(href)}" target="_blank" rel="noopener noreferrer" class="text-blue-700 dark:text-blue-400 hover:underline">${escapeTemplateHtml(cleanCode || code)}</a>${titulo ? ')' : ''}</span>`;
+  }
+
   return null;
 }
 

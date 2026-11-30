@@ -471,6 +471,42 @@
         "uploaderName",
         "createdAt"
       ]
+    },
+    "SiteNotice": {
+      "title": "SiteNotice",
+      "description": "Global wiki-wide notice banner managed by administrators and bureaucrats via DevAdminDashboard",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 1000 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical", "success"] },
+        "enabled": { "type": "boolean" },
+        "dismissible": { "type": "boolean" },
+        "linkLabel": { "type": "string", "maxLength": 80 },
+        "linkUrl": { "type": "string", "maxLength": 500 },
+        "priority": { "type": "number" },
+        "startsAt": { "type": "string", "maxLength": 64 },
+        "endsAt": { "type": "string", "maxLength": 64 },
+        "updatedBy": { "type": "string", "maxLength": 128 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedByRole": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "title",
+        "message",
+        "severity",
+        "enabled",
+        "dismissible",
+        "priority",
+        "updatedBy",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -581,6 +617,10 @@
     "/uploaded_files/{fileId}": {
       "schema": { "$ref": "#/entities/UploadedFile" },
       "description": "Catalog of media files uploaded via extension 5.0.0.XL.1 backed by Firebase Cloud Storage (Blaze plan)"
+    },
+    "/site_notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/SiteNotice" },
+      "description": "Global site notices (SiteNotice) displayed at the top of all wiki pages for all users"
     }
   }
 }
