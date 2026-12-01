@@ -49,6 +49,7 @@ import {
   parseSpecialDiffTarget,
   ParsedDiffTarget,
 } from './utils/diffLinks';
+import { MarioRecaptchaModal } from './components/MarioRecaptchaModal';
 
 interface WikiAppShellProps {
   currentUser: UserSession | null;
@@ -80,6 +81,7 @@ export default function App() {
     <LgpdRequestsProvider currentUser={currentUser}>
       <ExtensionsProvider currentUser={currentUser}>
         <WikiAppShell currentUser={currentUser} setCurrentUser={setCurrentUser} />
+        <MarioRecaptchaModal />
       </ExtensionsProvider>
     </LgpdRequestsProvider>
   );

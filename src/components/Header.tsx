@@ -654,8 +654,10 @@ export const Header: React.FC<HeaderProps> = ({
           }
         })
         .catch(console.warn);
-    } catch (err) {
-      console.error('Google Sign-in failed:', err);
+    } catch (err: any) {
+      if (err?.code !== 'auth/recaptcha-cancelled') {
+        console.error('Google Sign-in failed:', err);
+      }
     } finally {
       setIsGoogleLoading(false);
     }

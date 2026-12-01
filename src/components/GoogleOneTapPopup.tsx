@@ -88,7 +88,9 @@ export const GoogleOneTapPopup: React.FC<GoogleOneTapPopupProps> = ({
       setIsVisible(false);
     } catch (err: any) {
       console.warn('Google Quick Sign-in error:', err);
-      if (err?.code === 'auth/popup-closed-by-user') {
+      if (err?.code === 'auth/recaptcha-cancelled') {
+        setErrorMessage('Conclua uma fase do Super Mario TypeScript para liberar o login com o Google.');
+      } else if (err?.code === 'auth/popup-closed-by-user') {
         setErrorMessage('A janela de login foi fechada. Clique novamente para entrar.');
       } else {
         setErrorMessage('Não foi possível autenticar com o Google. Tente novamente.');
@@ -246,7 +248,7 @@ export const GoogleOneTapPopup: React.FC<GoogleOneTapPopupProps> = ({
         <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
           <div className="flex items-center gap-1">
             <ShieldCheck className="w-3 h-3 text-emerald-500" />
-            <span>Firebase Auth Seguro</span>
+            <span>Verificação Super Mario TypeScript antes do login</span>
           </div>
           <button
             onClick={handleDismiss}

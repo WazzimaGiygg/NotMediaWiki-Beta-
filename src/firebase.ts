@@ -73,6 +73,11 @@ import {
 } from './utils/siteNotice';
 import { DEFAULT_EXTENSIONS } from './data/defaultExtensions';
 import { api } from './api';
+import {
+  clearMarioRecaptchaProof,
+  consumeMarioRecaptchaProof,
+  ensureMarioRecaptchaVerified,
+} from './services/marioRecaptcha';
 
 // Initialize Firebase App and Firestore with the unified databaseId
 const app = initializeApp(firebaseConfig);
@@ -377,9 +382,20 @@ export async function resolveCurrentFirestoreUser(fbUser: FirebaseUser): Promise
  * and synchronizes user profile to Firestore
  */
 export async function loginWithGoogle(): Promise<UserSession> {
+  const recaptchaOk = await ensureMarioRecaptchaVerified();
+  if (!recaptchaOk) {
+    const cancelErr = new Error(
+      'Verificação Super Mario reCAPTCHA obrigatória antes do login.'
+    ) as Error & { code?: string };
+    cancelErr.code = 'auth/recaptcha-cancelled';
+    throw cancelErr;
+  }
+
   try {
     const cred = await signInWithPopup(auth, googleProvider);
-    return await syncFirebaseUserToSession(cred.user);
+    const session = await syncFirebaseUserToSession(cred.user);
+    consumeMarioRecaptchaProof();
+    return session;
   } catch (err) {
     console.error('Google Sign-In Error:', err);
     throw err;
@@ -495,6 +511,7 @@ export async function syncAllUsersWithFirestore(): Promise<{
  * Logs out the current Google user
  */
 export async function logoutGoogle(): Promise<void> {
+  clearMarioRecaptchaProof();
   await signOut(auth);
 }
 
