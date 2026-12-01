@@ -1454,4 +1454,149 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
     expect(analysis.suggestions[5].missingRequiredParams).toEqual(['1']);
     expect(analysis.suggestions[6].missingRequiredParams).toEqual(['1']);
   });
+
+  it('registers and renders Wave 7 built-in Wiki templates (avisos, navegacao, infocaixas, editorial, dados) cleanly', () => {
+    const names = new Set(BUILTIN_MEDIAWIKI_TEMPLATES.map(t => t.name));
+    const adminTemplates = BUILTIN_MEDIAWIKI_TEMPLATES.filter(t => t.category === 'administracao');
+    expect(adminTemplates.length).toBe(105);
+
+    for (const expectedName of [
+      'Peso indevido',
+      'Falta de introdução',
+      'Texto em tópicos',
+      'Evento futuro',
+      'Revisão gramatical',
+      'Navegação de portais',
+      'Ver categoria',
+      'Sumário compacto',
+      'Âncora',
+      'Infocaixa gênero musical',
+      'Infocaixa prato culinário',
+      'Infocaixa constelação',
+      'Infocaixa mineral',
+      'Infocaixa unidade de medida',
+      'Infocaixa fonte tipográfica',
+      'Árvore de diretórios',
+      'Lista de definições',
+      'Cartão de diálogo',
+      'Separador ponto',
+      'Badge de status',
+      'Citar boletim',
+      'Citar conjunto de dados',
+      'JSTOR',
+      'Zbl',
+      'VIAF',
+    ]) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{Undue weight|seção=Controvérsias|motivo=Poucas fontes independentes|data=2026}}',
+      '{{Lead missing|tema=Tipografia|data=2026}}',
+      '{{Prose timeline|seção=Cronologia|data=2026}}',
+      '{{Future|tipo=missão espacial|previsão=2028|data=2026}}',
+      '{{Grammar check|seção=Desenvolvimento|observação=Concordância verbal|data=2026}}',
+      '{{Portal bar|portais=Ciência; Tecnologia; Software Livre}}',
+      '{{Cat see also|categoria=Linguagens de programação|descrição=Verbetes por paradigma}}',
+      '{{Compact contents|título=Índice|seções=Introdução; Sintaxe; Referências}}',
+      '{{Anchor|def-formal|título=Definição}} Texto marcado.',
+      '{{Info/Gênero musical|nome=Bossa Nova|origens=Samba; Jazz|período=Década de 1950|instrumentos=Violão; Piano|subgêneros=Sambalanço}}',
+      '{{Info/Prato|nome=Moqueca|origem=Brasil|tipo=Prato principal|ingredientes=Peixe; Leite de coco|temperatura=Quente}}',
+      '{{Info/Constelação|nome=Crux|abreviação=Cru|área=68 deg²|estrela_principal=Acrux|hemisfério=Sul}}',
+      '{{Info/Mineral|nome=Quartzo|fórmula=SiO₂|classe=Tectossilicato|dureza=7|cor=Incolor}}',
+      '{{Info/Unidade|nome=Newton|símbolo=N|grandeza=Força|sistema=SI|equivalência=1 kg·m/s²}}',
+      '{{Info/Fonte tipográfica|nome=Helvetica|classificação=Sem serifa|designer=Max Miedinger|ano=1957|fundidora=Haas}}',
+      '{{Dir tree|raiz=wiki/|itens=src/; package.json}}',
+      '{{Glossary list|título=Glossário|itens=Parsoid: Conversor wikitexto-HTML; Transclusão: Inclusão de predefinição}}',
+      '{{Dialogue|falante=Historiador|fala=Manuscritos raros confirmam a data.|contexto=Simpósio}}',
+      'Item A {{Middot}} Item B {{Bullet|estilo=dash}} Item C',
+      'Estado: {{Status badge|Estável|tom=success}}.',
+      '{{Cite mailing list|autor=Núcleo Dev|título=Versão LTS|lista=dev-announce|data=2026-04-12|url=https://exemplo.org/lista}}',
+      '{{Cite dataset|publicador=IBGE|título=Censo Consolidado|versão=v2.1|ano=2025|url=https://exemplo.org/dataset}}',
+      'Artigo {{Jstor|10.2307/409142}}.',
+      'Resenha {{zbMATH|1485.68001}}.',
+      'Autoridade {{Autoridade VIAF|76318082}}.',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Wave 7');
+    expect(res.missingTemplates).toEqual([]);
+    expect(res.html).toContain('data-template="Peso indevido"');
+    expect(res.html).toContain('data-template="Falta de introdução"');
+    expect(res.html).toContain('data-template="Texto em tópicos"');
+    expect(res.html).toContain('data-template="Evento futuro"');
+    expect(res.html).toContain('data-template="Revisão gramatical"');
+    expect(res.html).toContain('data-template="Navegação de portais"');
+    expect(res.html).toContain('Portal Ciência');
+    expect(res.html).toContain('data-template="Ver categoria"');
+    expect(res.html).toContain('Categoria:Linguagens de programação');
+    expect(res.html).toContain('data-template="Sumário compacto"');
+    expect(res.html).toContain('data-template="Âncora"');
+    expect(res.html).toContain('data-template="Infocaixa gênero musical"');
+    expect(res.html).toContain('data-template="Infocaixa prato culinário"');
+    expect(res.html).toContain('data-template="Infocaixa constelação"');
+    expect(res.html).toContain('data-template="Infocaixa mineral"');
+    expect(res.html).toContain('data-template="Infocaixa unidade de medida"');
+    expect(res.html).toContain('data-template="Infocaixa fonte tipográfica"');
+    expect(res.html).toContain('data-template="Árvore de diretórios"');
+    expect(res.html).toContain('data-template="Lista de definições"');
+    expect(res.html).toContain('data-template="Cartão de diálogo"');
+    expect(res.html).toContain('data-template="Separador ponto"');
+    expect(res.html).toContain('data-template="Badge de status"');
+    expect(res.html).toContain('data-template="Citar boletim"');
+    expect(res.html).toContain('data-template="Citar conjunto de dados"');
+    expect(res.html).toContain('data-template="JSTOR"');
+    expect(res.html).toContain('https://www.jstor.org/stable/10.2307/409142');
+    expect(res.html).toContain('data-template="Zbl"');
+    expect(res.html).toContain('https://zbmath.org/?q=an:1485.68001');
+    expect(res.html).toContain('data-template="VIAF"');
+    expect(res.html).toContain('https://viaf.org/viaf/76318082');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Citar boletim|autor=<script>xss()</script>|título=Boletim|url=javascript:alert(1)}}',
+      '{{Citar conjunto de dados|publicador=Org|título=<img src=x onerror=alert(1)>|url=javascript:alert(2)}}',
+      '{{Badge de status|<script>alert(1)</script>}}',
+      '{{Cartão de diálogo|falante=<script>xss()</script>|fala=<img src=x onerror=alert(1)>}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança Wave 7');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('<img ');
+    expect(safeRes.html).not.toContain('javascript:');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Navegação de portais}}',
+        '{{Ver categoria}}',
+        '{{Sumário compacto}}',
+        '{{Âncora}}',
+        '{{Árvore de diretórios|raiz=app/}}',
+        '{{Badge de status}}',
+        '{{Citar boletim|título=Aviso}}',
+        '{{Citar conjunto de dados|título=Base}}',
+        '{{JSTOR}}',
+        '{{Zbl}}',
+        '{{VIAF}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Navegação de portais',
+      'Ver categoria',
+      'Sumário compacto',
+      'Âncora',
+      'Árvore de diretórios',
+      'Badge de status',
+      'Citar boletim',
+      'Citar conjunto de dados',
+      'JSTOR',
+      'Zbl',
+      'VIAF',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['portais']);
+    expect(analysis.suggestions[4].missingRequiredParams).toEqual(['itens']);
+    expect(analysis.suggestions[6].missingRequiredParams).toEqual(['autor']);
+    expect(analysis.suggestions[7].missingRequiredParams).toEqual(['publicador']);
+    expect(analysis.suggestions[8].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[9].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[10].missingRequiredParams).toEqual(['1']);
+  });
 });

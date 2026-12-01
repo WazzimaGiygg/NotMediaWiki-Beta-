@@ -374,6 +374,13 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
       } else if (hash === '#/sitenotice' || hash === '#/site-notice' || hash === '#/avisos-globais') {
         setAdminSubTab('site_notice');
         setCurrentView('dev_admin');
+      } else if (
+        hash === '#/gerenciar-templates' ||
+        hash === '#/templates-admin' ||
+        hash === '#/admin/templates'
+      ) {
+        setAdminSubTab('templates');
+        setCurrentView('dev_admin');
       } else if (hash === '#/domains' || hash === '#/allowed_domains') {
         setAdminSubTab('domains');
         setCurrentView('dev_admin');

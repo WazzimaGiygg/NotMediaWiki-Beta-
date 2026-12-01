@@ -2189,6 +2189,132 @@ const BUILTIN_PARAM_ALIASES: Record<string, Record<string, string[]>> = {
     '1': ['1', 'ssrn', 'id'],
     título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
   },
+  'peso indevido': {
+    seção: ['seção', 'secao', 'section', '1'],
+    motivo: ['motivo', 'reason', '2'],
+    data: ['data', 'date'],
+  },
+  'falta de introdução': {
+    tema: ['tema', 'assunto', 'subject', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'texto em tópicos': {
+    seção: ['seção', 'secao', 'section', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'evento futuro': {
+    tipo: ['tipo', 'categoria', 'type', '1'],
+    previsão: ['previsão', 'previsao', 'data_prevista', '2'],
+    data: ['data', 'date'],
+  },
+  'revisão gramatical': {
+    seção: ['seção', 'secao', 'section', '1'],
+    observação: ['observação', 'observacao', 'motivo', '2'],
+    data: ['data', 'date'],
+  },
+  'navegação de portais': {
+    portais: ['portais', 'itens', '1'],
+  },
+  'ver categoria': {
+    categoria: ['categoria', 'cat', '1'],
+    descrição: ['descrição', 'descricao', 'description', '2'],
+  },
+  'sumário compacto': {
+    seções: ['seções', 'secoes', 'sections', 'itens', '1'],
+    título: ['título', 'titulo', 'title', '2'],
+  },
+  'âncora': {
+    '1': ['1', 'id', 'nome'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  'infocaixa gênero musical': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    origens: ['origens', 'origem', 'stylistic_origins'],
+    período: ['período', 'periodo', 'cultural_origins', 'ano'],
+    instrumentos: ['instrumentos', 'instruments'],
+    subgêneros: ['subgêneros', 'subgeneros', 'subgenres'],
+  },
+  'infocaixa prato culinário': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    origem: ['origem', 'país', 'pais', 'country'],
+    tipo: ['tipo', 'course', 'type'],
+    ingredientes: ['ingredientes', 'main_ingredient'],
+    temperatura: ['temperatura', 'serving_temperature'],
+  },
+  'infocaixa constelação': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    abreviação: ['abreviação', 'abreviacao', 'abbreviation'],
+    área: ['área', 'area'],
+    estrela_principal: ['estrela_principal', 'estrela', 'brightest_star'],
+    hemisfério: ['hemisfério', 'hemisferio', 'hemisphere'],
+  },
+  'infocaixa mineral': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    fórmula: ['fórmula', 'formula'],
+    classe: ['classe', 'category'],
+    dureza: ['dureza', 'mohs'],
+    cor: ['cor', 'color'],
+  },
+  'infocaixa unidade de medida': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    símbolo: ['símbolo', 'simbolo', 'symbol'],
+    grandeza: ['grandeza', 'quantity'],
+    sistema: ['sistema', 'system'],
+    equivalência: ['equivalência', 'equivalencia', 'si'],
+  },
+  'infocaixa fonte tipográfica': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    classificação: ['classificação', 'classificacao', 'style', 'classification'],
+    designer: ['designer', 'criador', 'creator'],
+    ano: ['ano', 'releasedate', 'year'],
+    fundidora: ['fundidora', 'foundry'],
+  },
+  'árvore de diretórios': {
+    raiz: ['raiz', 'root', '1'],
+    itens: ['itens', 'caminhos', 'items', '2'],
+  },
+  'lista de definições': {
+    itens: ['itens', 'termos', 'items', '1'],
+    título: ['título', 'titulo', 'title', '2'],
+  },
+  'cartão de diálogo': {
+    falante: ['falante', 'speaker', 'autor', '1'],
+    fala: ['fala', 'texto', 'quote', '2'],
+    contexto: ['contexto', 'cena', 'context', '3'],
+  },
+  'separador ponto': {
+    estilo: ['estilo', 'style', '1'],
+  },
+  'badge de status': {
+    '1': ['1', 'texto', 'status', 'rótulo', 'rotulo'],
+    tom: ['tom', 'tone', 'cor', '2'],
+  },
+  'citar boletim': {
+    título: ['título', 'titulo', 'title', '1'],
+    autor: ['autor', 'author', '2'],
+    lista: ['lista', 'mailing_list', 'boletim'],
+    data: ['data', 'ano', 'date', 'year'],
+    url: ['url', 'link'],
+  },
+  'citar conjunto de dados': {
+    título: ['título', 'titulo', 'title', '1'],
+    publicador: ['publicador', 'instituição', 'instituicao', 'publisher', '2'],
+    versão: ['versão', 'versao', 'version'],
+    ano: ['ano', 'data', 'year', 'date'],
+    url: ['url', 'link'],
+  },
+  jstor: {
+    '1': ['1', 'jstor', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  zbl: {
+    '1': ['1', 'zbl', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  viaf: {
+    '1': ['1', 'viaf', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
 };
 
 function stripAccents(value: string): string {
