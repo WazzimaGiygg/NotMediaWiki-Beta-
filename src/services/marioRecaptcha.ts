@@ -5,6 +5,8 @@ export interface MarioRecaptchaProof {
   challengeId: string;
   stageId: MarioRecaptchaStageId;
   stageName: string;
+  seed?: number;
+  seedCode?: string;
   completedAt: string;
   elapsedMs: number;
   score: number;
@@ -22,6 +24,7 @@ let registeredGateOpener: (() => Promise<boolean>) | null = null;
 function computeSignature(parts: {
   challengeId: string;
   stageId: string;
+  seedCode?: string;
   completedAt: string;
   elapsedMs: number;
   score: number;
@@ -31,6 +34,7 @@ function computeSignature(parts: {
   const payload = [
     parts.challengeId,
     parts.stageId,
+    parts.seedCode || '',
     parts.completedAt,
     String(parts.elapsedMs),
     String(parts.score),
@@ -89,6 +93,7 @@ export function isMarioRecaptchaProofValid(
   const expected = computeSignature({
     challengeId: proof.challengeId,
     stageId: proof.stageId,
+    seedCode: proof.seedCode,
     completedAt: proof.completedAt,
     elapsedMs: proof.elapsedMs,
     score: proof.score,
@@ -102,6 +107,8 @@ export function issueMarioRecaptchaProof(input: {
   challengeId: string;
   stageId: MarioRecaptchaStageId;
   stageName: string;
+  seed?: number;
+  seedCode?: string;
   elapsedMs: number;
   score: number;
   coins: number;
@@ -117,6 +124,7 @@ export function issueMarioRecaptchaProof(input: {
   const token = computeSignature({
     challengeId: input.challengeId,
     stageId: input.stageId,
+    seedCode: input.seedCode,
     completedAt,
     elapsedMs,
     score,
@@ -129,6 +137,8 @@ export function issueMarioRecaptchaProof(input: {
     challengeId: input.challengeId,
     stageId: input.stageId,
     stageName: input.stageName,
+    ...(input.seed !== undefined ? { seed: input.seed } : {}),
+    ...(input.seedCode ? { seedCode: input.seedCode } : {}),
     completedAt,
     elapsedMs,
     score,

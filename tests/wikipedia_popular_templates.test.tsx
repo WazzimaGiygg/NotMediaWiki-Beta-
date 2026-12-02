@@ -1599,4 +1599,142 @@ describe('Popular Wikipedia / Wikipédia PT Built-in Templates', () => {
     expect(analysis.suggestions[9].missingRequiredParams).toEqual(['1']);
     expect(analysis.suggestions[10].missingRequiredParams).toEqual(['1']);
   });
+
+  it('registers and renders Wave 8 built-in Wiki templates (avisos, navegacao, infocaixas, editorial, dados) cleanly', () => {
+    const names = new Set(BUILTIN_MEDIAWIKI_TEMPLATES.map(t => t.name));
+    const ids = BUILTIN_MEDIAWIKI_TEMPLATES.map(t => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const adminTemplates = BUILTIN_MEDIAWIKI_TEMPLATES.filter(t => t.category === 'administracao');
+    expect(adminTemplates.length).toBe(105);
+
+    const wave8Names = [
+      'Falta de relevância',
+      'Estilo jornalístico',
+      'Fusão reversa',
+      'Links externos excessivos',
+      'Reciclagem de texto',
+      'Navegação de capítulo',
+      'Página de discussão',
+      'Ver seção',
+      'Índice alfabético numérico',
+      'Infocaixa composto químico',
+      'Infocaixa festival',
+      'Infocaixa reserva natural',
+      'Infocaixa satélite artificial',
+      'Infocaixa emissora',
+      'Infocaixa ordem religiosa',
+      'Nota lateral',
+      'Lista de prós e contras',
+      'Fala com tradução',
+      'Atalho de teclado',
+      'Comparação lado a lado',
+      'MR',
+      'OL',
+      'HAL',
+      'Citar norma técnica',
+      'Citar tratado',
+    ];
+    for (const expectedName of wave8Names) {
+      expect(names.has(expectedName)).toBe(true);
+    }
+
+    const wikitext = [
+      '{{Undue prominence|seção=Curiosidades|motivo=Detalhes triviais|data=2026}}',
+      '{{News release|seção=Lançamento|data=2026}}',
+      '{{Merge from|origem=Subartigo Técnico|motivo=Unificar conteúdo|data=2026}}',
+      '{{External links|seção=Ligações externas|data=2026}}',
+      '{{Cleanup rewrite|seção=História|motivo=Padronizar prosa|data=2026}}',
+      '{{Chapter nav|anterior=Cap I|atual=Cap II|próximo=Cap III}}',
+      '{{Talk header link|página=Discussão:Wikitext|assunto=Convenção de nomes}}',
+      '{{See section|artigo=Arquitetura Web|seção=Camada de Dados}}',
+      '{{Numeric ToC|título=Índice Geral|prefixo=idx}}',
+      '{{Chembox|nome=Etanol|fórmula=C₂H₅OH|massa_molar=46,07 g/mol|cas=64-17-5|aparência=Líquido incolor}}',
+      '{{Info/Festival|nome=Festival de Gramado|local=Gramado|datas=Agosto|gênero=Cinema|fundação=1973}}',
+      '{{Info/Reserva natural|nome=Parque da Tijuca|país=Brasil|área=39,58 km²|bioma=Mata Atlântica|criação=1961}}',
+      '{{Info/Satélite artificial|nome=SCD-1|operador=INPE|lançamento=1993|órbita=LEO|missão=Meteorologia}}',
+      '{{Info/Emissora|nome=TV Cultura|país=Brasil|fundação=1969|sede=São Paulo|slogan=Educação e cultura}}',
+      '{{Info/Ordem religiosa|nome=Ordem de São Bento|fundador=Bento de Núrsia|fundação=529|sede=Monte Cassino|carisma=Ora et labora}}',
+      '{{Sidenote|título=Observação|Texto de apoio lateral.}}',
+      '{{Pros and cons|título=Comparativo|prós=Rápido; Simples|contras=Rígido; Limitado}}',
+      '{{Interlinear|idioma=Latim|original=Cogito, ergo sum|tradução=Penso, logo existo}}',
+      'Atalho: {{Key combo|Ctrl|Shift|S}}.',
+      '{{Side by side|esquerda_título=Antes|esquerda=Texto inicial|direita_título=Depois|direita=Texto revisado}}',
+      'Resenha {{MathSciNet|1485001}}.',
+      'Livro {{Open Library|OL7353617M}}.',
+      'Depósito {{HAL-SHS|hal-01234567}}.',
+      '{{Cite standard|órgão=ABNT|código=NBR 6023|título=Referências|ano=2018|url=https://exemplo.org/nbr6023}}',
+      '{{Cite treaty|título=Tratado de Tordesilhas|signatários=Portugal e Castela|local=Tordesilhas|ano=1494|url=https://exemplo.org/tratado}}',
+    ].join('\n\n');
+
+    const res = clientParsoid.parse(wikitext, 'Enciclopédia Wave 8');
+    expect(res.missingTemplates).toEqual([]);
+    for (const expectedName of wave8Names) {
+      expect(res.html).toContain(`data-template="${expectedName}"`);
+    }
+    expect(res.html).toContain('https://mathscinet.ams.org/mathscinet-getitem?mr=1485001');
+    expect(res.html).toContain('https://openlibrary.org/books/OL7353617M');
+    expect(res.html).toContain('https://hal.science/hal-01234567');
+    expect(res.html).not.toContain('border-l-4');
+
+    const unsafe = [
+      '{{Citar norma técnica|código=<script>xss()</script>|título=Norma|url=javascript:alert(1)}}',
+      '{{Citar tratado|título=<img src=x onerror=alert(1)>|url=javascript:alert(2)}}',
+      '{{Nota lateral|<script>alert(1)</script>}}',
+      '{{Lista de prós e contras|prós=<script>x()</script>|contras=<img src=x onerror=alert(1)>}}',
+    ].join('\n\n');
+    const safeRes = clientParsoid.parse(unsafe, 'Segurança Wave 8');
+    expect(safeRes.html).not.toContain('<script>');
+    expect(safeRes.html).not.toContain('<img ');
+    expect(safeRes.html).not.toContain('javascript:');
+
+    const analysis = templateService.analyzeTemplateSyntaxSuggestions(
+      [
+        '{{Fusão reversa}}',
+        '{{Navegação de capítulo}}',
+        '{{Página de discussão}}',
+        '{{Ver seção|artigo=Wiki}}',
+        '{{Nota lateral}}',
+        '{{Lista de prós e contras|prós=Bom}}',
+        '{{Fala com tradução|original=Hello}}',
+        '{{Atalho de teclado}}',
+        '{{Comparação lado a lado|esquerda=A}}',
+        '{{MR}}',
+        '{{OL}}',
+        '{{HAL}}',
+        '{{Citar norma técnica|código=ISO 8601}}',
+        '{{Citar tratado}}',
+      ].join('\n')
+    );
+    expect(analysis.suggestions.map(s => s.templateName)).toEqual([
+      'Fusão reversa',
+      'Navegação de capítulo',
+      'Página de discussão',
+      'Ver seção',
+      'Nota lateral',
+      'Lista de prós e contras',
+      'Fala com tradução',
+      'Atalho de teclado',
+      'Comparação lado a lado',
+      'MR',
+      'OL',
+      'HAL',
+      'Citar norma técnica',
+      'Citar tratado',
+    ]);
+    expect(analysis.suggestions[0].missingRequiredParams).toEqual(['origem']);
+    expect(analysis.suggestions[1].missingRequiredParams).toEqual(['atual']);
+    expect(analysis.suggestions[2].missingRequiredParams).toEqual(['página']);
+    expect(analysis.suggestions[3].missingRequiredParams).toEqual(['seção']);
+    expect(analysis.suggestions[4].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[5].missingRequiredParams).toEqual(['contras']);
+    expect(analysis.suggestions[6].missingRequiredParams).toEqual(['tradução']);
+    expect(analysis.suggestions[7].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[8].missingRequiredParams).toEqual(['direita']);
+    expect(analysis.suggestions[9].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[10].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[11].missingRequiredParams).toEqual(['1']);
+    expect(analysis.suggestions[12].missingRequiredParams).toEqual(['título']);
+    expect(analysis.suggestions[13].missingRequiredParams).toEqual(['título']);
+  });
 });

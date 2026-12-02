@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  Dices,
   Play,
   RotateCcw,
   ShieldCheck,
@@ -15,6 +16,8 @@ import {
 import {
   MARIO_RECAPTCHA_STAGES,
   MarioRecaptchaStageId,
+  createRandomSeed,
+  formatSeedCode,
 } from '../game/marioRecaptchaLevels';
 import {
   GamepadInput,
@@ -36,6 +39,7 @@ type ChallengePhase = 'READY' | 'PLAYING' | 'DEAD' | 'VERIFIED';
 export interface MarioRecaptchaModalProps {
   initialOpen?: boolean;
   initialStageId?: MarioRecaptchaStageId;
+  initialSeed?: number;
 }
 
 const DEFAULT_INPUT: GamepadInput = {
@@ -54,9 +58,11 @@ function createChallengeId(): string {
 export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
   initialOpen = false,
   initialStageId = 'wiki-1-overworld',
+  initialSeed,
 }) => {
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [stageId, setStageId] = useState<MarioRecaptchaStageId>(initialStageId);
+  const [currentSeed, setCurrentSeed] = useState<number>(() => initialSeed ?? createRandomSeed());
   const [phase, setPhase] = useState<ChallengePhase>('READY');
   const [isMuted, setIsMuted] = useState<boolean>(() => marioRecaptchaSound.isMuted());
   const [proof, setProof] = useState<MarioRecaptchaProof | null>(null);
@@ -95,6 +101,8 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
   const handleStageCleared = useCallback(
     (stats: {
       stageId: MarioRecaptchaStageId;
+      seed: number;
+      seedCode: string;
       score: number;
       coins: number;
       elapsedMs: number;
@@ -106,6 +114,8 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
         challengeId: challengeIdRef.current,
         stageId: stats.stageId,
         stageName: stageMeta.title,
+        seed: stats.seed,
+        seedCode: stats.seedCode,
         elapsedMs: stats.elapsedMs,
         score: stats.score,
         coins: stats.coins,
@@ -123,20 +133,22 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
   );
 
   const initEngine = useCallback(
-    (nextStageId: MarioRecaptchaStageId, autoStart: boolean) => {
+    (nextStageId: MarioRecaptchaStageId, autoStart: boolean, explicitSeed?: number) => {
       const newCid = createChallengeId();
+      const targetSeed = explicitSeed ?? createRandomSeed();
       setChallengeId(newCid);
       challengeIdRef.current = newCid;
       inputRef.current = { ...DEFAULT_INPUT };
 
       if (!engineRef.current) {
-        engineRef.current = new MarioRecaptchaEngine(nextStageId, handleStageCleared);
+        engineRef.current = new MarioRecaptchaEngine(nextStageId, handleStageCleared, targetSeed);
       } else {
         engineRef.current.setOnStageClear(handleStageCleared);
-        engineRef.current.reset(nextStageId);
+        engineRef.current.reset(nextStageId, targetSeed);
       }
 
       const eng = engineRef.current;
+      setCurrentSeed(eng.seed);
       setProof(null);
       setHud({
         score: eng.score,
@@ -198,11 +210,11 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
   useEffect(() => {
     if (!isOpen) return;
     if (!engineRef.current) {
-      initEngine(stageId, false);
+      initEngine(stageId, false, currentSeed);
     } else {
       drawCurrentFrame(0);
     }
-  }, [drawCurrentFrame, initEngine, isOpen, stageId]);
+  }, [currentSeed, drawCurrentFrame, initEngine, isOpen, stageId]);
 
   // Fixed 60fps simulation + canvas render loop while modal is open
   useEffect(() => {
@@ -389,7 +401,7 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
                 Verificação Super Mario TypeScript
               </h2>
               <p className="text-[11px] text-slate-600 dark:text-slate-400 truncate">
-                Super Mario TypeScript Beta · Conclua uma fase para liberar o login
+                Super Mario TypeScript Beta · Fases procedurais com seed aleatória
               </p>
             </div>
           </div>
@@ -448,9 +460,13 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
             })}
           </div>
 
-          <span className="text-[11px] font-mono text-slate-600 dark:text-slate-400">
-            {currentStage.biomeLabel}
-          </span>
+          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-600 dark:text-slate-400">
+            <span>{currentStage.biomeLabel}</span>
+            <span>·</span>
+            <span data-testid="mario-stage-seed" className="text-slate-900 dark:text-slate-200 font-semibold">
+              SEED {formatSeedCode(currentSeed)}
+            </span>
+          </div>
         </div>
 
         {/* Arcade cabinet screen + HUD */}
@@ -507,16 +523,26 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
                   {currentStage.title}
                 </h3>
                 <p className="text-xs sm:text-sm text-slate-200 max-w-sm mb-4">
-                  {currentStage.goalLabel}.
+                  {currentStage.goalLabel} · Mapa {formatSeedCode(currentSeed)}.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setPhase('PLAYING')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-lg transition-colors cursor-pointer min-h-[44px]"
-                >
-                  <Play className="w-4 h-4 fill-current" />
-                  <span>Iniciar Fase</span>
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPhase('PLAYING')}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white text-sm font-bold shadow-lg transition-colors cursor-pointer min-h-[44px]"
+                  >
+                    <Play className="w-4 h-4 fill-current" />
+                    <span>Iniciar Fase</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => initEngine(stageId, false)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-semibold transition-colors cursor-pointer min-h-[44px]"
+                  >
+                    <Dices className="w-4 h-4" />
+                    <span>Nova Seed</span>
+                  </button>
+                </div>
                 <p className="mt-3 text-[11px] text-slate-300 font-mono">
                   Setas / WASD para mover · Espaço para pular · Shift para correr
                 </p>
@@ -559,7 +585,7 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
                   {proof.stageName} concluída com sucesso. Token reCAPTCHA emitido.
                 </p>
                 <div className="text-[11px] font-mono text-slate-300 tabular-nums mb-4">
-                  {(proof.elapsedMs / 1000).toFixed(1)}s · {proof.score} pontos · {proof.coins} moedas
+                  {(proof.elapsedMs / 1000).toFixed(1)}s · {proof.score} pontos · {proof.coins} moedas · Seed {proof.seedCode || formatSeedCode(currentSeed)}
                 </div>
                 <div className="flex flex-wrap items-center justify-center gap-2.5">
                   <button
@@ -636,11 +662,20 @@ export const MarioRecaptchaModal: React.FC<MarioRecaptchaModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => initEngine(stageId, true)}
+              onClick={() => initEngine(stageId, true, currentSeed)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reiniciar</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => initEngine(stageId, phase === 'PLAYING')}
+              data-testid="mario-new-seed-button"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 font-medium transition-colors cursor-pointer"
+            >
+              <Dices className="w-3.5 h-3.5" />
+              <span>Nova Seed</span>
             </button>
           </div>
 

@@ -1,7 +1,8 @@
 /**
- * Curated Super Mario TypeScript Beta playable reCAPTCHA stages.
- * Level schema, NES color tokens, tile types, and WikiWorldWeb stage themes
- * follow https://github.com/natashaivanovichlegasov-cpu/Super-Mario-TypeScript-Beta.
+ * Procedural seeded Super Mario TypeScript Beta playable reCAPTCHA stages.
+ * Generates randomized, guaranteed-passable stage layouts from random seeds while preserving
+ * NES color tokens, tile types, enemies, and WikiWorldWeb / Castelo themes from:
+ * https://github.com/natashaivanovichlegasov-cpu/Super-Mario-TypeScript-Beta
  */
 
 export type MarioPower = 'small' | 'super';
@@ -73,8 +74,16 @@ export interface FloatingPlatformSpec {
   phase?: number;
 }
 
+export interface BridgeBounds {
+  startTx: number;
+  endTx: number;
+  ty: number;
+}
+
 export interface LevelData {
   id: string;
+  seed: number;
+  seedCode: string;
   name: string;
   shortLabel: string;
   subtitle: string;
@@ -91,6 +100,7 @@ export interface LevelData {
   castleX: number;
   timeLimit: number;
   floatingPlatforms?: FloatingPlatformSpec[];
+  bridgeBounds?: BridgeBounds;
 }
 
 export type MarioRecaptchaStageId = 'wiki-1-overworld' | 'wiki-2-caverna' | 'wiki-5-castelo';
@@ -130,6 +140,62 @@ export const MARIO_RECAPTCHA_STAGES: MarioStageSummary[] = [
     goalLabel: 'Supere Bowser e toque no machado da ponte',
   },
 ];
+
+export function createRandomSeed(): number {
+  if (typeof globalThis !== 'undefined' && globalThis.crypto?.getRandomValues) {
+    const buf = new Uint32Array(1);
+    globalThis.crypto.getRandomValues(buf);
+    return (buf[0] % 0x7ffffffe) + 1;
+  }
+  return Math.floor(Math.random() * 0x7ffffffe) + 1;
+}
+
+export function normalizeSeed(seed?: number): number {
+  if (typeof seed === 'number' && Number.isFinite(seed) && seed !== 0) {
+    const abs = Math.abs(Math.trunc(seed)) % 0x7ffffffe;
+    return abs === 0 ? 1 : abs;
+  }
+  return createRandomSeed();
+}
+
+export function formatSeedCode(seed: number): string {
+  const normalized = normalizeSeed(seed);
+  return `#${normalized.toString(36).toUpperCase().padStart(6, '0').slice(-6)}`;
+}
+
+interface SeededRng {
+  next: () => number;
+  int: (min: number, max: number) => number;
+  chance: (prob: number) => boolean;
+  pick: <T>(items: readonly T[]) => T;
+  shuffle: <T>(items: readonly T[]) => T[];
+}
+
+function createSeededRng(seed: number): SeededRng {
+  let state = normalizeSeed(seed) >>> 0;
+  const next = () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const int = (min: number, max: number) => {
+    const lo = Math.ceil(min);
+    const hi = Math.floor(max);
+    return Math.floor(next() * (hi - lo + 1)) + lo;
+  };
+  const chance = (prob: number) => next() < prob;
+  const pick = <T,>(items: readonly T[]): T => items[Math.floor(next() * items.length)];
+  const shuffle = <T,>(items: readonly T[]): T[] => {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  };
+  return { next, int, chance, pick, shuffle };
+}
 
 function createEmptyGrid(width: number, height: number): (BlockTile | null)[][] {
   const grid: (BlockTile | null)[][] = [];
@@ -189,91 +255,237 @@ function placeStaircase(
   }
 }
 
+function fillFloorRange(
+  grid: (BlockTile | null)[][],
+  startX: number,
+  endX: number,
+  floorType: TileType
+): void {
+  for (let x = startX; x <= endX; x++) {
+    grid[13][x] = tile(floorType);
+    grid[14][x] = tile(floorType);
+  }
+}
+
 /**
- * W-1 · Ilha WikiWorldWeb (Overworld) — Faithful compact adaptation of wiki-1-overworld.json & World 1-1
+ * Procedural W-1 · Ilha WikiWorldWeb (Overworld) driven by seed
  */
-function createWiki1OverworldStage(): LevelData {
-  const width = 76;
+function createWiki1OverworldStage(seed: number): LevelData {
+  const rng = createSeededRng(seed);
+  const seedCode = formatSeedCode(seed);
   const height = 15;
+
+  type OverworldChunk =
+    | 'pipe_valley'
+    | 'gap_coins'
+    | 'brick_canopy'
+    | 'moving_gorge'
+    | 'step_pillars'
+    | 'mushroom_oasis';
+
+  const chunkPool: OverworldChunk[] = rng.shuffle([
+    'pipe_valley',
+    'gap_coins',
+    'brick_canopy',
+    'moving_gorge',
+    'step_pillars',
+    'mushroom_oasis',
+  ]);
+  const chunkCount = rng.int(4, 5);
+  const selectedChunks = chunkPool.slice(0, chunkCount);
+
+  const chunkWidths: Record<OverworldChunk, number> = {
+    pipe_valley: 12,
+    gap_coins: 10,
+    brick_canopy: 11,
+    moving_gorge: 12,
+    step_pillars: 11,
+    mushroom_oasis: 10,
+  };
+
+  const introWidth = 17;
+  const stairSteps = rng.int(3, 5);
+  const finaleWidth = stairSteps + 16;
+  const width =
+    introWidth +
+    selectedChunks.reduce((acc, c) => acc + chunkWidths[c], 0) +
+    finaleWidth;
+
   const grid = createEmptyGrid(width, height);
   const enemies: EnemySpec[] = [];
   const coins: Point[] = [];
+  const floatingPlatforms: FloatingPlatformSpec[] = [];
 
-  const pits: [number, number][] = [
-    [28, 29],
-    [45, 47],
-  ];
+  // Safe intro floor + randomized opening block pattern
+  fillFloorRange(grid, 0, introWidth - 1, 'ground');
+  const introStyle = rng.int(0, 2);
+  if (introStyle === 0) {
+    grid[9][9] = tile('question', 'coin');
+    grid[9][12] = tile('brick');
+    grid[9][13] = tile('question', 'mushroom');
+    grid[9][14] = tile('brick');
+    grid[9][15] = tile('exclam_yellow', 'coin');
+    grid[5][13] = tile('question', 'coin');
+  } else if (introStyle === 1) {
+    grid[9][10] = tile('question', 'mushroom');
+    grid[9][11] = tile('question', 'coin');
+    grid[9][12] = tile('brick');
+    grid[9][14] = tile('exclam_yellow', 'coin');
+    coins.push({ x: 11 * 16 + 3, y: 7 * 16 });
+    coins.push({ x: 12 * 16 + 3, y: 7 * 16 });
+  } else {
+    grid[10][9] = tile('brick');
+    grid[9][11] = tile('question', 'coin');
+    grid[9][12] = tile('question', 'mushroom');
+    grid[8][14] = tile('exclam_yellow', 'coin');
+    coins.push({ x: 14 * 16 + 3, y: 6 * 16 });
+  }
+  enemies.push({
+    type: rng.chance(0.7) ? 'goomba' : 'koopa',
+    x: rng.int(13, 15) * 16,
+    y: 12 * 16,
+    facing: 'left',
+  });
 
-  for (let x = 0; x < width; x++) {
-    const isPit = pits.some(([a, b]) => x >= a && x <= b);
-    if (!isPit) {
-      grid[13][x] = tile('ground');
-      grid[14][x] = tile('ground');
+  // Procedural middle chunks
+  let cursorX = introWidth;
+  for (const chunk of selectedChunks) {
+    const cw = chunkWidths[chunk];
+    if (chunk === 'pipe_valley') {
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'ground');
+      const h1 = rng.int(2, 3);
+      const h2 = rng.int(2, 3);
+      placePipe(grid, cursorX + 2, 12, h1);
+      placePipe(grid, cursorX + 8, 12, h2);
+      if (h2 >= 3 || rng.chance(0.55)) {
+        enemies.push({
+          type: 'piranha',
+          x: (cursorX + 8) * 16 + 8,
+          y: (12 - h2 + 1) * 16,
+        });
+      }
+      enemies.push({
+        type: rng.chance(0.5) ? 'koopa' : 'goomba',
+        x: (cursorX + 6) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+      coins.push({ x: (cursorX + 5) * 16 + 3, y: 9 * 16 });
+    } else if (chunk === 'gap_coins') {
+      const gapStart = cursorX + rng.int(3, 4);
+      const gapWidth = rng.int(2, 3);
+      const gapEnd = gapStart + gapWidth - 1;
+      fillFloorRange(grid, cursorX, gapStart - 1, 'ground');
+      fillFloorRange(grid, gapEnd + 1, cursorX + cw - 1, 'ground');
+      for (let gx = gapStart; gx <= gapEnd; gx++) {
+        coins.push({ x: gx * 16 + 3, y: (9 + (gx % 2 === 0 ? 0 : 1)) * 16 });
+      }
+      enemies.push({
+        type: 'goomba',
+        x: (gapEnd + 2) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else if (chunk === 'brick_canopy') {
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'ground');
+      const rowY = rng.int(8, 9);
+      const span = rng.int(5, 6);
+      const qOffset = rng.int(1, span - 2);
+      for (let i = 0; i < span; i++) {
+        grid[rowY][cursorX + 2 + i] =
+          i === qOffset
+            ? tile('question', rng.chance(0.3) ? 'mushroom' : 'coin', 2)
+            : tile(rng.chance(0.25) ? 'exclam_yellow' : 'brick', 'coin');
+      }
+      if (rng.chance(0.6)) {
+        grid[rowY - 4][cursorX + 2 + qOffset] = tile('question', 'coin');
+      }
+      enemies.push({
+        type: 'goomba',
+        x: (cursorX + 4) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+      if (rng.chance(0.55)) {
+        enemies.push({
+          type: 'goomba',
+          x: (cursorX + 7) * 16,
+          y: 12 * 16,
+          facing: 'left',
+        });
+      }
+    } else if (chunk === 'moving_gorge') {
+      const gapStart = cursorX + 3;
+      const gapWidth = rng.int(3, 4);
+      const gapEnd = gapStart + gapWidth - 1;
+      fillFloorRange(grid, cursorX, gapStart - 1, 'ground');
+      fillFloorRange(grid, gapEnd + 1, cursorX + cw - 1, 'ground');
+      floatingPlatforms.push({
+        x: gapStart * 16 + 6,
+        y: rng.int(10, 11) * 16,
+        width: 40,
+        height: 8,
+        axis: rng.chance(0.6) ? 'vertical' : 'bob',
+        range: rng.int(14, 22),
+        speed: 0.042 + rng.next() * 0.014,
+        phase: rng.next() * Math.PI,
+      });
+      coins.push({ x: gapStart * 16 + 10, y: 8 * 16 });
+      coins.push({ x: (gapStart + 1) * 16 + 10, y: 8 * 16 });
+      enemies.push({
+        type: rng.chance(0.6) ? 'koopa' : 'goomba',
+        x: (gapEnd + 2) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else if (chunk === 'step_pillars') {
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'ground');
+      const pillarH = rng.int(2, 3);
+      placeStaircase(grid, cursorX + 2, 12, pillarH, true, 'hard_block');
+      if (rng.chance(0.65)) {
+        placeStaircase(grid, cursorX + 2 + pillarH, 12, pillarH, false, 'hard_block');
+      }
+      coins.push({ x: (cursorX + 2 + pillarH) * 16 + 3, y: (11 - pillarH) * 16 });
+      enemies.push({
+        type: 'koopa',
+        x: (cursorX + cw - 3) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else {
+      // mushroom_oasis
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'ground');
+      grid[9][cursorX + 3] = tile('brick');
+      grid[9][cursorX + 4] = tile('question', 'mushroom');
+      grid[9][cursorX + 5] = tile('exclam_yellow', 'coin');
+      grid[9][cursorX + 6] = tile('brick');
+      coins.push({ x: (cursorX + 4) * 16 + 3, y: 7 * 16 });
+      coins.push({ x: (cursorX + 5) * 16 + 3, y: 7 * 16 });
+      enemies.push({
+        type: rng.chance(0.5) ? 'red_koopa' : 'goomba',
+        x: (cursorX + 7) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
     }
+    cursorX += cw;
   }
 
-  // Intro ? + brick cluster (classic World 1-1 / Wiki-1 opening)
-  grid[9][10] = tile('question', 'coin');
-  grid[9][13] = tile('brick');
-  grid[9][14] = tile('question', 'mushroom');
-  grid[9][15] = tile('brick');
-  grid[9][16] = tile('exclam_yellow', 'coin');
-  grid[9][17] = tile('brick');
-  grid[5][15] = tile('question', 'coin');
-
-  coins.push({ x: 14 * 16 + 3, y: 7 * 16 });
-  coins.push({ x: 15 * 16 + 3, y: 7 * 16 });
-
-  enemies.push({ type: 'goomba', x: 15 * 16, y: 12 * 16, facing: 'left' });
-
-  // Pipes & Piranha
-  placePipe(grid, 21, 12, 2);
-  enemies.push({ type: 'koopa', x: 25 * 16, y: 12 * 16, facing: 'left' });
-
-  // First pit [28, 29] + coin arc above gap
-  coins.push({ x: 28 * 16 + 3, y: 10 * 16 });
-  coins.push({ x: 29 * 16 + 3, y: 10 * 16 });
-
-  // Pipe with Piranha after first pit
-  placePipe(grid, 33, 12, 3);
-  enemies.push({ type: 'piranha', x: 33 * 16 + 8, y: 10 * 16 });
-
-  // Brick bridge & goomba patrol
-  for (let bx = 37; bx <= 42; bx++) {
-    grid[9][bx] = bx === 39 ? tile('question', 'coin', 3) : tile('brick');
-  }
-  enemies.push({ type: 'goomba', x: 39 * 16, y: 12 * 16, facing: 'left' });
-  enemies.push({ type: 'goomba', x: 41 * 16, y: 12 * 16, facing: 'left' });
-
-  // Moving platform over second pit [45, 47]
-  const floatingPlatforms: FloatingPlatformSpec[] = [
-    {
-      x: 45 * 16 + 8,
-      y: 11 * 16,
-      width: 40,
-      height: 8,
-      axis: 'vertical',
-      range: 18,
-      speed: 0.045,
-      phase: 0,
-    },
-  ];
-  coins.push({ x: 45 * 16 + 10, y: 8 * 16 + 8 });
-  coins.push({ x: 46 * 16 + 10, y: 8 * 16 + 8 });
-
-  // Staircase & Koopa before Flagpole
-  enemies.push({ type: 'koopa', x: 52 * 16, y: 12 * 16, facing: 'left' });
-  placeStaircase(grid, 55, 12, 4, true, 'hard_block');
-
-  // Flagpole base & Castle
-  const flagTileX = 63;
+  // Finale staircase + Flagpole + Castle
+  fillFloorRange(grid, cursorX, width - 1, 'ground');
+  const stairStart = cursorX + 2;
+  placeStaircase(grid, stairStart, 12, stairSteps, true, 'hard_block');
+  const flagTileX = stairStart + stairSteps + 3;
   grid[12][flagTileX] = tile('hard_block');
+  const castleTileX = flagTileX + 6;
 
   return {
     id: 'wiki-1-overworld',
+    seed,
+    seedCode,
     name: 'W-1 · Ilha WikiWorldWeb',
     shortLabel: 'W-1 Overworld',
-    subtitle: 'Fase Overworld inspirada em Super Mario TypeScript Beta',
+    subtitle: `Overworld aleatória (${seedCode}) inspirada em Super Mario TypeScript Beta`,
     theme: 'overworld',
     biomeLabel: 'WIKIWORLDWEB · OVERWORLD',
     bgColor: '#5c94fc',
@@ -284,79 +496,210 @@ function createWiki1OverworldStage(): LevelData {
     coins,
     marioStart: { x: 40, y: 12 * 16 },
     flagX: flagTileX * 16,
-    castleX: 69 * 16,
+    castleX: castleTileX * 16,
     timeLimit: 180,
     floatingPlatforms,
   };
 }
 
 /**
- * W-2 · Caverna Subterrânea — Faithful compact adaptation of wiki-2-caverna.json & World 1-2
+ * Procedural W-2 · Caverna Subterrânea driven by seed
  */
-function createWiki2CavernaStage(): LevelData {
-  const width = 76;
+function createWiki2CavernaStage(seed: number): LevelData {
+  const rng = createSeededRng(seed);
+  const seedCode = formatSeedCode(seed);
   const height = 15;
+
+  type CavernChunk =
+    | 'abyss_bridge'
+    | 'double_chasm'
+    | 'piranha_pipes'
+    | 'low_ceiling'
+    | 'lift_shaft'
+    | 'brick_vault';
+
+  const chunkPool: CavernChunk[] = rng.shuffle([
+    'abyss_bridge',
+    'double_chasm',
+    'piranha_pipes',
+    'low_ceiling',
+    'lift_shaft',
+    'brick_vault',
+  ]);
+  const chunkCount = rng.int(4, 5);
+  const selectedChunks = chunkPool.slice(0, chunkCount);
+
+  const chunkWidths: Record<CavernChunk, number> = {
+    abyss_bridge: 12,
+    double_chasm: 12,
+    piranha_pipes: 11,
+    low_ceiling: 11,
+    lift_shaft: 11,
+    brick_vault: 10,
+  };
+
+  const introWidth = 16;
+  const stairSteps = rng.int(3, 4);
+  const finaleWidth = stairSteps + 16;
+  const width =
+    introWidth +
+    selectedChunks.reduce((acc, c) => acc + chunkWidths[c], 0) +
+    finaleWidth;
+
   const grid = createEmptyGrid(width, height);
   const enemies: EnemySpec[] = [];
   const coins: Point[] = [];
+  const floatingPlatforms: FloatingPlatformSpec[] = [];
 
-  const pits: [number, number][] = [
-    [22, 23],
-    [39, 41],
-    [51, 52],
-  ];
-
-  for (let x = 0; x < width; x++) {
-    // Subterranean brick ceiling up to exit staircase area
-    if (x < 60) {
-      grid[1][x] = tile('underground_brick');
-      grid[2][x] = tile('underground_brick');
-    }
-    const isPit = pits.some(([a, b]) => x >= a && x <= b);
-    if (!isPit) {
-      grid[13][x] = tile('underground_ground');
-      grid[14][x] = tile('underground_ground');
-    }
+  // Cavern ceiling up to exit area
+  const ceilingEnd = width - finaleWidth + 2;
+  for (let x = 0; x < ceilingEnd; x++) {
+    grid[1][x] = tile('underground_brick');
+    grid[2][x] = tile('underground_brick');
   }
 
-  // ? Blocks at opening
-  grid[9][9] = tile('question', 'mushroom');
-  grid[9][10] = tile('question', 'coin');
-  grid[9][11] = tile('question', 'coin');
-  grid[9][12] = tile('exclam_yellow', 'coin');
-
-  enemies.push({ type: 'goomba', x: 14 * 16, y: 12 * 16, facing: 'left' });
-  enemies.push({ type: 'red_koopa', x: 18 * 16, y: 12 * 16, facing: 'left' });
-
-  // Coin trail & pipe after pit [22, 23]
-  coins.push({ x: 22 * 16 + 3, y: 9 * 16 });
-  coins.push({ x: 23 * 16 + 3, y: 9 * 16 });
-
-  placePipe(grid, 26, 12, 2);
-  placePipe(grid, 32, 12, 3);
-  enemies.push({ type: 'piranha', x: 32 * 16 + 8, y: 10 * 16 });
-
-  // Suspended cavern bridge platform over pit [39, 41]
-  for (let bx = 36; bx <= 44; bx++) {
-    grid[9][bx] = bx === 40 ? tile('question', 'coin', 3) : tile('underground_brick');
+  // Safe cavern intro
+  fillFloorRange(grid, 0, introWidth - 1, 'underground_ground');
+  const mCol = rng.int(8, 10);
+  grid[9][mCol] = tile('question', 'mushroom');
+  grid[9][mCol + 1] = tile('question', 'coin');
+  grid[9][mCol + 2] = tile('exclam_yellow', 'coin');
+  if (rng.chance(0.5)) {
+    grid[9][mCol + 3] = tile('question', 'coin');
   }
-  coins.push({ x: 39 * 16 + 3, y: 7 * 16 });
-  coins.push({ x: 40 * 16 + 3, y: 7 * 16 });
-  coins.push({ x: 41 * 16 + 3, y: 7 * 16 });
+  enemies.push({
+    type: rng.chance(0.5) ? 'red_koopa' : 'goomba',
+    x: (introWidth - 2) * 16,
+    y: 12 * 16,
+    facing: 'left',
+  });
 
-  enemies.push({ type: 'goomba', x: 46 * 16, y: 12 * 16, facing: 'left' });
-  enemies.push({ type: 'red_koopa', x: 48 * 16, y: 12 * 16, facing: 'left' });
+  let cursorX = introWidth;
+  for (const chunk of selectedChunks) {
+    const cw = chunkWidths[chunk];
+    if (chunk === 'abyss_bridge') {
+      const gapStart = cursorX + 4;
+      const gapEnd = gapStart + rng.int(2, 3);
+      fillFloorRange(grid, cursorX, gapStart - 1, 'underground_ground');
+      fillFloorRange(grid, gapEnd + 1, cursorX + cw - 1, 'underground_ground');
+      for (let bx = gapStart - 2; bx <= gapEnd + 2; bx++) {
+        grid[9][bx] =
+          bx === Math.floor((gapStart + gapEnd) / 2)
+            ? tile('question', 'coin', 3)
+            : tile('underground_brick');
+      }
+      coins.push({ x: gapStart * 16 + 3, y: 7 * 16 });
+      coins.push({ x: (gapStart + 1) * 16 + 3, y: 7 * 16 });
+      enemies.push({
+        type: 'red_koopa',
+        x: (gapEnd + 2) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else if (chunk === 'double_chasm') {
+      fillFloorRange(grid, cursorX, cursorX + 1, 'underground_ground');
+      // Pit 1: +2..+3
+      fillFloorRange(grid, cursorX + 4, cursorX + 6, 'underground_ground');
+      // Pit 2: +7..+8
+      fillFloorRange(grid, cursorX + 9, cursorX + cw - 1, 'underground_ground');
+      coins.push({ x: (cursorX + 2) * 16 + 3, y: 9 * 16 });
+      coins.push({ x: (cursorX + 3) * 16 + 3, y: 9 * 16 });
+      coins.push({ x: (cursorX + 7) * 16 + 3, y: 9 * 16 });
+      coins.push({ x: (cursorX + 8) * 16 + 3, y: 9 * 16 });
+      enemies.push({
+        type: 'goomba',
+        x: (cursorX + 5) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else if (chunk === 'piranha_pipes') {
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'underground_ground');
+      const h1 = rng.int(2, 3);
+      const h2 = rng.int(2, 3);
+      placePipe(grid, cursorX + 2, 12, h1);
+      placePipe(grid, cursorX + 7, 12, h2);
+      enemies.push({
+        type: 'piranha',
+        x: (cursorX + 7) * 16 + 8,
+        y: (12 - h2 + 1) * 16,
+      });
+      if (rng.chance(0.5)) {
+        enemies.push({
+          type: 'piranha',
+          x: (cursorX + 2) * 16 + 8,
+          y: (12 - h1 + 1) * 16,
+        });
+      }
+    } else if (chunk === 'low_ceiling') {
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'underground_ground');
+      for (let x = cursorX + 2; x <= cursorX + 7; x++) {
+        grid[3][x] = tile('underground_brick');
+        if (x >= cursorX + 3 && x <= cursorX + 6) {
+          grid[9][x] = x === cursorX + 4 ? tile('exclam_yellow', 'coin') : tile('underground_brick');
+        }
+      }
+      enemies.push({
+        type: 'goomba',
+        x: (cursorX + 5) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+      enemies.push({
+        type: 'red_koopa',
+        x: (cursorX + 8) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else if (chunk === 'lift_shaft') {
+      const gapStart = cursorX + 3;
+      const gapEnd = gapStart + rng.int(2, 3);
+      fillFloorRange(grid, cursorX, gapStart - 1, 'underground_ground');
+      fillFloorRange(grid, gapEnd + 1, cursorX + cw - 1, 'underground_ground');
+      floatingPlatforms.push({
+        x: gapStart * 16 + 4,
+        y: 11 * 16,
+        width: 40,
+        height: 8,
+        axis: 'vertical',
+        range: 18,
+        speed: 0.048,
+        phase: rng.next() * Math.PI,
+      });
+      coins.push({ x: gapStart * 16 + 10, y: 8 * 16 });
+      coins.push({ x: (gapStart + 1) * 16 + 10, y: 8 * 16 });
+    } else {
+      // brick_vault
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'underground_ground');
+      for (let x = cursorX + 2; x <= cursorX + 6; x++) {
+        grid[9][x] = x === cursorX + 4 ? tile('question', 'mushroom') : tile('underground_brick');
+      }
+      coins.push({ x: (cursorX + 3) * 16 + 3, y: 7 * 16 });
+      coins.push({ x: (cursorX + 4) * 16 + 3, y: 7 * 16 });
+      coins.push({ x: (cursorX + 5) * 16 + 3, y: 7 * 16 });
+      enemies.push({
+        type: 'red_koopa',
+        x: (cursorX + 7) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    }
+    cursorX += cw;
+  }
 
-  // Exit staircase & Flagpole
-  placeStaircase(grid, 55, 12, 4, true, 'hard_block');
-  const flagTileX = 64;
+  fillFloorRange(grid, cursorX, width - 1, 'underground_ground');
+  const stairStart = cursorX + 2;
+  placeStaircase(grid, stairStart, 12, stairSteps, true, 'hard_block');
+  const flagTileX = stairStart + stairSteps + 3;
   grid[12][flagTileX] = tile('hard_block');
+  const castleTileX = flagTileX + 6;
 
   return {
     id: 'wiki-2-caverna',
+    seed,
+    seedCode,
     name: 'W-2 · Caverna Subterrânea',
     shortLabel: 'W-2 Caverna',
-    subtitle: 'Fase subterrânea com blocos de interrogação e Koopas vermelhos',
+    subtitle: `Caverna aleatória (${seedCode}) com blocos ? e Koopas vermelhos`,
     theme: 'underground',
     biomeLabel: 'WIKIWORLDWEB · CAVERNA',
     bgColor: '#000000',
@@ -367,86 +710,213 @@ function createWiki2CavernaStage(): LevelData {
     coins,
     marioStart: { x: 40, y: 12 * 16 },
     flagX: flagTileX * 16,
-    castleX: 70 * 16,
+    castleX: castleTileX * 16,
     timeLimit: 180,
+    floatingPlatforms,
   };
 }
 
 /**
- * W-5 · Castelo de Bowser — Faithful compact adaptation of wiki-5-castelo.json & World 1-4
+ * Procedural W-5 · Castelo de Bowser driven by seed
  */
-function createWiki5CasteloStage(): LevelData {
-  const width = 72;
+function createWiki5CasteloStage(seed: number): LevelData {
+  const rng = createSeededRng(seed);
+  const seedCode = formatSeedCode(seed);
   const height = 15;
+
+  type CastleChunk =
+    | 'lava_trench'
+    | 'ramparts'
+    | 'twin_moat'
+    | 'lava_lift'
+    | 'guard_corridor';
+
+  const chunkPool: CastleChunk[] = rng.shuffle([
+    'lava_trench',
+    'ramparts',
+    'twin_moat',
+    'lava_lift',
+    'guard_corridor',
+  ]);
+  const chunkCount = rng.int(3, 4);
+  const selectedChunks = chunkPool.slice(0, chunkCount);
+
+  const chunkWidths: Record<CastleChunk, number> = {
+    lava_trench: 11,
+    ramparts: 11,
+    twin_moat: 12,
+    lava_lift: 11,
+    guard_corridor: 10,
+  };
+
+  const introWidth = 15;
+  const bridgeLen = rng.int(11, 13);
+  const bossFinaleWidth = bridgeLen + 13;
+  const width =
+    introWidth +
+    selectedChunks.reduce((acc, c) => acc + chunkWidths[c], 0) +
+    bossFinaleWidth;
+
   const grid = createEmptyGrid(width, height);
   const enemies: EnemySpec[] = [];
   const coins: Point[] = [];
-
-  const lavaPits: [number, number][] = [
-    [16, 18],
-    [30, 32],
-    [48, 61], // Main Bowser bridge pit
-  ];
+  const floatingPlatforms: FloatingPlatformSpec[] = [];
 
   for (let x = 0; x < width; x++) {
     grid[1][x] = tile('castle_brick');
     grid[2][x] = tile('castle_brick');
+  }
 
-    const inLava = lavaPits.some(([a, b]) => x >= a && x <= b);
-    if (inLava) {
-      grid[14][x] = tile('lava');
+  // Intro hall
+  fillFloorRange(grid, 0, introWidth - 1, 'castle_stone');
+  const qCol = rng.int(8, 10);
+  grid[9][qCol] = tile('question', 'mushroom');
+  grid[9][qCol + 1] = tile('castle_brick');
+  grid[9][qCol + 2] = tile('question', 'coin');
+
+  let cursorX = introWidth;
+  for (const chunk of selectedChunks) {
+    const cw = chunkWidths[chunk];
+    if (chunk === 'lava_trench') {
+      const gapStart = cursorX + 3;
+      const gapWidth = rng.int(2, 3);
+      const gapEnd = gapStart + gapWidth - 1;
+      fillFloorRange(grid, cursorX, gapStart - 1, 'castle_stone');
+      for (let lx = gapStart; lx <= gapEnd; lx++) {
+        grid[14][lx] = tile('lava');
+      }
+      fillFloorRange(grid, gapEnd + 1, cursorX + cw - 1, 'castle_stone');
+      enemies.push({
+        type: 'lava_bubble',
+        x: (gapStart + Math.floor(gapWidth / 2)) * 16,
+        y: 14 * 16,
+      });
+      coins.push({ x: (gapStart + 1) * 16 + 3, y: 9 * 16 });
+      enemies.push({
+        type: rng.chance(0.5) ? 'koopa' : 'goomba',
+        x: (gapEnd + 2) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else if (chunk === 'ramparts') {
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'castle_stone');
+      for (let bx = cursorX + 2; bx <= cursorX + 7; bx++) {
+        grid[9][bx] =
+          bx === cursorX + 5 ? tile('question', rng.chance(0.4) ? 'mushroom' : 'coin') : tile('castle_brick');
+      }
+      coins.push({ x: (cursorX + 4) * 16 + 3, y: 7 * 16 });
+      coins.push({ x: (cursorX + 6) * 16 + 3, y: 7 * 16 });
+      enemies.push({
+        type: 'koopa',
+        x: (cursorX + 5) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+    } else if (chunk === 'twin_moat') {
+      fillFloorRange(grid, cursorX, cursorX + 1, 'castle_stone');
+      grid[14][cursorX + 2] = tile('lava');
+      grid[14][cursorX + 3] = tile('lava');
+      fillFloorRange(grid, cursorX + 4, cursorX + 6, 'castle_stone');
+      grid[12][cursorX + 5] = tile('castle_stone');
+      grid[14][cursorX + 7] = tile('lava');
+      grid[14][cursorX + 8] = tile('lava');
+      fillFloorRange(grid, cursorX + 9, cursorX + cw - 1, 'castle_stone');
+      enemies.push({
+        type: 'lava_bubble',
+        x: (cursorX + 2) * 16 + 8,
+        y: 14 * 16,
+      });
+      enemies.push({
+        type: 'lava_bubble',
+        x: (cursorX + 7) * 16 + 8,
+        y: 14 * 16,
+      });
+    } else if (chunk === 'lava_lift') {
+      const gapStart = cursorX + 3;
+      const gapEnd = gapStart + 3;
+      fillFloorRange(grid, cursorX, gapStart - 1, 'castle_stone');
+      for (let lx = gapStart; lx <= gapEnd; lx++) {
+        grid[14][lx] = tile('lava');
+      }
+      fillFloorRange(grid, gapEnd + 1, cursorX + cw - 1, 'castle_stone');
+      floatingPlatforms.push({
+        x: gapStart * 16 + 8,
+        y: 11 * 16,
+        width: 40,
+        height: 8,
+        axis: 'horizontal',
+        range: 14,
+        speed: 0.045,
+        phase: rng.next() * Math.PI,
+      });
+      coins.push({ x: (gapStart + 1) * 16 + 4, y: 8 * 16 });
     } else {
-      grid[13][x] = tile('castle_stone');
-      grid[14][x] = tile('castle_stone');
+      // guard_corridor
+      fillFloorRange(grid, cursorX, cursorX + cw - 1, 'castle_stone');
+      grid[12][cursorX + 2] = tile('castle_stone');
+      grid[12][cursorX + 7] = tile('castle_stone');
+      enemies.push({
+        type: 'goomba',
+        x: (cursorX + 4) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
+      enemies.push({
+        type: 'red_koopa',
+        x: (cursorX + 6) * 16,
+        y: 12 * 16,
+        facing: 'left',
+      });
     }
+    cursorX += cw;
   }
 
-  // Opening ? Mushroom block
-  grid[9][10] = tile('question', 'mushroom');
-  grid[9][11] = tile('castle_brick');
-  grid[9][12] = tile('question', 'coin');
+  // Bowser Bridge Finale (dynamic coordinates tracked in bridgeBounds)
+  const preBridgeEnd = cursorX + 2;
+  fillFloorRange(grid, cursorX, preBridgeEnd - 1, 'castle_stone');
 
-  // Lava pit 1 with Lava Bubble
-  enemies.push({ type: 'lava_bubble', x: 17 * 16, y: 14 * 16 });
-  coins.push({ x: 17 * 16 + 3, y: 9 * 16 });
+  const bridgeStartTx = preBridgeEnd;
+  const bridgeEndTx = bridgeStartTx + bridgeLen - 1;
+  const axeTx = bridgeEndTx + 1;
 
-  // Middle corridor with Koopas & upper ledge
-  for (let bx = 22; bx <= 26; bx++) {
-    grid[9][bx] = tile('castle_brick');
+  for (let lx = bridgeStartTx; lx <= axeTx; lx++) {
+    grid[14][lx] = tile('lava');
   }
-  enemies.push({ type: 'koopa', x: 24 * 16, y: 12 * 16, facing: 'left' });
-
-  // Lava pit 2 with stone stepping block
-  grid[12][31] = tile('castle_stone');
-  enemies.push({ type: 'lava_bubble', x: 30 * 16 + 8, y: 14 * 16 });
-
-  // Pre-boss patrol & overhead shortcut platform
-  enemies.push({ type: 'goomba', x: 37 * 16, y: 12 * 16, facing: 'left' });
-  enemies.push({ type: 'red_koopa', x: 42 * 16, y: 12 * 16, facing: 'left' });
-
-  // Bowser Bridge across x = 48..60 at y = 11
-  for (let bx = 48; bx <= 60; bx++) {
+  for (let bx = bridgeStartTx; bx <= bridgeEndTx; bx++) {
     grid[11][bx] = tile('bridge');
   }
-  // Upper brick platform so players can jump over Bowser safely
-  for (let bx = 50; bx <= 55; bx++) {
-    grid[7][bx] = tile('castle_brick');
+
+  // Randomized overhead bypass platform above Bowser
+  const upperOffset = rng.int(1, Math.max(2, bridgeLen - 7));
+  const upperStart = bridgeStartTx + upperOffset;
+  const upperEnd = Math.min(bridgeEndTx - 1, upperStart + 5);
+  for (let ux = upperStart; ux <= upperEnd; ux++) {
+    grid[7][ux] = tile('castle_brick');
   }
-  coins.push({ x: 52 * 16 + 3, y: 5 * 16 });
-  coins.push({ x: 53 * 16 + 3, y: 5 * 16 });
+  coins.push({ x: (upperStart + 2) * 16 + 3, y: 5 * 16 });
+  coins.push({ x: (upperStart + 3) * 16 + 3, y: 5 * 16 });
 
-  // Bowser patrolling on bridge
-  enemies.push({ type: 'bowser', x: 56 * 16, y: 11 * 16 - 24, facing: 'left' });
+  // Bowser patrolling dynamically inside [bridgeStartTx, bridgeEndTx]
+  const bowserTx = Math.min(bridgeEndTx - 2, bridgeStartTx + rng.int(6, bridgeLen - 3));
+  enemies.push({
+    type: 'bowser',
+    x: bowserTx * 16,
+    y: 11 * 16 - 24,
+    facing: 'left',
+  });
 
-  // Axe at end of bridge (x = 61, y = 10), wall behind at x = 62..64
-  grid[11][61] = tile('castle_stone');
-  grid[10][61] = tile('axe');
+  // Axe at bridge end + stone exit hall behind axe
+  grid[11][axeTx] = tile('castle_stone');
+  grid[10][axeTx] = tile('axe');
+  fillFloorRange(grid, axeTx + 1, width - 1, 'castle_stone');
 
   return {
     id: 'wiki-5-castelo',
+    seed,
+    seedCode,
     name: 'W-5 · Castelo de Bowser',
     shortLabel: 'W-5 Castelo',
-    subtitle: 'Fortaleza com poços de lava, Bowser e o machado da ponte',
+    subtitle: `Fortaleza aleatória (${seedCode}) com lava, Bowser e machado`,
     theme: 'castle',
     biomeLabel: 'CASTELO DE JOHANNNNES89',
     bgColor: '#140c1c',
@@ -457,19 +927,29 @@ function createWiki5CasteloStage(): LevelData {
     coins,
     marioStart: { x: 40, y: 12 * 16 },
     flagX: 999999,
-    castleX: 66 * 16,
+    castleX: (axeTx + 5) * 16,
     timeLimit: 180,
+    floatingPlatforms,
+    bridgeBounds: {
+      startTx: bridgeStartTx,
+      endTx: bridgeEndTx,
+      ty: 11,
+    },
   };
 }
 
-export function createMarioRecaptchaLevel(stageId: MarioRecaptchaStageId): LevelData {
+export function createMarioRecaptchaLevel(
+  stageId: MarioRecaptchaStageId,
+  seed?: number
+): LevelData {
+  const resolvedSeed = normalizeSeed(seed);
   switch (stageId) {
     case 'wiki-2-caverna':
-      return createWiki2CavernaStage();
+      return createWiki2CavernaStage(resolvedSeed);
     case 'wiki-5-castelo':
-      return createWiki5CasteloStage();
+      return createWiki5CasteloStage(resolvedSeed);
     case 'wiki-1-overworld':
     default:
-      return createWiki1OverworldStage();
+      return createWiki1OverworldStage(resolvedSeed);
   }
 }

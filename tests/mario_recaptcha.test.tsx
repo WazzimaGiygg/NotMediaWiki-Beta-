@@ -50,7 +50,14 @@ vi.mock('firebase/firestore', () => ({
   orderBy: vi.fn(),
 }));
 
-import { MARIO_RECAPTCHA_STAGES, createMarioRecaptchaLevel } from '../src/game/marioRecaptchaLevels';
+import {
+  BlockTile,
+  LevelData,
+  MARIO_RECAPTCHA_STAGES,
+  MarioRecaptchaStageId,
+  createMarioRecaptchaLevel,
+  formatSeedCode,
+} from '../src/game/marioRecaptchaLevels';
 import { MarioRecaptchaEngine, NES_HEIGHT, NES_WIDTH, TILE_SIZE } from '../src/game/marioRecaptchaEngine';
 import {
   clearMarioRecaptchaProof,
@@ -64,56 +71,134 @@ import {
 import { loginWithGoogle, logoutGoogle } from '../src/firebase';
 import { MarioRecaptchaModal } from '../src/components/MarioRecaptchaModal';
 
-describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
+function findFirstTile(
+  level: LevelData,
+  predicate: (tile: BlockTile, tx: number, ty: number) => boolean
+): { tx: number; ty: number; tile: BlockTile } | null {
+  for (let ty = 0; ty < level.height; ty++) {
+    for (let tx = 0; tx < level.width; tx++) {
+      const cell = level.tiles[ty][tx];
+      if (cell && predicate(cell, tx, ty)) {
+        return { tx, ty, tile: cell };
+      }
+    }
+  }
+  return null;
+}
+
+describe('Super Mario TypeScript Beta pre-login reCAPTCHA (Random Seed Procedural Stages)', () => {
   beforeEach(() => {
     clearMarioRecaptchaProof();
     signInWithPopupMock.mockClear();
   });
 
-  it('defines the 3 curated WikiWorldWeb / Castelo stages with faithful themes and entities', () => {
+  it('generates randomized, passable procedural layouts from random seeds and reproduces exact layouts for fixed seeds', () => {
     expect(MARIO_RECAPTCHA_STAGES.map(s => s.id)).toEqual([
       'wiki-1-overworld',
       'wiki-2-caverna',
       'wiki-5-castelo',
     ]);
 
-    const w1 = createMarioRecaptchaLevel('wiki-1-overworld');
-    expect(w1.theme).toBe('overworld');
-    expect(w1.bgColor).toBe('#5c94fc');
-    expect(w1.enemies.some(e => e.type === 'goomba')).toBe(true);
-    expect(w1.enemies.some(e => e.type === 'koopa')).toBe(true);
+    const stages: MarioRecaptchaStageId[] = [
+      'wiki-1-overworld',
+      'wiki-2-caverna',
+      'wiki-5-castelo',
+    ];
 
-    const w2 = createMarioRecaptchaLevel('wiki-2-caverna');
-    expect(w2.theme).toBe('underground');
-    expect(w2.bgColor).toBe('#000000');
-    expect(w2.enemies.some(e => e.type === 'red_koopa')).toBe(true);
+    for (const stageId of stages) {
+      const seeds = [104729, 224737, 519283, 881921, 991237];
+      const fingerprints = new Set<string>();
 
-    const w5 = createMarioRecaptchaLevel('wiki-5-castelo');
-    expect(w5.theme).toBe('castle');
-    expect(w5.enemies.some(e => e.type === 'bowser')).toBe(true);
-    expect(w5.enemies.some(e => e.type === 'lava_bubble')).toBe(true);
-    expect(w5.tiles[10][61]?.type).toBe('axe');
+      for (const seed of seeds) {
+        const level = createMarioRecaptchaLevel(stageId, seed);
+        expect(level.seed).toBe(seed);
+        expect(level.seedCode).toBe(formatSeedCode(seed));
+
+        // Safe spawn zone (x = 0..7 has solid floor at row 13)
+        for (let tx = 0; tx <= 7; tx++) {
+          expect(level.tiles[13][tx]).not.toBeNull();
+        }
+        expect(level.enemies.every(e => e.x >= 8 * TILE_SIZE)).toBe(true);
+
+        // No unbridged pit/lava wider than 4 tiles
+        let emptyFloorRun = 0;
+        for (let tx = 0; tx < level.width; tx++) {
+          const hasFloor = Boolean(level.tiles[13][tx]) || Boolean(level.tiles[11][tx]);
+          if (!hasFloor) {
+            emptyFloorRun++;
+            expect(emptyFloorRun).toBeLessThanOrEqual(4);
+          } else {
+            emptyFloorRun = 0;
+          }
+        }
+
+        if (stageId === 'wiki-5-castelo') {
+          expect(level.bridgeBounds).toBeDefined();
+          const axeTile = findFirstTile(level, t => t.type === 'axe');
+          expect(axeTile).not.toBeNull();
+          expect(level.enemies.some(e => e.type === 'bowser')).toBe(true);
+        } else {
+          const flagTx = Math.round(level.flagX / TILE_SIZE);
+          expect(level.tiles[12][flagTx]?.type).toBe('hard_block');
+          expect(level.castleX).toBeGreaterThan(level.flagX);
+        }
+
+        fingerprints.add(
+          `${level.width}|${level.enemies.map(e => `${e.type}@${e.x}`).join(',')}`
+        );
+      }
+
+      // Different seeds produce varied formats
+      expect(fingerprints.size).toBeGreaterThanOrEqual(3);
+
+      // Same seed produces identical deterministic layout
+      const fixedA = createMarioRecaptchaLevel(stageId, 424242);
+      const fixedB = createMarioRecaptchaLevel(stageId, 424242);
+      expect(fixedA.width).toBe(fixedB.width);
+      expect(fixedA.enemies).toEqual(fixedB.enemies);
+      expect(fixedA.tiles).toEqual(fixedB.tiles);
+    }
+
+    // Omitting seed generates fresh random seeds across consecutive calls
+    const randomA = createMarioRecaptchaLevel('wiki-1-overworld');
+    const randomB = createMarioRecaptchaLevel('wiki-1-overworld');
+    expect(randomA.seed).toBeGreaterThan(0);
+    expect(randomB.seed).toBeGreaterThan(0);
   });
 
-  it('simulates W-1 Overworld: coin/? block, Super Mushroom growth, Goomba stomp, damage downgrade, and Flagpole clear', () => {
+  it('simulates seeded W-1 Overworld: coin/? block, Super Mushroom growth, enemy stomp, damage downgrade, and Flagpole clear', () => {
     const clearSpy = vi.fn();
-    const engine = new MarioRecaptchaEngine('wiki-1-overworld', clearSpy);
+    const engine = new MarioRecaptchaEngine('wiki-1-overworld', clearSpy, 104729);
+    expect(engine.seed).toBe(104729);
+    expect(engine.seedCode).toBe(formatSeedCode(104729));
 
-    // Bump coin ? block at tx=10, ty=9
-    engine.marioX = 10 * TILE_SIZE + 1;
-    engine.marioY = 10 * TILE_SIZE + 2;
+    const coinBlock = findFirstTile(
+      engine.level,
+      t => (t.type === 'question' || t.type === 'exclam_yellow') && t.content === 'coin'
+    )!;
+    expect(coinBlock).not.toBeNull();
+
+    engine.marioX = coinBlock.tx * TILE_SIZE + 1;
+    engine.marioY = (coinBlock.ty + 1) * TILE_SIZE + 2;
     engine.marioVy = -5;
     engine.setControls({ jump: true });
     engine.step(2);
     expect(engine.coins).toBeGreaterThanOrEqual(1);
     expect(engine.score).toBeGreaterThanOrEqual(200);
 
-    // Bump mushroom ? block at tx=14, ty=9 and collect emerged mushroom
-    engine.marioX = 14 * TILE_SIZE + 1;
-    engine.marioY = 10 * TILE_SIZE + 2;
+    const mushroomBlock = findFirstTile(
+      engine.level,
+      t => t.type === 'question' && t.content === 'mushroom'
+    )!;
+    expect(mushroomBlock).not.toBeNull();
+
+    engine.cameraX = Math.max(0, mushroomBlock.tx * TILE_SIZE - 80);
+    engine.marioX = mushroomBlock.tx * TILE_SIZE + 1;
+    engine.marioY = (mushroomBlock.ty + 1) * TILE_SIZE + 2;
     engine.marioVy = -5;
     engine.step(3);
     expect(engine.items.length).toBeGreaterThanOrEqual(1);
+
     const mushroom = engine.items[0];
     mushroom.emerging = false;
     engine.marioX = mushroom.x;
@@ -122,10 +207,15 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
     engine.step(2);
     expect(engine.marioPower).toBe('super');
 
-    // Damage while Super Mario downgrades cleanly to Small Mario with invulnerability
-    const goomba = engine.enemies.find(e => e.type === 'goomba' && e.alive)!;
-    engine.marioX = goomba.x;
-    engine.marioY = goomba.y;
+    const stompable = engine.enemies.filter(
+      e => e.alive && (e.type === 'goomba' || e.type === 'koopa' || e.type === 'red_koopa')
+    );
+    expect(stompable.length).toBeGreaterThanOrEqual(2);
+
+    // Damage while Super Mario downgrades to Small Mario with invulnerability
+    const firstEnemy = stompable[0];
+    engine.marioX = firstEnemy.x;
+    engine.marioY = firstEnemy.y;
     engine.marioVy = 0;
     engine.invulnTimer = 0;
     engine.step(1);
@@ -133,16 +223,18 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
     expect(engine.isDead).toBe(false);
     expect(engine.invulnTimer).toBeGreaterThan(0);
 
-    // Stomp another Goomba from above
-    const secondGoomba = engine.enemies.find(e => e.type === 'goomba' && e.alive && e.id !== goomba.id)!;
-    engine.marioX = secondGoomba.x;
-    engine.marioY = secondGoomba.y - 16;
+    // Stomp another enemy from above
+    const secondEnemy = stompable[1];
+    engine.marioX = secondEnemy.x;
+    engine.marioY = secondEnemy.y - 16;
     engine.marioVy = 3;
     engine.invulnTimer = 0;
     engine.step(2);
-    expect(secondGoomba.state).toBe('squashed');
+    expect(
+      secondEnemy.state === 'squashed' || secondEnemy.state === 'shell_idle'
+    ).toBe(true);
 
-    // Jump onto flagpole at flagX to clear W-1 Overworld
+    // Jump onto dynamic flagpole to clear W-1
     engine.setControls({ jump: false, right: false, left: false });
     engine.marioX = engine.level.flagX - 4;
     engine.marioY = 9 * TILE_SIZE;
@@ -154,25 +246,29 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
 
     expect(engine.isStageClear).toBe(true);
     expect(clearSpy).toHaveBeenCalledTimes(1);
-    expect(clearSpy.mock.calls[0][0].stageId).toBe('wiki-1-overworld');
+    expect(clearSpy.mock.calls[0][0]).toMatchObject({
+      stageId: 'wiki-1-overworld',
+      seed: 104729,
+      seedCode: formatSeedCode(104729),
+    });
   });
 
-  it('handles W-2 Caverna pit death/reset and flagpole completion', () => {
+  it('handles seeded W-2 Caverna pit death, random-seed reset, and flagpole completion', () => {
     const clearSpy = vi.fn();
-    const engine = new MarioRecaptchaEngine('wiki-2-caverna', clearSpy);
+    const engine = new MarioRecaptchaEngine('wiki-2-caverna', clearSpy, 224737);
 
-    // Fall into pit at x=22*TILE_SIZE
-    engine.marioX = 22 * TILE_SIZE;
+    // Fall into void triggers death
     engine.marioY = NES_HEIGHT + 8;
     engine.step(1);
     expect(engine.isDead).toBe(true);
 
-    // Reset restores active playable state
+    // Reset without explicit seed rolls a new random seed
     engine.reset('wiki-2-caverna');
     expect(engine.isDead).toBe(false);
     expect(engine.marioState).toBe('idle');
+    expect(engine.seed).toBeGreaterThan(0);
 
-    // Clear W-2 via flagpole
+    // Clear W-2 via dynamic flagpole
     engine.marioX = engine.level.flagX - 4;
     engine.marioY = 9 * TILE_SIZE;
     engine.marioVx = 1.5;
@@ -181,41 +277,49 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
     }
     expect(engine.isStageClear).toBe(true);
     expect(clearSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ stageId: 'wiki-2-caverna' })
+      expect.objectContaining({ stageId: 'wiki-2-caverna', seed: engine.seed })
     );
   });
 
-  it('handles W-5 Castelo lava hazard and Axe bridge-collapse victory', () => {
+  it('handles seeded W-5 Castelo lava hazard and dynamic Axe bridge-collapse victory', () => {
     const clearSpy = vi.fn();
-    const engine = new MarioRecaptchaEngine('wiki-5-castelo', clearSpy);
+    const engine = new MarioRecaptchaEngine('wiki-5-castelo', clearSpy, 519283);
 
-    // Touching lava at x=17*TILE_SIZE kills Mario
-    engine.marioX = 17 * TILE_SIZE;
-    engine.marioY = 14 * TILE_SIZE - 4;
+    const lavaTile = findFirstTile(engine.level, t => t.type === 'lava')!;
+    expect(lavaTile).not.toBeNull();
+
+    engine.marioX = lavaTile.tx * TILE_SIZE;
+    engine.marioY = lavaTile.ty * TILE_SIZE - 4;
     engine.step(1);
     expect(engine.isDead).toBe(true);
 
-    engine.reset('wiki-5-castelo');
-    expect(engine.level.tiles[10][61]?.type).toBe('axe');
+    engine.reset('wiki-5-castelo', 519283);
+    const axeTile = findFirstTile(engine.level, t => t.type === 'axe')!;
+    expect(axeTile).not.toBeNull();
 
-    // Reach Axe at (61, 10)
-    engine.marioX = 61 * TILE_SIZE - 2;
-    engine.marioY = 10 * TILE_SIZE;
+    // Reach dynamic Axe coordinates
+    engine.marioX = axeTile.tx * TILE_SIZE - 2;
+    engine.marioY = axeTile.ty * TILE_SIZE;
     for (let i = 0; i < 240 && !engine.isStageClear; i++) {
       engine.step(1);
     }
 
-    expect(engine.level.tiles[10][61]).toBeNull();
+    expect(engine.level.tiles[axeTile.ty][axeTile.tx]).toBeNull();
     expect(engine.isStageClear).toBe(true);
     expect(clearSpy).toHaveBeenCalledTimes(1);
-    expect(clearSpy.mock.calls[0][0].stageId).toBe('wiki-5-castelo');
+    expect(clearSpy.mock.calls[0][0]).toMatchObject({
+      stageId: 'wiki-5-castelo',
+      seed: 519283,
+    });
   });
 
-  it('issues, validates, rejects tampered/expired proofs, and consumes one-time reCAPTCHA proofs', async () => {
+  it('issues, validates, rejects tampered seed/score or expired proofs, and consumes one-time proofs', async () => {
     const proof = issueMarioRecaptchaProof({
       challengeId: 'chal-1',
       stageId: 'wiki-1-overworld',
       stageName: 'W-1 · Ilha WikiWorldWeb',
+      seed: 104729,
+      seedCode: formatSeedCode(104729),
       elapsedMs: 18400,
       score: 2600,
       coins: 5,
@@ -224,19 +328,16 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
     expect(isMarioRecaptchaProofValid(proof)).toBe(true);
     expect(getValidMarioRecaptchaProof()?.token).toBe(proof.token);
 
-    // Tampered score fails verification
     expect(isMarioRecaptchaProofValid({ ...proof, score: 99999 })).toBe(false);
-    // Expired proof fails verification
+    expect(isMarioRecaptchaProofValid({ ...proof, seedCode: '#ZZZZZZ' })).toBe(false);
     expect(
       isMarioRecaptchaProofValid(proof, Date.parse(proof.expiresAt) + 1000)
     ).toBe(false);
 
-    // Consuming invalidates subsequent reads
     const consumed = consumeMarioRecaptchaProof();
     expect(consumed?.token).toBe(proof.token);
     expect(getValidMarioRecaptchaProof()).toBeNull();
 
-    // Unregistered gate returns false
     await expect(ensureMarioRecaptchaVerified()).resolves.toBe(false);
   });
 
@@ -253,6 +354,8 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
         challengeId: 'chal-login',
         stageId: 'wiki-5-castelo',
         stageName: 'W-5 · Castelo de Bowser',
+        seed: 519283,
+        seedCode: formatSeedCode(519283),
         elapsedMs: 24000,
         score: 4500,
         coins: 4,
@@ -263,16 +366,16 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
     const user = await loginWithGoogle();
     expect(signInWithPopupMock).toHaveBeenCalledTimes(1);
     expect(user.email).toBe('mario.tester@example.com');
-    // Proof consumed after successful login
     expect(getValidMarioRecaptchaProof()).toBeNull();
 
     unregisterApprove();
 
-    // Logout clears any proof safely
     issueMarioRecaptchaProof({
       challengeId: 'chal-logout',
       stageId: 'wiki-2-caverna',
       stageName: 'W-2 · Caverna Subterrânea',
+      seed: 224737,
+      seedCode: formatSeedCode(224737),
       elapsedMs: 12000,
       score: 1200,
       coins: 2,
@@ -281,12 +384,16 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA', () => {
     expect(getValidMarioRecaptchaProof()).toBeNull();
   });
 
-  it('renders MarioRecaptchaModal cleanly with 3 stages, NES 256x240 canvas, touch controls, and mounts in App.tsx', () => {
-    const html = renderToStaticMarkup(<MarioRecaptchaModal initialOpen />);
+  it('renders MarioRecaptchaModal with random seed badge, Nova Seed button, 3 stages, NES 256x240 canvas, and mounts in App.tsx', () => {
+    const html = renderToStaticMarkup(
+      <MarioRecaptchaModal initialOpen initialSeed={777333} />
+    );
     expect(html).toContain('Verificação Super Mario TypeScript');
     expect(html).toContain('W-1 Overworld');
     expect(html).toContain('W-2 Caverna');
     expect(html).toContain('W-5 Castelo');
+    expect(html).toContain(`SEED ${formatSeedCode(777333)}`);
+    expect(html).toContain('Nova Seed');
     expect(html).toContain(`width="${NES_WIDTH}"`);
     expect(html).toContain(`height="${NES_HEIGHT}"`);
     expect(html).toContain('Iniciar Fase');

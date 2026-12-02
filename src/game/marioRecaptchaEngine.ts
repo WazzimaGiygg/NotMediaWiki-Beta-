@@ -60,12 +60,15 @@ export interface ActiveParticle {
 export interface ActivePlatform {
   x: number;
   y: number;
+  originX: number;
   originY: number;
+  axis: 'horizontal' | 'vertical' | 'bob';
   width: number;
   height: number;
   range: number;
   speed: number;
   timer: number;
+  dx: number;
   dy: number;
 }
 
@@ -140,6 +143,8 @@ const SOLID_TILES = new Set([
 
 export class MarioRecaptchaEngine {
   public stageId: MarioRecaptchaStageId;
+  public seed: number;
+  public seedCode: string;
   public level: LevelData;
 
   public marioX = 40;
@@ -187,6 +192,8 @@ export class MarioRecaptchaEngine {
   private nextEntityId = 1;
   private onStageClearCallback?: (stats: {
     stageId: MarioRecaptchaStageId;
+    seed: number;
+    seedCode: string;
     score: number;
     coins: number;
     elapsedMs: number;
@@ -197,20 +204,27 @@ export class MarioRecaptchaEngine {
     stageId: MarioRecaptchaStageId = 'wiki-1-overworld',
     onStageClear?: (stats: {
       stageId: MarioRecaptchaStageId;
+      seed: number;
+      seedCode: string;
       score: number;
       coins: number;
       elapsedMs: number;
-    }) => void
+    }) => void,
+    seed?: number
   ) {
     this.stageId = stageId;
     this.onStageClearCallback = onStageClear;
-    this.level = createMarioRecaptchaLevel(stageId);
-    this.reset(stageId);
+    this.level = createMarioRecaptchaLevel(stageId, seed);
+    this.seed = this.level.seed;
+    this.seedCode = this.level.seedCode;
+    this.reset(stageId, this.seed);
   }
 
   public setOnStageClear(
     cb?: (stats: {
       stageId: MarioRecaptchaStageId;
+      seed: number;
+      seedCode: string;
       score: number;
       coins: number;
       elapsedMs: number;
@@ -219,9 +233,11 @@ export class MarioRecaptchaEngine {
     this.onStageClearCallback = cb;
   }
 
-  public reset(stageId: MarioRecaptchaStageId = this.stageId): void {
+  public reset(stageId: MarioRecaptchaStageId = this.stageId, seed?: number): void {
     this.stageId = stageId;
-    this.level = createMarioRecaptchaLevel(stageId);
+    this.level = createMarioRecaptchaLevel(stageId, seed);
+    this.seed = this.level.seed;
+    this.seedCode = this.level.seedCode;
     this.marioX = this.level.marioStart.x;
     this.marioY = this.level.marioStart.y;
     this.marioVx = 0;
@@ -257,12 +273,15 @@ export class MarioRecaptchaEngine {
     this.floatingPlatforms = (this.level.floatingPlatforms || []).map(p => ({
       x: p.x,
       y: p.y,
+      originX: p.x,
       originY: p.y,
+      axis: p.axis,
       width: p.width,
       height: p.height || 8,
       range: p.range,
       speed: p.speed,
       timer: p.phase || 0,
+      dx: 0,
       dy: 0,
     }));
   }
@@ -388,9 +407,15 @@ export class MarioRecaptchaEngine {
 
     // Update floating platforms
     for (const plat of this.floatingPlatforms) {
+      const prevX = plat.x;
       const prevY = plat.y;
       plat.timer += plat.speed;
-      plat.y = plat.originY + Math.sin(plat.timer) * plat.range;
+      if (plat.axis === 'horizontal') {
+        plat.x = plat.originX + Math.sin(plat.timer) * plat.range;
+      } else {
+        plat.y = plat.originY + Math.sin(plat.timer) * plat.range;
+      }
+      plat.dx = plat.x - prevX;
       plat.dy = plat.y - prevY;
     }
 
@@ -634,6 +659,7 @@ export class MarioRecaptchaEngine {
       const landed = feetY >= plat.y && feetY <= plat.y + plat.height + 4 && this.marioVy >= 0;
       if (horizOverlap && landed) {
         this.marioY = plat.y - h;
+        this.marioX += plat.dx;
         this.marioVy = 0;
         this.marioGrounded = true;
         break;
@@ -870,9 +896,12 @@ export class MarioRecaptchaEngine {
             if (en.stateTimer % 95 === 45 && en.vy === 0) {
               en.vy = -4.2;
             }
-            // Keep Bowser on bridge [48*16, 59*16]
-            if (en.x <= 48 * TILE_SIZE) en.vx = Math.abs(en.vx);
-            if (en.x >= 58 * TILE_SIZE) en.vx = -Math.abs(en.vx);
+            // Keep Bowser on generated bridge bounds
+            const bounds = this.level.bridgeBounds || { startTx: 48, endTx: 60, ty: 11 };
+            const minBowserX = bounds.startTx * TILE_SIZE;
+            const maxBowserX = Math.max(minBowserX + TILE_SIZE, (bounds.endTx - 2) * TILE_SIZE);
+            if (en.x <= minBowserX) en.vx = Math.abs(en.vx);
+            if (en.x >= maxBowserX) en.vx = -Math.abs(en.vx);
           }
           en.x += en.vx;
         }
@@ -990,9 +1019,10 @@ export class MarioRecaptchaEngine {
   private triggerAxeClear(axeTx: number, axeTy: number): void {
     if (this.isStageClear || this.marioState === 'castle_walk' || this.marioState === 'castle_entered') return;
     this.level.tiles[axeTy][axeTx] = null;
-    for (let tx = 48; tx <= 60; tx++) {
-      if (this.level.tiles[11]?.[tx]?.type === 'bridge') {
-        this.bridgeCollapseQueue.push({ tx, ty: 11 });
+    const bounds = this.level.bridgeBounds || { startTx: 48, endTx: 60, ty: 11 };
+    for (let tx = bounds.startTx; tx <= bounds.endTx; tx++) {
+      if (this.level.tiles[bounds.ty]?.[tx]?.type === 'bridge') {
+        this.bridgeCollapseQueue.push({ tx, ty: bounds.ty });
       }
     }
     for (const en of this.enemies) {
@@ -1017,6 +1047,8 @@ export class MarioRecaptchaEngine {
     this.score += timeBonus;
     this.onStageClearCallback?.({
       stageId: this.stageId,
+      seed: this.seed,
+      seedCode: this.seedCode,
       score: this.score,
       coins: this.coins,
       elapsedMs: Math.round(this.elapsedMs),
@@ -1062,12 +1094,12 @@ export function renderMarioRecaptchaFrame(
 
   if (lv.theme === 'overworld') {
     // Scenery clouds & hills (NES parallax feel)
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const cx = ((i * 190 - camX * 0.45) % (NES_WIDTH + 160)) - 40;
       const cy = i % 2 === 0 ? 34 : 56;
       drawCloud(ctx, Math.round(cx), cy);
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 8; i++) {
       const hx = i * 240 - camX;
       if (hx > -80 && hx < NES_WIDTH + 40) {
         drawHill(ctx, Math.round(hx), 13 * TILE_SIZE);

@@ -2315,6 +2315,139 @@ const BUILTIN_PARAM_ALIASES: Record<string, Record<string, string[]>> = {
     '1': ['1', 'viaf', 'id'],
     título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
   },
+  'falta de relevância': {
+    seção: ['seção', 'secao', 'section', '1'],
+    motivo: ['motivo', 'reason', '2'],
+    data: ['data', 'date'],
+  },
+  'estilo jornalístico': {
+    seção: ['seção', 'secao', 'section', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'fusão reversa': {
+    origem: ['origem', 'de', 'from', '1'],
+    motivo: ['motivo', 'reason', '2'],
+    data: ['data', 'date'],
+  },
+  'links externos excessivos': {
+    seção: ['seção', 'secao', 'section', '1'],
+    data: ['data', 'date', '2'],
+  },
+  'reciclagem de texto': {
+    seção: ['seção', 'secao', 'section', '1'],
+    motivo: ['motivo', 'reason', '2'],
+    data: ['data', 'date'],
+  },
+  'navegação de capítulo': {
+    anterior: ['anterior', 'prev', 'previous', '1'],
+    atual: ['atual', 'current', 'título', 'titulo', '2'],
+    próximo: ['próximo', 'proximo', 'next', '3'],
+  },
+  'página de discussão': {
+    página: ['página', 'pagina', 'page', '1'],
+    assunto: ['assunto', 'tópico', 'topico', 'topic', '2'],
+  },
+  'ver seção': {
+    artigo: ['artigo', 'página', 'pagina', '1'],
+    seção: ['seção', 'secao', 'section', '2'],
+  },
+  'índice alfabético numérico': {
+    título: ['título', 'titulo', 'title', '1'],
+    prefixo: ['prefixo', 'prefix', '2'],
+  },
+  'infocaixa composto químico': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    fórmula: ['fórmula', 'formula'],
+    massa_molar: ['massa_molar', 'massa', 'molar_mass'],
+    cas: ['cas', 'cas_number'],
+    aparência: ['aparência', 'aparencia', 'appearance'],
+  },
+  'infocaixa festival': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    local: ['local', 'cidade', 'location'],
+    datas: ['datas', 'data', 'dates'],
+    gênero: ['gênero', 'genero', 'genre'],
+    fundação: ['fundação', 'fundacao', 'founded'],
+  },
+  'infocaixa reserva natural': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    país: ['país', 'pais', 'country'],
+    área: ['área', 'area'],
+    bioma: ['bioma', 'biome'],
+    criação: ['criação', 'criacao', 'established'],
+  },
+  'infocaixa satélite artificial': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    operador: ['operador', 'agência', 'agencia', 'operator'],
+    lançamento: ['lançamento', 'lancamento', 'launch_date'],
+    órbita: ['órbita', 'orbita', 'orbit'],
+    missão: ['missão', 'missao', 'mission_type'],
+  },
+  'infocaixa emissora': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    país: ['país', 'pais', 'country'],
+    fundação: ['fundação', 'fundacao', 'launched'],
+    sede: ['sede', 'cidade', 'city'],
+    slogan: ['slogan', 'lema'],
+  },
+  'infocaixa ordem religiosa': {
+    nome: ['nome', 'name', 'título', 'titulo', '1'],
+    fundador: ['fundador', 'founder'],
+    fundação: ['fundação', 'fundacao', 'founded'],
+    sede: ['sede', 'headquarters'],
+    carisma: ['carisma', 'lema', 'motto'],
+  },
+  'nota lateral': {
+    '1': ['1', 'texto', 'conteúdo', 'conteudo'],
+    título: ['título', 'titulo', 'title', '2'],
+  },
+  'lista de prós e contras': {
+    prós: ['prós', 'pros', 'vantagens', '1'],
+    contras: ['contras', 'cons', 'desvantagens', '2'],
+    título: ['título', 'titulo', 'title', '3'],
+  },
+  'fala com tradução': {
+    original: ['original', 'texto', 'source', '1'],
+    tradução: ['tradução', 'traducao', 'translation', '2'],
+    idioma: ['idioma', 'lang', 'língua', 'lingua', '3'],
+  },
+  'atalho de teclado': {
+    '1': ['1', 'tecla1', 'key1'],
+    '2': ['2', 'tecla2', 'key2'],
+    '3': ['3', 'tecla3', 'key3'],
+  },
+  'comparação lado a lado': {
+    esquerda_título: ['esquerda_título', 'esquerda_titulo', 'left_title'],
+    esquerda: ['esquerda', 'left', '1'],
+    direita_título: ['direita_título', 'direita_titulo', 'right_title'],
+    direita: ['direita', 'right', '2'],
+  },
+  mr: {
+    '1': ['1', 'mr', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  ol: {
+    '1': ['1', 'ol', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  hal: {
+    '1': ['1', 'hal', 'id'],
+    título: ['título', 'titulo', 'rótulo', 'rotulo', '2'],
+  },
+  'citar norma técnica': {
+    código: ['código', 'codigo', 'code', '1'],
+    título: ['título', 'titulo', 'title', '2'],
+    órgão: ['órgão', 'orgao', 'organização', 'organizacao', 'publisher'],
+    ano: ['ano', 'data', 'year', 'date'],
+    url: ['url', 'link'],
+  },
+  'citar tratado': {
+    título: ['título', 'titulo', 'title', '1'],
+    signatários: ['signatários', 'signatarios', 'partes', 'parties', '2'],
+    local: ['local', 'place'],
+    ano: ['ano', 'data', 'year', 'date'],
+    url: ['url', 'link'],
+  },
 };
 
 function stripAccents(value: string): string {
