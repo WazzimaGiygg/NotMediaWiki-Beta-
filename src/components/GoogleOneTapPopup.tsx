@@ -108,7 +108,7 @@ export const GoogleOneTapPopup: React.FC<GoogleOneTapPopupProps> = ({
     <div
       role="dialog"
       aria-labelledby="google-onetap-title"
-      className="fixed top-16 sm:top-18 right-3 sm:right-6 z-50 w-[94vw] sm:w-[360px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-5 animate-in fade-in slide-in-from-top-4 duration-300 transition-all font-sans"
+      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] top-auto sm:inset-x-auto sm:bottom-auto sm:top-18 sm:right-6 z-50 w-auto sm:w-[360px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl p-4 sm:p-5 animate-in fade-in slide-in-from-bottom-4 sm:slide-in-from-top-4 duration-300 transition-all font-sans"
     >
       {/* Top Header: Brand & Google Indicator */}
       <div className="flex items-start justify-between gap-3 mb-3">

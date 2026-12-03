@@ -705,20 +705,20 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
 
   return (
     <div className="relative">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6">
       {/* Ultra-minimal floating exit control for Modo Foco */}
       {isFocusMode && (
-        <div className="no-print fixed top-4 right-4 z-50">
+        <div className="no-print fixed top-3 right-3 sm:top-4 sm:right-4 z-50">
           <button
             type="button"
             onClick={() => setFocusMode(false)}
             data-testid="exit-focus-mode-btn"
-            className="px-3.5 py-2 text-xs font-semibold bg-slate-900/85 hover:bg-slate-900 dark:bg-slate-100/90 dark:hover:bg-slate-100 text-white dark:text-slate-900 backdrop-blur-md rounded-lg shadow-md border border-slate-700/50 dark:border-slate-300 flex items-center gap-1.5 transition-all cursor-pointer opacity-75 hover:opacity-100"
+            className="px-3 py-2 text-xs font-semibold bg-slate-900/85 hover:bg-slate-900 dark:bg-slate-100/90 dark:hover:bg-slate-100 text-white dark:text-slate-900 backdrop-blur-md rounded-lg shadow-md border border-slate-700/50 dark:border-slate-300 flex items-center gap-1.5 transition-all cursor-pointer opacity-85 hover:opacity-100"
             title="Sair do Modo Foco e restaurar cabeçalho, barras laterais e rodapé (Esc)"
           >
             <Minimize2 className="w-3.5 h-3.5" />
             <span>Sair do Modo Foco</span>
-            <kbd className="ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-white/15 dark:bg-slate-900/15 rounded">
+            <kbd className="hidden sm:inline ml-1 px-1.5 py-0.5 text-[10px] font-mono bg-white/15 dark:bg-slate-900/15 rounded">
               Esc
             </kbd>
           </button>
@@ -729,7 +729,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
       {isDistractionFree && !isFocusMode && (
         <div
           data-testid={isZenActive ? 'zen-mode-bar' : 'reader-mode-bar'}
-          className={`sticky top-3 z-30 mb-8 px-4 py-2.5 rounded-xl backdrop-blur-md border flex flex-wrap items-center justify-between gap-3 transition-all ${
+          className={`sticky top-2 sm:top-3 z-30 mb-6 sm:mb-8 px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl backdrop-blur-md border flex flex-wrap items-center justify-between gap-2 sm:gap-3 transition-all ${
             isZenActive
               ? 'max-w-[68ch] mx-auto bg-white/85 dark:bg-slate-900/85 border-slate-200/70 dark:border-slate-800/70 shadow-sm'
               : 'bg-white/95 dark:bg-slate-900/95 border-slate-200 dark:border-slate-800 shadow-lg'
@@ -911,14 +911,14 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
           </div>
 
           {/* Action Controls */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:gap-2 sm:overflow-visible sm:pb-0">
             {isFocusModeEnabled && (
               <>
                 <button
                   type="button"
                   onClick={() => setFocusMode(true)}
                   data-testid="focus-mode-btn"
-                  className="px-3 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 rounded border border-slate-900 dark:border-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 hover:bg-slate-800 dark:hover:bg-slate-200 rounded border border-slate-900 dark:border-slate-100 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   title="Ativar Modo Foco (remove temporariamente cabeçalho, barras laterais e rodapé, mantendo apenas o conteúdo do artigo)"
                 >
                   <Focus className="w-3.5 h-3.5" />
@@ -928,7 +928,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                   type="button"
                   onClick={() => setZenMode(true)}
                   data-testid="zen-mode-btn"
-                  className="px-3 py-1.5 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded border border-indigo-200 dark:border-indigo-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded border border-indigo-200 dark:border-indigo-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   title="Ativar Modo Zen (oculta cabeçalho global, barras laterais e rodapés, focando apenas no texto)"
                 >
                   <Maximize2 className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
@@ -936,7 +936,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                 </button>
                 <button
                   onClick={() => setIsReaderMode(true)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   title="Ativar Modo de Leitura focado (esconde barras e painéis laterais)"
                 >
                   <BookOpen className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -948,7 +948,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
               <button
                 onClick={handleToggleWatch}
                 disabled={watchLoading}
-                className={`px-3 py-1.5 text-xs font-medium rounded border flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
+                className={`shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-medium rounded border flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
                   isWatched
                     ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-750 hover:bg-amber-100'
                     : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
@@ -965,7 +965,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
             )}
             <button
               onClick={() => onEdit(slug)}
-              className="px-3 py-1.5 text-xs font-medium bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded border border-blue-200 dark:border-blue-800 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-medium bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 rounded border border-blue-200 dark:border-blue-800 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Edit3 className="w-3.5 h-3.5" />
               Editar código-fonte
@@ -973,7 +973,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
             {isDiffEnabled && (
               <button
                 onClick={() => onHistory(slug)}
-                className="px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                 title="Ver histórico de edições e comparar versões (Diff)"
               >
                 <Clock className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
@@ -989,7 +989,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
               <>
                 <button
                   onClick={() => setIsReportModalOpen(true)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/60 rounded border border-purple-200 dark:border-purple-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/60 rounded border border-purple-200 dark:border-purple-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
                   title="Gerar Relatório Oficial em PDF deste artigo no padrão institucional"
                 >
                   <Printer className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
@@ -999,7 +999,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                   onClick={handlePrintExportPdf}
                   disabled={isPrintingPdf}
                   data-testid="export-pdf-print-btn"
-                  className="px-3 py-1.5 text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
                   title="Exportar artigo como PDF via API de impressão do navegador (@media print)"
                 >
                   <Printer className="w-3.5 h-3.5 text-slate-600 dark:text-slate-400" />
@@ -1008,7 +1008,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                 <button
                   onClick={handleDownloadPdf}
                   disabled={isGeneratingPdf}
-                  className="px-3 py-1.5 text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded border border-blue-200 dark:border-blue-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+                  className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/60 rounded border border-blue-200 dark:border-blue-800 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
                   title="Gerar e baixar o artigo em formato PDF (respeitando as regras de estilização de impressão do index.css)"
                 >
                   {isGeneratingPdf ? (
@@ -1024,7 +1024,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
               <button
                 onClick={handleRandomClick}
                 disabled={randomLoading}
-                className="px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
+                className="shrink-0 whitespace-nowrap px-3 py-1.5 text-xs font-medium bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-750 rounded border border-slate-200 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
                 title="Sortear e abrir outro artigo aleatório da enciclopédia"
               >
                 <Shuffle className={`w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400 ${randomLoading ? 'animate-spin' : ''}`} />
@@ -1199,12 +1199,12 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
 
             <h1
               className={`${
-                isZenActive || isFocusMode ? 'text-4xl sm:text-[2.6rem] leading-tight' : 'text-3xl'
-              } font-serif font-bold text-slate-900 dark:text-slate-100 tracking-tight flex items-center justify-between`}
+                isZenActive || isFocusMode ? 'text-3xl sm:text-[2.6rem] leading-tight' : 'text-2xl sm:text-3xl'
+              } font-serif font-bold text-slate-900 dark:text-slate-100 tracking-tight flex flex-wrap items-center justify-between gap-2`}
             >
-              <span>{article.title}</span>
+              <span className="break-words">{article.title}</span>
               {!(isZenActive || isFocusMode) && article.isProtected && (
-                <span className="text-xs font-sans font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800 flex items-center gap-1">
+                <span className="text-xs font-sans font-medium text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 px-2 py-0.5 rounded border border-amber-200 dark:border-amber-800 flex items-center gap-1 shrink-0">
                   <Shield className="w-3 h-3 text-amber-600 dark:text-amber-400" /> Protected
                 </span>
               )}

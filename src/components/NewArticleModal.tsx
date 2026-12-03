@@ -3,6 +3,8 @@ import { PlusCircle, X, FileText, Blocks, Code, PanelRight, ChevronDown, Chevron
 import { buildDefaultTemplatePageSkeleton } from '../data/defaultTemplates';
 import { RichFormattedEditor } from './RichFormattedEditor';
 import type { EditorViewMode } from './WikiEditor';
+import { evaluateClientSpam, recordClientSpamSuccess } from '../extensions/antiSpamExtension';
+import { auth, saveSpamIncidentToFirestore } from '../firebase';
 
 interface NewArticleModalProps {
   isOpen: boolean;
@@ -105,6 +107,7 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
   const [initialComposerMode, setInitialComposerMode] = useState<'split-formatted' | 'formatted' | 'edit'>('split-formatted');
   const [customWikitext, setCustomWikitext] = useState('');
   const [hasEditedInitialContent, setHasEditedInitialContent] = useState(false);
+  const [websiteHp, setWebsiteHp] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -185,6 +188,32 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
       initialText = resolveTemplateSkeleton(selectedTemplate, effectiveNamespace, cleanTitle);
     }
 
+    const actorKey = auth.currentUser?.uid || 'anon-creator';
+    const spamCheck = evaluateClientSpam({
+      content: initialText,
+      title: cleanTitle,
+      context: 'article_create',
+      actorKey,
+      honeypotValue: websiteHp,
+    });
+    if (spamCheck.blocked) {
+      saveSpamIncidentToFirestore({
+        context: 'article_create',
+        code: spamCheck.code,
+        score: spamCheck.score,
+        threshold: spamCheck.threshold,
+        reason: spamCheck.reason,
+        matchedDomains: spamCheck.matchedDomains,
+        matchedKeywords: spamCheck.matchedKeywords,
+        externalLinkCount: spamCheck.externalLinkCount,
+        actorName: auth.currentUser?.displayName || 'Usuário',
+        targetSlug: slug,
+        excerpt: `${cleanTitle}: ${initialText}`.slice(0, 300),
+      }).catch(() => {});
+      setError(spamCheck.reason);
+      return;
+    }
+
     onCreate(slug, cleanTitle, initialText, effectiveNamespace, editorMode);
     setTitle('');
     setNamespace(0);
@@ -193,6 +222,7 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
     setShowInitialContentEditor(false);
     setCustomWikitext('');
     setHasEditedInitialContent(false);
+    setWebsiteHp('');
     setError(null);
     onClose();
   };
@@ -220,7 +250,23 @@ export const NewArticleModal: React.FC<NewArticleModalProps> = ({
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+        <form onSubmit={handleSubmit} className="p-5 space-y-4 max-h-[85vh] overflow-y-auto relative">
+          {/* Honeypot anti-bot field (invisible to humans and screen readers) */}
+          <div
+            aria-hidden="true"
+            className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+          >
+            <label htmlFor="new-article-hp-field">Website</label>
+            <input
+              id="new-article-hp-field"
+              type="text"
+              name="website_hp"
+              tabIndex={-1}
+              autoComplete="off"
+              value={websiteHp}
+              onChange={e => setWebsiteHp(e.target.value)}
+            />
+          </div>
           {error && (
             <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded">
               {error}

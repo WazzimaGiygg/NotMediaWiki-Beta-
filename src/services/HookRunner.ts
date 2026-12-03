@@ -2,6 +2,8 @@
  * MediaWiki Hook Runner & Plugin Extension System
  * Implements MediaWiki's standard HookContainer and HookRunner patterns in TypeScript.
  */
+import { analyzeSpamContent } from '../utils/antiSpamEngine';
+import { getAntiSpamPolicyFromExtensions } from '../extensions/antiSpamExtension';
 
 export type HookHandler<T = any> = (context: T) => boolean | void | Promise<boolean | void>;
 
@@ -122,11 +124,24 @@ export class HookRunner {
 
     // Hook: EditFilterMergedContent
     this.register('EditFilterMergedContent', 'core.antispam', ctx => {
-      // Checks for forbidden strings or bad URLs before save
-      if (ctx && ctx.wikitext && typeof ctx.wikitext === 'string') {
-        const blacklisted = ['phishing-test-domain.tk', 'trojan-download.exe'];
-        if (blacklisted.some(b => ctx.wikitext.includes(b))) {
-          ctx.error = 'Edição bloqueada pelo SpamBlacklist: URL maliciosa detectada.';
+      if (ctx && typeof ctx.wikitext === 'string') {
+        const policy = getAntiSpamPolicyFromExtensions(ctx.extensions);
+        const result = analyzeSpamContent(
+          {
+            content: ctx.wikitext,
+            title: ctx.title,
+            comment: ctx.comment,
+            context: ctx.context || 'article_edit',
+            actorKey: ctx.actorKey,
+            userRole: ctx.userRole,
+            honeypotValue: ctx.honeypotValue,
+            forceCheck: Boolean(ctx.forceCheck),
+          },
+          policy
+        );
+        if (result.blocked) {
+          ctx.error = result.reason;
+          ctx.spamResult = result;
           return false;
         }
       }

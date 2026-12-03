@@ -507,6 +507,45 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "SpamIncident": {
+      "title": "SpamIncident",
+      "description": "Audit log of blocked spam attempts caught by the multi-layer Anti-Spam engine",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "context": {
+          "type": "string",
+          "enum": ["article_edit", "article_create", "chat_message", "talk_post", "article_rating", "unblock_appeal", "user_page_edit"]
+        },
+        "code": { "type": "string", "maxLength": 64 },
+        "score": { "type": "number" },
+        "threshold": { "type": "number" },
+        "reason": { "type": "string", "maxLength": 500 },
+        "matchedDomains": { "type": "array", "items": { "type": "string" } },
+        "matchedKeywords": { "type": "array", "items": { "type": "string" } },
+        "externalLinkCount": { "type": "number" },
+        "actorId": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 128 },
+        "targetSlug": { "type": "string", "maxLength": 255 },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "context",
+        "code",
+        "score",
+        "threshold",
+        "reason",
+        "matchedDomains",
+        "matchedKeywords",
+        "externalLinkCount",
+        "actorId",
+        "actorName",
+        "excerpt",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -621,6 +660,10 @@
     "/site_notices/{noticeId}": {
       "schema": { "$ref": "#/entities/SiteNotice" },
       "description": "Global site notices (SiteNotice) displayed at the top of all wiki pages for all users"
+    },
+    "/spam_incidents/{incidentId}": {
+      "schema": { "$ref": "#/entities/SpamIncident" },
+      "description": "Immutable audit log of blocked spam attempts across editors, chat, talk pages, and forms"
     }
   }
 }

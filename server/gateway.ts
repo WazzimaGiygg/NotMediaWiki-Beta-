@@ -15,6 +15,13 @@ import {
   updateChatbotBlockerPolicy,
 } from './middleware/chatbotBlocker';
 import {
+  evaluateServerSpam,
+  getAntiSpamStatus,
+  resolveRequestActorKey,
+  updateAntiSpamPolicy,
+  writeMutationLimiter,
+} from './middleware/antiSpam';
+import {
   articleSaveSchema,
   articleRollbackSchema,
   parsoidParseSchema,
@@ -25,6 +32,8 @@ import {
   searchQuerySchema,
   eventsHistorySchema,
   chatbotBlockerPolicySchema,
+  antiSpamPolicySchema,
+  antiSpamCheckSchema,
 } from './validation/schemas';
 
 export const gatewayRouter = Router();
@@ -124,29 +133,64 @@ gatewayRouter.get('/content/articles/:slug/rendered', (req: Request, res: Respon
   }
 });
 
-gatewayRouter.post('/content/articles', requireAuth, (req: Request, res: Response) => {
-  const parsed = articleSaveSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({
-      error: 'Dados do artigo inválidos',
-      details: parsed.error.issues.map(i => i.message),
-    });
-  }
+gatewayRouter.post(
+  '/content/articles',
+  writeMutationLimiter,
+  requireAuth,
+  (req: Request, res: Response) => {
+    const parsed = articleSaveSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Dados do artigo inválidos',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
 
-  try {
-    const traceId = res.getHeader('X-Trace-Id') as string;
-    const result = contentService.saveArticle({
-      ...parsed.data,
-      comment: parsed.data.comment || 'Edição via API Gateway',
-      traceId,
-      user: req.user!,
+    const existing = contentService.getArticle(parsed.data.slug);
+    const spamCheck = evaluateServerSpam({
+      content: parsed.data.wikitext,
+      title: parsed.data.title,
+      comment: parsed.data.comment,
+      context: existing ? 'article_edit' : 'article_create',
+      actorKey: resolveRequestActorKey(req),
+      userRole: req.user?.role,
+      honeypotValue: parsed.data.website_hp,
+      targetSlug: parsed.data.slug,
+      recordOnAllow: true,
     });
 
-    res.status(201).json(result);
-  } catch (err: any) {
-    res.status(403).json({ error: err.message || 'Falha ao salvar artigo' });
+    if (spamCheck.blocked) {
+      const isRateLimit =
+        spamCheck.code === 'RATE_LIMIT_COOLDOWN' || spamCheck.code === 'RATE_LIMIT_BURST';
+      if (isRateLimit && spamCheck.retryAfterSeconds) {
+        res.setHeader('Retry-After', String(spamCheck.retryAfterSeconds));
+      }
+      return res.status(isRateLimit ? 429 : 403).json({
+        error: spamCheck.reason,
+        code: spamCheck.code,
+        score: spamCheck.score,
+        threshold: spamCheck.threshold,
+        retryAfterSeconds: spamCheck.retryAfterSeconds,
+        signals: spamCheck.signals,
+        extension: 'ext-spamblacklist',
+      });
+    }
+
+    try {
+      const traceId = res.getHeader('X-Trace-Id') as string;
+      const result = contentService.saveArticle({
+        ...parsed.data,
+        comment: parsed.data.comment || 'Edição via API Gateway',
+        traceId,
+        user: req.user!,
+      });
+
+      res.status(201).json(result);
+    } catch (err: any) {
+      res.status(403).json({ error: err.message || 'Falha ao salvar artigo' });
+    }
   }
-});
+);
 
 gatewayRouter.post(
   '/content/articles/:slug/rollback',
@@ -1051,6 +1095,65 @@ gatewayRouter.post(
     return res.json({
       success: true,
       policy: updated,
+    });
+  }
+);
+
+// -----------------------------------------------------------------------------
+// 11. MULTI-LAYER ANTI-SPAM PROTECTION ROUTES (ext-spamblacklist)
+// -----------------------------------------------------------------------------
+gatewayRouter.get('/security/antispam/status', (req: Request, res: Response) => {
+  const isBureaucrat = Boolean(
+    req.user &&
+      (isSuperAdmin(req.user.email) || ['sysop', 'bureaucrat'].includes(req.user.role || ''))
+  );
+  res.json(getAntiSpamStatus(isBureaucrat));
+});
+
+gatewayRouter.post(
+  '/security/antispam',
+  requireRole('sysop', 'bureaucrat'),
+  (req: Request, res: Response) => {
+    const parsed = antiSpamPolicySchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Parâmetros inválidos para a política Anti-Spam',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const updated = updateAntiSpamPolicy(parsed.data);
+    return res.json({
+      success: true,
+      policy: updated,
+    });
+  }
+);
+
+gatewayRouter.post(
+  '/security/antispam/check',
+  requireRole('sysop', 'bureaucrat'),
+  (req: Request, res: Response) => {
+    const parsed = antiSpamCheckSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Payload inválido para inspeção anti-spam',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const evaluation = evaluateServerSpam({
+      content: parsed.data.content,
+      title: parsed.data.title,
+      comment: parsed.data.comment,
+      context: parsed.data.context,
+      actorKey: resolveRequestActorKey(req),
+      userRole: req.user?.role,
+      honeypotValue: parsed.data.honeypotValue,
+      forceCheck: true,
+      recordOnAllow: false,
+    });
+    return res.json({
+      success: true,
+      result: evaluation,
     });
   }
 );

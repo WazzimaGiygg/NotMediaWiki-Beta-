@@ -1,10 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Star, CheckCircle, Award, Sparkles, MessageSquare } from 'lucide-react';
+import { Star, CheckCircle, Award, Sparkles, MessageSquare, AlertCircle } from 'lucide-react';
 import { UserSession, ArticleRating } from '../types';
 import {
   submitArticleRatingToFirestore,
   subscribeToArticleRatings,
+  saveSpamIncidentToFirestore,
+  auth,
 } from '../firebase';
+import { evaluateClientSpam, recordClientSpamSuccess } from '../extensions/antiSpamExtension';
 
 interface ArticleRatingWidgetProps {
   articleSlug: string;
@@ -28,6 +31,7 @@ export const ArticleRatingWidget: React.FC<ArticleRatingWidgetProps> = ({
   const [submittedRating, setSubmittedRating] = useState<ArticleRating | null>(null);
   const [ratings, setRatings] = useState<ArticleRating[]>([]);
   const [showFeedbackInput, setShowFeedbackInput] = useState(false);
+  const [ratingError, setRatingError] = useState<string | null>(null);
 
   // Subscribe to real-time ratings for this article from Firestore
   useEffect(() => {
@@ -57,6 +61,36 @@ export const ArticleRatingWidget: React.FC<ArticleRatingWidgetProps> = ({
 
   const handleRate = async (stars: number) => {
     if (!currentUser) return;
+    setRatingError(null);
+    const trimmedFeedback = feedback.trim();
+    const actorKey = auth.currentUser?.uid || currentUser.id;
+
+    if (trimmedFeedback) {
+      const spamCheck = evaluateClientSpam({
+        content: trimmedFeedback,
+        context: 'article_rating',
+        actorKey,
+        userRole: currentUser.role,
+      });
+      if (spamCheck.blocked) {
+        setRatingError(spamCheck.reason);
+        saveSpamIncidentToFirestore({
+          context: 'article_rating',
+          code: spamCheck.code,
+          score: spamCheck.score,
+          threshold: spamCheck.threshold,
+          reason: spamCheck.reason,
+          matchedDomains: spamCheck.matchedDomains,
+          matchedKeywords: spamCheck.matchedKeywords,
+          externalLinkCount: spamCheck.externalLinkCount,
+          actorName: currentUser.username,
+          targetSlug: articleSlug,
+          excerpt: trimmedFeedback.slice(0, 240),
+        }).catch(() => {});
+        return;
+      }
+    }
+
     setSelectedRating(stars);
     setIsSubmitting(true);
 
@@ -66,8 +100,11 @@ export const ArticleRatingWidget: React.FC<ArticleRatingWidgetProps> = ({
         userId: currentUser.id,
         username: currentUser.username,
         rating: stars,
-        feedback: feedback.trim() || undefined,
+        feedback: trimmedFeedback || undefined,
       });
+      if (trimmedFeedback) {
+        recordClientSpamSuccess(actorKey, 'article_rating', trimmedFeedback);
+      }
 
       setSubmittedRating(res);
       if (onRatingSubmitted) onRatingSubmitted(res);
@@ -188,22 +225,33 @@ export const ArticleRatingWidget: React.FC<ArticleRatingWidgetProps> = ({
 
       {/* Optional Feedback Input */}
       {showFeedbackInput && !submittedRating && (
-        <div className="mt-3 pt-3 border-t border-amber-200/40 dark:border-slate-700/40 flex items-center gap-2">
-          <input
-            type="text"
-            value={feedback}
-            onChange={e => setFeedback(e.target.value)}
-            placeholder="Comentário sobre qualidade, precisão ou correções recomendadas..."
-            className="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-amber-500"
-          />
-          <button
-            type="button"
-            disabled={!selectedRating || isSubmitting}
-            onClick={() => handleRate(selectedRating)}
-            className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-semibold rounded-md cursor-pointer transition-colors"
-          >
-            Salvar Avaliação
-          </button>
+        <div className="mt-3 pt-3 border-t border-amber-200/40 dark:border-slate-700/40 space-y-2">
+          {ratingError && (
+            <div className="px-3 py-1.5 rounded bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-xs flex items-center gap-1.5">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <span>{ratingError}</span>
+            </div>
+          )}
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={feedback}
+              onChange={e => {
+                setFeedback(e.target.value);
+                if (ratingError) setRatingError(null);
+              }}
+              placeholder="Comentário sobre qualidade, precisão ou correções recomendadas..."
+              className="flex-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-md px-3 py-1.5 text-xs text-slate-800 dark:text-slate-200 outline-none focus:ring-1 focus:ring-amber-500"
+            />
+            <button
+              type="button"
+              disabled={!selectedRating || isSubmitting}
+              onClick={() => handleRate(selectedRating)}
+              className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-semibold rounded-md cursor-pointer transition-colors"
+            >
+              Salvar Avaliação
+            </button>
+          </div>
         </div>
       )}
     </div>

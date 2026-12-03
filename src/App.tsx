@@ -454,6 +454,9 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
       } else if (hash === '#/portal/jornal') {
         setActivePortal('jornal');
         setCurrentView('portal');
+      } else if (hash === '#/antispam' || hash === '#/anti-spam') {
+        setAdminSubTab('antispam');
+        setCurrentView('dev_admin');
       } else if (hash === '#/admin' || hash === '#/dev_admin') {
         setAdminSubTab('users');
         setCurrentView('dev_admin');
@@ -1347,6 +1350,16 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
             setCurrentView('reader');
             window.location.hash = `#/wiki/${encodeURIComponent(activeArticleSlug)}`;
           }}
+          onFocusSearch={() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            const searchInput = document.querySelector<HTMLInputElement>('header input[type="text"]');
+            if (searchInput) {
+              setTimeout(() => searchInput.focus(), 180);
+            } else {
+              setCurrentView('search');
+              window.location.hash = '#/search';
+            }
+          }}
           onRandomArticle={handleRandomArticle}
           onOpenAppOptions={() => setIsAppModalOpen(true)}
         />
@@ -1360,8 +1373,12 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
           aria-label="Abrir Chat Comunitário em Tempo Real"
           onClick={() => setIsChatOpen(true)}
           className={`fixed ${
-            deviceMode === 'mobile' ? 'bottom-20' : 'bottom-20 md:bottom-5'
-          } right-5 z-40 px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-transform hover:scale-105`}
+            deviceMode === 'mobile'
+              ? 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))]'
+              : deviceMode === 'desktop' || deviceMode === 'tv'
+                ? 'bottom-5'
+                : 'bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5'
+          } right-3 sm:right-5 z-40 min-h-[44px] min-w-[44px] p-3 sm:px-3.5 sm:py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full shadow-lg flex items-center justify-center gap-2 cursor-pointer transition-transform hover:scale-105 active:scale-95`}
           title="Abrir Chat em Tempo Real"
         >
           <MessageSquare className="w-4 h-4" aria-hidden="true" />

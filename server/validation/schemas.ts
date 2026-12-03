@@ -12,6 +12,7 @@ export const articleSaveSchema = z.object({
   comment: z.string().max(1000).optional(),
   isMinor: z.boolean().optional(),
   namespace: z.number().int().min(0).default(0),
+  website_hp: z.string().max(500).optional(),
 });
 
 export const articleRollbackSchema = z.object({
@@ -72,3 +73,43 @@ export const chatbotBlockerPolicySchema = z.object({
   injectNoAiMeta: z.boolean().optional(),
   customBlockedAgents: z.array(z.string().min(2).max(120)).max(50).optional(),
 });
+
+export const antiSpamPolicySchema = z.object({
+  enabled: z.boolean().optional(),
+  sensitivity: z.enum(['permissive', 'balanced', 'strict']).optional(),
+  scoreThreshold: z.number().int().min(20).max(150).optional(),
+  maxExternalLinksArticle: z.number().int().min(1).max(200).optional(),
+  maxExternalLinksChatOrTalk: z.number().int().min(0).max(50).optional(),
+  cooldownSecondsArticle: z.number().int().min(0).max(300).optional(),
+  cooldownSecondsChat: z.number().int().min(0).max(120).optional(),
+  cooldownSecondsTalk: z.number().int().min(0).max(300).optional(),
+  maxActionsPerMinute: z.number().int().min(1).max(200).optional(),
+  maxChatMessagesPerMinute: z.number().int().min(1).max(200).optional(),
+  duplicateWindowSeconds: z.number().int().min(0).max(3600).optional(),
+  blockUrlShorteners: z.boolean().optional(),
+  blockRepetitiveFlood: z.boolean().optional(),
+  blockSpamKeywords: z.boolean().optional(),
+  exemptAdmins: z.boolean().optional(),
+  customBlockedDomains: z.array(z.string().min(2).max(160)).max(200).optional(),
+  customBlockedKeywords: z.array(z.string().min(2).max(160)).max(200).optional(),
+  allowlistedDomains: z.array(z.string().min(2).max(160)).max(200).optional(),
+});
+
+export const antiSpamCheckSchema = z.object({
+  content: z.string().max(100000),
+  title: z.string().max(255).optional(),
+  comment: z.string().max(1000).optional(),
+  context: z
+    .enum([
+      'article_edit',
+      'article_create',
+      'chat_message',
+      'talk_post',
+      'article_rating',
+      'unblock_appeal',
+      'user_page_edit',
+    ])
+    .default('article_edit'),
+  honeypotValue: z.string().max(500).optional(),
+});
+

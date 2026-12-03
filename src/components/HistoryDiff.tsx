@@ -312,16 +312,16 @@ export const HistoryDiff: React.FC<HistoryDiffProps> = ({
         {/* Toolbar: Comparison Selection & Controls */}
         <div className="pt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
           {/* Quick Selectors for Rev A & Rev B */}
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded px-2.5 py-1">
-              <span className="font-semibold text-rose-700 flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto min-w-0">
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 sm:py-1 w-full sm:w-auto min-w-0">
+              <span className="font-semibold text-rose-700 flex items-center gap-1 shrink-0">
                 <span className="w-2 h-2 rounded-full bg-rose-500" />
                 Versão Base (A):
               </span>
               <select
                 value={revOldId}
                 onChange={e => setRevOldId(e.target.value)}
-                className="bg-transparent font-mono text-slate-800 font-medium outline-none cursor-pointer"
+                className="bg-transparent font-mono text-slate-800 font-medium outline-none cursor-pointer min-w-0 max-w-full flex-1 sm:flex-initial truncate"
               >
                 {revisions.map((rev, idx) => (
                   <option key={rev.id} value={rev.id}>
@@ -333,21 +333,21 @@ export const HistoryDiff: React.FC<HistoryDiffProps> = ({
 
             <button
               onClick={handleSwap}
-              className="p-1.5 border border-slate-200 hover:bg-slate-100 rounded text-slate-600 hover:text-slate-900 transition-colors cursor-pointer"
+              className="p-1.5 border border-slate-200 hover:bg-slate-100 rounded text-slate-600 hover:text-slate-900 transition-colors cursor-pointer shrink-0"
               title="Inverter comparação (A ⇄ B)"
             >
               <ArrowLeftRight className="w-3.5 h-3.5" />
             </button>
 
-            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded px-2.5 py-1">
-              <span className="font-semibold text-emerald-700 flex items-center gap-1">
+            <div className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded px-2.5 py-1.5 sm:py-1 w-full sm:w-auto min-w-0">
+              <span className="font-semibold text-emerald-700 flex items-center gap-1 shrink-0">
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
                 Versão Comparada (B):
               </span>
               <select
                 value={revNewId}
                 onChange={e => setRevNewId(e.target.value)}
-                className="bg-transparent font-mono text-slate-800 font-medium outline-none cursor-pointer"
+                className="bg-transparent font-mono text-slate-800 font-medium outline-none cursor-pointer min-w-0 max-w-full flex-1 sm:flex-initial truncate"
               >
                 {revisions.map((rev, idx) => (
                   <option key={rev.id} value={rev.id}>
@@ -473,7 +473,7 @@ export const HistoryDiff: React.FC<HistoryDiffProps> = ({
             </div>
 
             {/* Change Metrics */}
-            <div className="flex items-center gap-2 font-mono text-xs text-slate-600">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-xs text-slate-600">
               <span className="text-emerald-700 font-bold bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
                 +{diffResult.stats.added} linhas adicionadas
               </span>

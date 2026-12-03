@@ -25,7 +25,10 @@ import {
   saveUnblockRequestToFirestore,
   deleteUnblockRequestFromFirestore,
   subscribeToUnblockRequestsFromFirestore,
+  saveSpamIncidentToFirestore,
+  auth,
 } from '../../firebase';
+import { evaluateClientSpam, recordClientSpamSuccess } from '../../extensions/antiSpamExtension';
 
 interface UnblockProps {
   currentUser: UserSession | null;
@@ -156,9 +159,39 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
     }
   };
 
+  const [formHoneypot, setFormHoneypot] = useState('');
+  const [formSpamError, setFormSpamError] = useState<string | null>(null);
+
   const handleCreateRequest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formUsername.trim() || !formAppeal.trim()) return;
+    setFormSpamError(null);
+
+    const actorKey = auth.currentUser?.uid || currentUser?.id || formUsername.trim();
+    const spamCheck = evaluateClientSpam({
+      content: `${formReason.trim()}\n${formAppeal.trim()}`,
+      title: formUsername.trim(),
+      context: 'unblock_appeal',
+      actorKey,
+      userRole: currentUser?.role,
+      honeypotValue: formHoneypot,
+    });
+    if (spamCheck.blocked) {
+      setFormSpamError(spamCheck.reason);
+      saveSpamIncidentToFirestore({
+        context: 'unblock_appeal',
+        code: spamCheck.code,
+        score: spamCheck.score,
+        threshold: spamCheck.threshold,
+        reason: spamCheck.reason,
+        matchedDomains: spamCheck.matchedDomains,
+        matchedKeywords: spamCheck.matchedKeywords,
+        externalLinkCount: spamCheck.externalLinkCount,
+        actorName: formUsername.trim() || currentUser?.username || 'Solicitante',
+        excerpt: formAppeal.trim().slice(0, 260),
+      }).catch(() => {});
+      return;
+    }
 
     const newReq: UnblockRequest = {
       id: `unb-${Date.now()}`,
@@ -173,12 +206,15 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
 
     // Save directly to Firebase Firestore
     await saveUnblockRequestToFirestore(newReq);
+    recordClientSpamSuccess(actorKey, 'unblock_appeal', formAppeal.trim());
     setRequests(prev => [newReq, ...prev.filter(r => r.id !== newReq.id)]);
     setIsModalOpen(false);
     setFormUsername('');
     setFormBlockedBy('');
     setFormReason('');
     setFormAppeal('');
+    setFormHoneypot('');
+    setFormSpamError(null);
   };
 
   const handleResolve = async (id: string, status: 'deferido' | 'indeferido') => {
@@ -505,7 +541,25 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
               </button>
             </div>
 
-            <form onSubmit={handleCreateRequest} className="space-y-3 text-xs">
+            <form onSubmit={handleCreateRequest} className="space-y-3 text-xs relative">
+              <div
+                aria-hidden="true"
+                className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+              >
+                <input
+                  type="text"
+                  name="website_hp"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formHoneypot}
+                  onChange={e => setFormHoneypot(e.target.value)}
+                />
+              </div>
+              {formSpamError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded text-xs">
+                  {formSpamError}
+                </div>
+              )}
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Nome do Usuário Bloqueado</label>
                 <input

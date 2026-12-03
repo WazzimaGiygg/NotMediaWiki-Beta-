@@ -3,15 +3,28 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     color: #1e293b;
     background-color: #f8fafc;
+    -webkit-tap-highlight-color: rgba(37, 99, 235, 0.14);
   }
 
   html.dark body {
     color: #f1f5f9;
     background-color: #0f172a;
+  }
+
+  button,
+  a,
+  [role="button"],
+  select {
+    touch-action: manipulation;
   }
 
   /* Default justified alignment for article body text without explicit alignment */
@@ -1072,19 +1085,93 @@ html[data-wiki-theme="windows-95"] .wiki-content .wikitable td {
 }
 
 /* ==========================================================================
-   App Platform Mode (Mobile App vs Computer Desktop Mode vs Smart TV)
+   App Platform Mode (Mobile App vs Computer Desktop Mode vs Smart TV) & Mobile
    ========================================================================== */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.wiki-content {
+  overflow-wrap: anywhere;
+}
+
+.wiki-content img,
+.wiki-content video {
+  max-width: 100%;
+  height: auto;
+}
+
+.wiki-content pre,
+.wiki-content .code-block-wrapper {
+  max-width: 100%;
+}
+
+@media (max-width: 639px) {
+  .wiki-content {
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .wiki-content .infobox,
+  .wiki-content .wiki-infobox {
+    float: none !important;
+    clear: both !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    margin-bottom: 1.25rem !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .wiki-content table.wikitable {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+
+  html:not([data-device-mode="desktop"]):not([data-device-mode="tv"]) footer[data-testid="wiki-global-footer"] {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 html[data-device-mode="mobile"] footer[data-testid="wiki-global-footer"] {
-  padding-bottom: 5rem !important;
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px)) !important;
 }
 
 html[data-device-mode="mobile"] main .max-w-7xl {
   max-width: 760px;
 }
 
+html[data-device-mode="mobile"] .wiki-content .infobox,
+html[data-device-mode="mobile"] .wiki-content .wiki-infobox {
+  float: none !important;
+  clear: both !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  margin-bottom: 1.25rem !important;
+}
+
+html[data-device-mode="mobile"] .wiki-content table.wikitable {
+  display: block;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+}
+
 html[data-device-mode="mobile"] main .lg\:grid-cols-12,
 html[data-device-mode="mobile"] main .lg\:grid-cols-3,
-html[data-device-mode="mobile"] main .md\:grid-cols-2 {
+html[data-device-mode="mobile"] main .md\:grid-cols-2,
+html[data-device-mode="mobile"] main .sm\:grid-cols-2 {
   grid-template-columns: minmax(0, 1fr) !important;
 }
 

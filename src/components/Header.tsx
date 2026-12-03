@@ -421,7 +421,7 @@ export const Header: React.FC<HeaderProps> = ({
       const rect = articleEl.getBoundingClientRect();
       const viewportHeight = window.innerHeight;
       const headerEl = document.querySelector('header');
-      const headerHeight = headerEl ? headerEl.offsetHeight : 95;
+      const headerHeight = headerEl ? headerEl.offsetHeight : 76;
 
       const totalDistance = rect.height - viewportHeight + headerHeight;
 
@@ -685,31 +685,31 @@ export const Header: React.FC<HeaderProps> = ({
     currentUser?.role === 'sysop';
 
   const navItems = [
-    { id: 'home', label: 'Página Inicial (Início)' },
-    { id: 'reader', label: 'Artigos (Reader)' },
+    { id: 'home', label: 'Início', title: 'Página Inicial' },
+    { id: 'reader', label: 'Artigos', title: 'Ler Artigos' },
     ...(isSpecialPagesEnabled && isRecentChangesEnabled
-      ? [{ id: 'recent_changes', label: 'Mudanças Recentes' }]
+      ? [{ id: 'recent_changes', label: 'Mudanças Recentes', title: 'Mudanças Recentes' }]
       : []),
-    ...(isSpecialPagesEnabled ? [{ id: 'special', label: 'Páginas Especiais' }] : []),
-    ...(isDirectoryEnabled ? [{ id: 'directory', label: 'Diretório de Usuários' }] : []),
-    { id: 'bureaucrats', label: 'Burocratas' },
-    { id: 'editor', label: 'Wikitext Editor' },
-    ...(isPromoStudioEnabled ? [{ id: 'promo_video', label: 'Vídeo Comercial' }] : []),
-    ...(isAdminOrBureaucrat ? [{ id: 'dev_admin', label: 'Desenvolvedor e Administrador' }] : []),
+    ...(isSpecialPagesEnabled ? [{ id: 'special', label: 'Páginas Especiais', title: 'Páginas Especiais' }] : []),
+    ...(isDirectoryEnabled ? [{ id: 'directory', label: 'Usuários', title: 'Diretório de Usuários' }] : []),
+    { id: 'bureaucrats', label: 'Burocratas', title: 'Conselho de Burocratas' },
+    { id: 'editor', label: 'Editor', title: 'Wikitext Editor' },
+    ...(isPromoStudioEnabled ? [{ id: 'promo_video', label: 'Vídeo Comercial', title: 'Estúdio de Vídeo Comercial' }] : []),
+    ...(isAdminOrBureaucrat ? [{ id: 'dev_admin', label: 'Administração', title: 'Desenvolvedor e Administrador' }] : []),
   ];
 
   return (
     <header className="sticky top-0 z-50 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 shadow-xs transition-colors">
       {/* VPN & Proxy Security Notification on Login */}
       {isGovernanceEnabled && showVpnBanner && vpnStatus && (
-        <div className="bg-rose-600 text-white px-4 py-2 text-xs flex items-center justify-between shadow-xs">
-          <div className="flex items-center gap-2 max-w-5xl">
-            <ShieldAlert className="w-4 h-4 shrink-0 text-rose-200" />
-            <span>
-              <strong>Aviso de Auditoria de Conexão:</strong> VPN ou Proxy detectado no login (IP: {vpnStatus.ip} • ISP: {vpnStatus.isp || vpnStatus.asn} • Risco: {vpnStatus.riskScore}%). Conexões residenciais diretas são recomendadas para salvaguardar a integridade do histórico.
+        <div className="bg-rose-600 text-white px-3 sm:px-5 py-1.5 text-[11px] flex items-center justify-between shadow-xs">
+          <div className="flex items-center gap-1.5 max-w-5xl min-w-0">
+            <ShieldAlert className="w-3.5 h-3.5 shrink-0 text-rose-200" />
+            <span className="truncate">
+              <strong>Auditoria de Conexão:</strong> VPN/Proxy detectado (IP: {vpnStatus.ip} • Risco: {vpnStatus.riskScore}%). Conexão residencial recomendada.
             </span>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() => onSelectView('dev_admin')}
               className="px-2 py-0.5 bg-rose-700 hover:bg-rose-800 text-white rounded text-[11px] font-medium underline cursor-pointer"
@@ -718,7 +718,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
             <button
               onClick={() => setShowVpnBanner(false)}
-              className="p-1 hover:bg-rose-700 rounded text-rose-200 hover:text-white cursor-pointer"
+              className="p-0.5 hover:bg-rose-700 rounded text-rose-200 hover:text-white cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -732,7 +732,7 @@ export const Header: React.FC<HeaderProps> = ({
           role="status"
           aria-live="polite"
           data-testid="followed-article-live-alert"
-          className="bg-blue-600 dark:bg-blue-700 text-white px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 shadow-xs border-b border-blue-700 dark:border-blue-800"
+          className="bg-blue-600 dark:bg-blue-700 text-white px-3 sm:px-5 py-1.5 text-[11px] flex flex-wrap items-center justify-between gap-2 shadow-xs border-b border-blue-700 dark:border-blue-800"
         >
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <span className="relative flex h-2.5 w-2.5 shrink-0">
@@ -816,73 +816,71 @@ export const Header: React.FC<HeaderProps> = ({
       )}
 
       {/* Top Identity & Global Controls */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-15 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 sm:py-0 min-h-11 sm:h-11 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">
         {/* Brand */}
-        <div className="flex items-center gap-3 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => onSelectView('home')}
-              className="flex items-center gap-2.5 text-left group cursor-pointer"
-              title="NotMediaWiki - Ir para a Página Inicial"
-            >
-              <img
-                src="/assets/aistudio/image_370f9ede.png"
-                alt={`${siteTitleConfig.siteTitle} Logo Oficial`}
-                className="w-8.5 h-8.5 object-contain rounded group-hover:scale-105 transition-transform shrink-0 drop-shadow-xs"
-              />
-              <div>
-                <div className="text-sm font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
-                  <span data-testid="header-site-title" className="whitespace-nowrap">
-                    {activeTheme.id === 'wikidiota' ? 'Wikidiota' : siteTitleConfig.siteTitle}
+        <div className="flex items-center shrink-0">
+          <button
+            onClick={() => onSelectView('home')}
+            className="flex items-center gap-2 text-left group cursor-pointer"
+            title="NotMediaWiki - Ir para a Página Inicial"
+          >
+            <img
+              src="/assets/aistudio/image_370f9ede.png"
+              alt={`${siteTitleConfig.siteTitle} Logo Oficial`}
+              className="w-7 h-7 object-contain rounded group-hover:scale-105 transition-transform shrink-0 drop-shadow-xs"
+            />
+            <div className="leading-none">
+              <div className="text-[13px] font-bold tracking-tight text-slate-900 dark:text-slate-100 flex items-center gap-1.5">
+                <span data-testid="header-site-title" className="whitespace-nowrap">
+                  {activeTheme.id === 'wikidiota' ? 'Wikidiota' : siteTitleConfig.siteTitle}
+                </span>
+                {activeTheme.id === 'wikidiota' ? (
+                  <span className="text-[10px] font-mono text-rose-700 whitespace-nowrap hidden md:inline">
+                    · Wikiomite
                   </span>
-                  {activeTheme.id === 'wikidiota' ? (
-                    <span className="text-[11px] font-mono text-rose-700 whitespace-nowrap">
-                      · Wikiomite Foundation (Paródia)
+                ) : (
+                  siteTitleConfig.projectBadge && (
+                    <span className="text-[9px] font-mono font-medium text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-1 py-0.5 rounded border border-purple-200 dark:border-purple-800 whitespace-nowrap hidden md:inline-block leading-none">
+                      {siteTitleConfig.projectBadge}
                     </span>
-                  ) : (
-                    siteTitleConfig.projectBadge && (
-                      <span className="text-[10px] font-mono font-medium text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-1.5 py-0.2 rounded border border-purple-200 dark:border-purple-800 whitespace-nowrap">
-                        {siteTitleConfig.projectBadge}
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-sans hidden sm:flex items-center gap-1">
-                  {activeTheme.id === 'wikidiota' ? (
+                  )
+                )}
+              </div>
+              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans hidden lg:flex items-center gap-1 mt-0.5 leading-none">
+                {activeTheme.id === 'wikidiota' ? (
+                  <>
+                    <span>Sátira Institucional</span>
+                    <span>•</span>
+                  </>
+                ) : (
+                  siteTitleConfig.siteSubtitle && (
                     <>
-                      <span>{siteTitleConfig.siteTitle} • Sátira Institucional</span>
+                      <span className="truncate max-w-36">{siteTitleConfig.siteSubtitle}</span>
                       <span>•</span>
                     </>
-                  ) : (
-                    siteTitleConfig.siteSubtitle && (
-                      <>
-                        <span>{siteTitleConfig.siteSubtitle}</span>
-                        <span>•</span>
-                      </>
-                    )
-                  )}
-                  <a
-                    href={wrapExternalUrl("https://wazzimagiygg.com")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={e => e.stopPropagation()}
-                    className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5"
-                    title="Visitar wazzimagiygg.com"
-                  >
-                    wazzimagiygg.com
-                    <ExternalLink className="w-2.5 h-2.5" />
-                  </a>
-                </div>
+                  )
+                )}
+                <a
+                  href={wrapExternalUrl("https://wazzimagiygg.com")}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={e => e.stopPropagation()}
+                  className="text-blue-600 dark:text-blue-400 hover:underline flex items-center gap-0.5"
+                  title="Visitar wazzimagiygg.com"
+                >
+                  wazzimagiygg.com
+                  <ExternalLink className="w-2.5 h-2.5" />
+                </a>
               </div>
-            </button>
-          </div>
+            </div>
+          </button>
         </div>
 
         {/* Global Instant Search Bar (CirrusSearch) */}
         {isCirrusEnabled ? (
-        <div ref={searchRef} className="relative flex-1 max-w-md">
+        <div ref={searchRef} className="relative order-last basis-full sm:order-none sm:basis-auto sm:flex-1 sm:max-w-sm lg:max-w-md min-w-0">
           <form onSubmit={handleSearchSubmit} className="relative">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
             <input
               ref={inputRef}
               type="text"
@@ -894,12 +892,12 @@ export const Header: React.FC<HeaderProps> = ({
               }}
               onFocus={() => setShowSuggestions(true)}
               onKeyDown={handleInputKeyDown}
-              placeholder={`Pesquisar artigos no ${siteTitleConfig.siteTitle} (ou ID rev-... / diff)...`}
+              placeholder={`Pesquisar artigos no ${siteTitleConfig.siteTitle} (ou rev-... / diff)...`}
               aria-label="Pesquisar artigos, ID de revisão ou link de diff"
-              className="w-full bg-slate-50 dark:bg-slate-800 hover:bg-slate-100/80 dark:hover:bg-slate-750 focus:bg-white dark:focus:bg-slate-800 text-sm text-slate-900 dark:text-slate-100 pl-9 pr-14 py-1.5 rounded border border-slate-200 dark:border-slate-700 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 font-sans"
+              className="w-full h-9 sm:h-7.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100/80 dark:hover:bg-slate-750 focus:bg-white dark:focus:bg-slate-800 text-sm sm:text-xs text-slate-900 dark:text-slate-100 pl-8 pr-11 py-1 rounded-md sm:rounded border border-slate-200 dark:border-slate-700 focus:border-blue-600 focus:ring-1 focus:ring-blue-600 outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 font-sans"
             />
             {isSearching || isResolvingDiff ? (
-              <Loader2 className="w-3.5 h-3.5 absolute right-3 top-1/2 -translate-y-1/2 text-blue-500 animate-spin" />
+              <Loader2 className="w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-blue-500 animate-spin" />
             ) : searchQuery ? (
               <button
                 type="button"
@@ -910,18 +908,15 @@ export const Header: React.FC<HeaderProps> = ({
                   setSelectedIndex(-1);
                   inputRef.current?.focus();
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer"
                 title="Limpar pesquisa"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             ) : (
-              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-0.5 pointer-events-none select-none">
-                <kbd className="text-[10px] font-mono text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-700 px-1 py-0.5 rounded leading-none">
-                  Ctrl
-                </kbd>
-                <kbd className="text-[10px] font-mono text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-700 px-1 py-0.5 rounded leading-none">
-                  K
+              <div className="absolute right-2 top-1/2 -translate-y-1/2 hidden sm:flex items-center gap-0.5 pointer-events-none select-none">
+                <kbd className="text-[9px] font-mono text-slate-400 dark:text-slate-500 bg-slate-100 dark:bg-slate-700/60 border border-slate-200 dark:border-slate-700 px-1 py-0.5 rounded leading-none">
+                  Ctrl K
                 </kbd>
               </div>
             )}
@@ -1176,11 +1171,11 @@ export const Header: React.FC<HeaderProps> = ({
           )}
         </div>
         ) : (
-          <div className="flex-1" />
+          <div className="hidden sm:block sm:flex-1" />
         )}
 
-        {/* Action Controls: Diff Lookup, New Page & Authentication */}
-        <div className="flex items-center gap-2 shrink-0">
+        {/* Action Controls: Diff Lookup, New Page, Utilities & Authentication */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {/* Direct Revision / Diff Lookup Trigger & Popover */}
           <div ref={diffPopoverRef} className="relative">
             <button
@@ -1189,7 +1184,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setIsDiffPopoverOpen(prev => !prev)}
               aria-expanded={isDiffPopoverOpen}
               aria-label="Pesquisar por ID de revisão ou link de diff"
-              className={`px-2.5 py-1.5 border rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap ${
+              className={`h-8 sm:h-7 px-2 border rounded text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
                 isDiffPopoverOpen
                   ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-700 text-blue-700 dark:text-blue-300'
                   : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200'
@@ -1197,11 +1192,11 @@ export const Header: React.FC<HeaderProps> = ({
               title="Pesquisar diretamente por ID de revisão ou link de diff"
             >
               <GitCompare className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span className="hidden md:inline">Diff / Rev</span>
+              <span className="hidden lg:inline">Diff / Rev</span>
             </button>
 
             {isDiffPopoverOpen && (
-              <div className="absolute right-0 mt-2 z-50">
+              <div className="fixed inset-x-3 top-14 sm:inset-auto sm:absolute sm:right-0 sm:top-auto sm:mt-1.5 z-50">
                 <DiffLookupInput
                   variant="compact"
                   activeArticleSlug={activeArticleSlug}
@@ -1216,116 +1211,91 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          {/* Special:Random / Artigo Aleatório Action Button */}
-          {isRandomEnabled && (
-            <button
-              onClick={handleRandomClick}
-              disabled={isLoadingRandom}
-              className="px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap disabled:opacity-50"
-              title="Sortear e abrir uma página aleatória da enciclopédia (Special:Random)"
-            >
-              <Shuffle className={`w-3.5 h-3.5 text-blue-600 dark:text-blue-400 ${isLoadingRandom ? 'animate-spin' : ''}`} />
-              <span className="hidden md:inline">Página Aleatória</span>
-            </button>
-          )}
-
           {/* + Nova Página Button */}
           <button
             onClick={onOpenNewArticle}
-            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+            className="h-8 sm:h-7 px-2 sm:px-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-[11px] font-medium flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
             title="Criar novo artigo enciclopédico"
           >
             <Plus className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Nova Página</span>
           </button>
 
-          {/* Theme Appearance Picker Button (ThemeAppearance extension) */}
-          {themeAppearanceConfig.extensionEnabled &&
-            themeAppearanceConfig.showThemePickerInHeader && (
-              <button
-                id="btn-header-appearance"
-                type="button"
-                onClick={openThemeSelector}
-                className="px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
-                title={`Aparência atual: ${activeTheme.name}. Clique para escolher um tema do Wiki-site.`}
-                aria-label="Selecionar tema de aparência"
-              >
-                <Palette className="w-3.5 h-3.5 text-amber-500" />
-                <span className="hidden xl:inline">{activeTheme.shortLabel}</span>
-              </button>
-            )}
+          {/* Compact Utility Icon Group (Theme, App, Light/Dark) */}
+          {((themeAppearanceConfig.extensionEnabled && themeAppearanceConfig.showThemePickerInHeader) ||
+            isPwaEnabled ||
+            isThemeAppearanceEnabled) && (
+            <div className="flex items-center h-8 sm:h-7 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 divide-x divide-slate-200 dark:divide-slate-700 overflow-hidden">
+              {themeAppearanceConfig.extensionEnabled &&
+                themeAppearanceConfig.showThemePickerInHeader && (
+                  <button
+                    id="btn-header-appearance"
+                    type="button"
+                    onClick={openThemeSelector}
+                    className="w-7 h-full text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                    title={`Aparência atual: ${activeTheme.name}. Clique para escolher um tema.`}
+                    aria-label="Selecionar tema de aparência"
+                  >
+                    <Palette className="w-3.5 h-3.5 text-amber-500" />
+                  </button>
+                )}
 
-          {/* Mobile & Desktop App Option Button */}
-          {isPwaEnabled && (
-            <button
-              id="btn-header-app-options"
-              type="button"
-              onClick={() => {
-                if (onOpenAppOptions) {
-                  onOpenAppOptions();
-                } else if (typeof window !== 'undefined') {
-                  window.dispatchEvent(new CustomEvent('notmediawiki:open-app-modal'));
-                }
-              }}
-              className="px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
-              title="Aplicativo Mobile & para Computador (Instalar ou alternar modo)"
-              aria-label="Opções de aplicativo mobile e computador"
-            >
-              <Smartphone className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
-              <span className="hidden xl:inline">App</span>
-            </button>
-          )}
-
-          {/* Global Light / Dark Quick Toggle */}
-          {isThemeAppearanceEnabled && (
-            <button
-              onClick={toggleDarkMode}
-              disabled={
-                themeAppearanceConfig.extensionEnabled &&
-                !themeAppearanceConfig.allowUserThemeSwitch
-              }
-              className="p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
-              title={
-                themeAppearanceConfig.extensionEnabled &&
-                !themeAppearanceConfig.allowUserThemeSwitch
-                  ? `Tema fixado pelo burocrata: ${activeTheme.name}`
-                  : isDarkMode
-                    ? 'Mudar para Modo Claro'
-                    : 'Mudar para Modo Escuro'
-              }
-              aria-label={isDarkMode ? 'Ativar Modo Claro' : 'Ativar Modo Escuro'}
-            >
-              {isDarkMode ? (
-                <Sun className="w-4 h-4 text-amber-400" />
-              ) : (
-                <Moon className="w-4 h-4 text-slate-600 dark:text-slate-300" />
+              {isPwaEnabled && (
+                <button
+                  id="btn-header-app-options"
+                  type="button"
+                  onClick={() => {
+                    if (onOpenAppOptions) {
+                      onOpenAppOptions();
+                    } else if (typeof window !== 'undefined') {
+                      window.dispatchEvent(new CustomEvent('notmediawiki:open-app-modal'));
+                    }
+                  }}
+                  className="w-7 h-full text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                  title="Aplicativo Mobile & Computador (Instalar ou alternar modo)"
+                  aria-label="Opções de aplicativo mobile e computador"
+                >
+                  <Smartphone className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+                </button>
               )}
-            </button>
+
+              {isThemeAppearanceEnabled && (
+                <button
+                  onClick={toggleDarkMode}
+                  disabled={
+                    themeAppearanceConfig.extensionEnabled &&
+                    !themeAppearanceConfig.allowUserThemeSwitch
+                  }
+                  className="w-7 h-full text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50"
+                  title={
+                    themeAppearanceConfig.extensionEnabled &&
+                    !themeAppearanceConfig.allowUserThemeSwitch
+                      ? `Tema fixado pelo burocrata: ${activeTheme.name}`
+                      : isDarkMode
+                        ? 'Mudar para Modo Claro'
+                        : 'Mudar para Modo Escuro'
+                  }
+                  aria-label={isDarkMode ? 'Ativar Modo Claro' : 'Ativar Modo Escuro'}
+                >
+                  {isDarkMode ? (
+                    <Sun className="w-3.5 h-3.5 text-amber-400" />
+                  ) : (
+                    <Moon className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300" />
+                  )}
+                </button>
+              )}
+            </div>
           )}
 
-          {/* Google Sign-in / Connected State */}
-          {googleUserEmail ? (
-            <div className="flex items-center gap-1.5">
-              <div className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded text-[11px] text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5 hidden md:flex">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span className="truncate max-w-32">{googleUserEmail}</span>
-              </div>
-              <button
-                onClick={handleGoogleLogout}
-                className="p-1.5 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded text-xs transition-colors cursor-pointer"
-                title="Desconectar do Google"
-              >
-                <LogOut className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : (
+          {/* Google Sign-in when unauthenticated, or minimal fallback logout when no profile object */}
+          {!googleUserEmail && !currentUser?.isGoogleUser && (
             <button
               onClick={handleGoogleLogin}
               disabled={isGoogleLoading}
-              className="px-2.5 py-1.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50 whitespace-nowrap"
+              className="h-7 px-2 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 rounded text-[11px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
               title="Autenticar via Google Firebase"
             >
-              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24">
+              <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
                   d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -1347,36 +1317,43 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
+          {googleUserEmail && !currentUser && (
+            <button
+              onClick={handleGoogleLogout}
+              className="w-7 h-7 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 rounded transition-colors cursor-pointer"
+              title={`Conectado como ${googleUserEmail} — Desconectar`}
+              aria-label="Desconectar do Google"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+            </button>
+          )}
+
           {/* Authenticated user actions & profile */}
           {(googleUserEmail || currentUser?.isGoogleUser) && currentUser && (
             <>
-              {/* 3.05.3.af & 3.05.8.b - Checklist Diário & Pontos Mensais Trigger Button */}
+              {/* Checklist & Pontos Mensais */}
               {isChecklistExtEnabled && (
                 <button
                   onClick={onOpenChecklist}
-                  className="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
-                  title="Abrir Checklist Diário e Pontos Mensais (3.05.3.af / 3.05.8.b)"
+                  className="h-7 px-1.5 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/60 dark:hover:bg-amber-900/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded text-[11px] font-mono tabular-nums font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                  title="Checklist Diário e Pontos Mensais"
+                  aria-label={`Checklist Diário: ${monthlyPoints.toFixed(1)} pontos`}
                 >
-                  <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  <span className="hidden sm:inline">Checklist</span>
-                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200">
-                    ⭐ {monthlyPoints.toFixed(1)}
-                  </span>
+                  <Award className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span>{monthlyPoints.toFixed(1)}</span>
                 </button>
               )}
 
-              {/* User Karma Reputation Button */}
+              {/* User Karma Reputation */}
               {currentUser && isKarmaEnabled && (
                 <button
                   onClick={onOpenMyUserPage}
-                  className="px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/60 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
-                  title={`Seu Karma: ${currentUser.karma ?? 10} pontos de reputação baseados em votos positivos`}
+                  className="h-7 px-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300/60 dark:border-amber-700/60 rounded text-[11px] font-mono tabular-nums font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                  title={`Seu Karma: ${currentUser.karma ?? 10} pontos de reputação`}
+                  aria-label={`Karma: ${currentUser.karma ?? 10}`}
                 >
-                  <Zap className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
-                  <span className="hidden sm:inline">Karma</span>
-                  <span className="font-mono text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-amber-200/80 dark:bg-amber-900/80 text-amber-900 dark:text-amber-200">
-                    {currentUser.karma ?? 10}
-                  </span>
+                  <Zap className="w-3 h-3 text-amber-500 fill-amber-500 shrink-0" />
+                  <span>{currentUser.karma ?? 10}</span>
                 </button>
               )}
 
@@ -1392,12 +1369,12 @@ export const Header: React.FC<HeaderProps> = ({
                   }}
                   aria-label="Notificações de artigos seguidos"
                   data-testid="header-notifications-bell"
-                  className="relative p-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs"
+                  className="relative w-7 h-7 flex items-center justify-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
                   title={`Notificações (${watchedArticles.length} artigos seguidos • Push: ${webPushPermission})`}
                 >
-                  <Bell className={`w-4 h-4 ${unreadNotifCount > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-300'}`} />
+                  <Bell className={`w-3.5 h-3.5 ${unreadNotifCount > 0 ? 'text-blue-600 dark:text-blue-400' : 'text-slate-600 dark:text-slate-300'}`} />
                   {unreadNotifCount > 0 && (
-                    <span className="absolute -top-1 -right-1 bg-rose-500 text-white font-bold text-[9px] min-w-4 h-4 px-1 rounded-full flex items-center justify-center animate-pulse shadow-xs">
+                    <span className="absolute -top-1 -right-1 bg-rose-500 text-white font-bold text-[9px] min-w-3.5 h-3.5 px-1 rounded-full flex items-center justify-center shadow-xs">
                       {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
                     </span>
                   )}
@@ -1405,7 +1382,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                 {/* Notifications Popover Dropdown */}
                 {isNotifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl py-2 z-50 text-xs animate-in fade-in slide-in-from-top-2 duration-200">
+                  <div className="fixed inset-x-3 top-14 sm:inset-auto sm:absolute sm:right-0 sm:top-auto sm:mt-2 w-auto sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl py-2 z-50 text-xs animate-in fade-in slide-in-from-top-2 duration-200 max-h-[80dvh] overflow-y-auto">
                     <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800 space-y-1.5">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-slate-100">
@@ -1618,11 +1595,12 @@ export const Header: React.FC<HeaderProps> = ({
               {isChatEnabled && (
                 <button
                   onClick={onOpenChat}
-                  className="px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs whitespace-nowrap"
+                  className="h-7 px-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
                   title="Abrir Chat em Tempo Real com outros usuários"
+                  aria-label="Abrir Chat Comunitário"
                 >
-                  <MessageSquare className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">Chat</span>
+                  <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden xl:inline">Chat</span>
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 </button>
               )}
@@ -1631,30 +1609,22 @@ export const Header: React.FC<HeaderProps> = ({
               <div ref={userMenuRef} className="relative">
                 <button
                   onClick={() => setIsUserMenuOpen(prev => !prev)}
-                  className="flex items-center gap-2 px-2.5 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-xs text-slate-800 dark:text-slate-200 transition-colors cursor-pointer shadow-2xs"
+                  className="h-7 flex items-center gap-1.5 pl-1 pr-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-750 text-[11px] text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
+                  title={`${currentUser?.username || 'Usuário'} (${currentUser?.role || 'editor'}) — Menu da conta`}
+                  aria-label="Abrir menu da conta de usuário"
                 >
-                  <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-[10px] flex items-center justify-center shadow-xs">
+                  <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-indigo-500 to-purple-600 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
                     {currentUser?.avatar || 'U'}
                   </div>
-                  <div className="text-left hidden lg:block">
-                    <div className="font-semibold text-slate-900 dark:text-slate-100 leading-tight flex items-center gap-1">
-                      <span>{currentUser?.username || 'User'}</span>
-                      {currentUser?.userTag && (
-                        <span className="font-mono text-[10px] text-purple-600 dark:text-purple-400 font-bold">
-                          {currentUser.userTag}
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-[10px] text-slate-400 leading-tight capitalize">
-                      {currentUser?.role || 'editor'}
-                    </div>
-                  </div>
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
+                  <span className="hidden xl:inline font-semibold text-slate-900 dark:text-slate-100 max-w-24 truncate">
+                    {currentUser?.username || 'User'}
+                  </span>
+                  <ChevronDown className={`w-3 h-3 text-slate-400 transition-transform ${isUserMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {/* User Dropdown Menu */}
                 {isUserMenuOpen && (
-                  <div className="absolute right-0 mt-2 w-72 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl py-2 z-50 text-xs animate-fade-in space-y-1">
+                  <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg shadow-xl py-2 z-50 text-xs animate-fade-in space-y-1 max-h-[78dvh] overflow-y-auto">
                     <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-900 dark:text-slate-100 text-sm">
@@ -1846,9 +1816,9 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Primary Navigation Bar (Segmented Controls) */}
-      <div className="bg-slate-50/80 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800 px-4 sm:px-6">
-        <div className="max-w-7xl mx-auto flex items-center justify-between overflow-x-auto no-scrollbar py-1">
-          <nav className="flex items-center gap-1">
+      <div className="bg-slate-50/80 dark:bg-slate-900/90 border-t border-slate-200/80 dark:border-slate-800 px-3 sm:px-5">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 overflow-x-auto no-scrollbar py-1 sm:py-0.5 scroll-smooth">
+          <nav className="flex items-center gap-1 sm:gap-0.5">
             {navItems.map(item => {
               const isRecentChangesActive =
                 currentView === 'recent_changes' ||
@@ -1864,7 +1834,8 @@ export const Header: React.FC<HeaderProps> = ({
                   key={item.id}
                   onClick={() => onSelectView(item.id)}
                   data-testid={`nav-item-${item.id}`}
-                  className={`px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                  title={item.title}
+                  className={`px-2.5 sm:px-2 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium rounded transition-colors whitespace-nowrap cursor-pointer ${
                     isActive
                       ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 border border-slate-200 dark:border-slate-700 shadow-2xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
@@ -1881,21 +1852,21 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={handleRandomClick}
                 disabled={isLoadingRandom}
-                className="px-3 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100/60 dark:hover:bg-slate-800/60 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-2.5 sm:px-2 py-1.5 sm:py-1 text-xs sm:text-[11px] font-medium rounded transition-colors whitespace-nowrap text-slate-600 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-slate-100/60 dark:hover:bg-slate-800/60 flex items-center gap-1 cursor-pointer disabled:opacity-50"
                 title="Acessar uma página aleatória da enciclopédia (Special:Random)"
               >
-                <Shuffle className={`w-3.5 h-3.5 text-blue-500 dark:text-blue-400 ${isLoadingRandom ? 'animate-spin' : ''}`} />
+                <Shuffle className={`w-3 h-3 text-blue-500 dark:text-blue-400 ${isLoadingRandom ? 'animate-spin' : ''}`} />
                 <span>Página Aleatória</span>
               </button>
             )}
           </nav>
 
           {/* Quick Context & Reading Progress Indicator */}
-          {currentView === 'reader' ? (
-            <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0 pl-2">
-              <div className="hidden lg:flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-slate-400">
+          {currentView === 'reader' && (
+            <div className="flex items-center gap-2 text-[11px] shrink-0 pl-2">
+              <div className="hidden xl:flex items-center gap-1 font-mono text-slate-500 dark:text-slate-400">
                 <span className="text-slate-400 dark:text-slate-500">Artigo:</span>
-                <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-44">
+                <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-40">
                   {activeArticleSlug || 'MediaWiki'}
                 </span>
               </div>
@@ -1905,32 +1876,25 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   type="button"
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                  className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-medium transition-all cursor-pointer ${
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded border text-[11px] font-medium transition-all cursor-pointer ${
                     activeProgress === 100
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600 shadow-2xs'
+                      : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-600'
                   }`}
                   title="Progresso de leitura do artigo. Clique para voltar ao topo."
                 >
-                  <BookOpen className={`w-3.5 h-3.5 ${activeProgress === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'}`} />
-                  <span className="text-[11px] font-sans hidden sm:inline">Leitura:</span>
-                  <span className="font-mono font-bold text-[11px]">
+                  <BookOpen className={`w-3 h-3 ${activeProgress === 100 ? 'text-emerald-600 dark:text-emerald-400' : 'text-blue-600 dark:text-blue-400'}`} />
+                  <span className="font-sans hidden sm:inline">Leitura:</span>
+                  <span className="font-mono font-bold tabular-nums">
                     {activeProgress}%
                   </span>
                   {activeProgress === 100 ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 ml-0.5" />
+                    <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                   ) : (
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse ml-0.5" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
                   )}
                 </button>
               )}
-            </div>
-          ) : (
-            <div className="hidden lg:flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
-              <span>Article:</span>
-              <span className="font-semibold text-slate-700 dark:text-slate-300 truncate max-w-44">
-                {activeArticleSlug || 'MediaWiki'}
-              </span>
             </div>
           )}
         </div>
@@ -1939,7 +1903,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Reading Progress Bar pinned at the bottom edge of the sticky Header */}
       {currentView === 'reader' && isFocusModeEnabled && (
         <div
-          className="w-full h-1 bg-slate-200/50 dark:bg-slate-800/80 relative overflow-hidden"
+          className="w-full h-0.5 bg-slate-200/50 dark:bg-slate-800/80 relative overflow-hidden"
           role="progressbar"
           aria-valuenow={activeProgress}
           aria-valuemin={0}

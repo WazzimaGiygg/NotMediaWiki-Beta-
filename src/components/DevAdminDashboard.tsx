@@ -27,6 +27,7 @@ import {
   Bot,
   Megaphone,
   Blocks,
+  ShieldBan,
 } from 'lucide-react';
 import { HistoryDiff } from './HistoryDiff';
 import { MeshTopology } from './MeshTopology';
@@ -51,6 +52,7 @@ import { BotAgentManager } from './admin/BotAgentManager';
 import { BotManagementView } from './admin/BotManagementView';
 import { SiteNoticesManager } from './SiteNoticesManager';
 import { DevAdminTemplatesManager } from './DevAdminTemplatesManager';
+import { AntiSpamDashboard } from './admin/AntiSpamDashboard';
 import { UserSession, Article, WikiExtension } from '../types';
 import { api } from '../api';
 import { isFeatureExtensionEnabled } from '../extensions';
@@ -123,6 +125,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   const isChecklistEnabled = isExtensionEnabled ? isExtensionEnabled('DailyChecklist', true) : isFeatureExtensionEnabled('checklist', effectiveExtensions);
   const isGovernanceEnabled = isExtensionEnabled ? isExtensionEnabled('GovernanceAndCompliance', true) : true;
   const isHistoryEnabled = isExtensionEnabled ? isExtensionEnabled('DiffLedger', true) : true;
+  const isSpamBlacklistEnabled = isExtensionEnabled ? isExtensionEnabled('SpamBlacklist', true) : true;
 
   const adminTabs = [
     // Governança, Jurídico & Compliance (Solicitados pelo usuário)
@@ -137,6 +140,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
     { id: 'site_notice', label: 'Avisos Globais (SiteNotice)', icon: Megaphone, badge: 'SiteNotice', category: 'governanca', enabled: true },
     { id: 'templates', label: 'Gerenciar Templates', icon: Blocks, badge: 'Firebase NS10', category: 'governanca', enabled: true },
     { id: 'users', label: 'Gerenciamento de Usuários', icon: Users, badge: 'Moderação', category: 'governanca', enabled: true },
+    { id: 'antispam', label: 'Proteção Anti-Spam', icon: ShieldBan, badge: isSpamBlacklistEnabled ? 'SpamGuard' : 'Desativado', category: 'governanca', enabled: true },
     { id: 'domains', label: 'Domínios Permitidos', icon: Globe, badge: 'Burocrata', category: 'governanca', enabled: true },
     // Sistema, Extensões & Infraestrutura
     { id: 'bots', label: 'Agente de Bots (4.1.1.8T.1)', icon: Bot, badge: isBotsEnabled ? '4.1.1.8T' : 'Desativado', category: 'sistema', enabled: isBotsEnabled },
@@ -353,6 +357,10 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
             currentUser={currentUser}
             onUserChanged={onUserChanged}
           />
+        )}
+
+        {activeTab === 'antispam' && (
+          <AntiSpamDashboard currentUser={currentUser} />
         )}
 
         {activeTab === 'domains' && (

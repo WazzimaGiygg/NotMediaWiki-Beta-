@@ -737,6 +737,46 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidSiteNoticeId(noticeId);
     }
 
+    function isValidSpamIncidentId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSpamIncident(data, incidentId) {
+      return data.keys().hasOnly([
+          'id', 'context', 'code', 'score', 'threshold', 'reason',
+          'matchedDomains', 'matchedKeywords', 'externalLinkCount',
+          'actorId', 'actorName', 'targetSlug', 'excerpt', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'context', 'code', 'score', 'threshold', 'reason',
+          'matchedDomains', 'matchedKeywords', 'externalLinkCount',
+          'actorId', 'actorName', 'excerpt', 'createdAt'
+        ])
+        && data.id is string && data.id == incidentId && isValidSpamIncidentId(data.id)
+        && data.context in ['article_edit', 'article_create', 'chat_message', 'talk_post', 'article_rating', 'unblock_appeal', 'user_page_edit']
+        && data.code is string && data.code.size() > 0 && data.code.size() <= 64
+        && data.score is number && data.score >= 0 && data.score <= 1000
+        && data.threshold is number && data.threshold >= 1 && data.threshold <= 1000
+        && data.reason is string && data.reason.size() > 0 && data.reason.size() <= 500
+        && data.matchedDomains is list && data.matchedDomains.size() <= 20
+        && data.matchedKeywords is list && data.matchedKeywords.size() <= 20
+        && data.externalLinkCount is number && data.externalLinkCount >= 0 && data.externalLinkCount <= 1000
+        && data.actorId is string && data.actorId == request.auth.uid && data.actorId.size() > 0 && data.actorId.size() <= 128
+        && data.actorName is string && data.actorName.size() > 0 && data.actorName.size() <= 128
+        && (!('targetSlug' in data) || (data.targetSlug is string && data.targetSlug.size() <= 255))
+        && data.excerpt is string && data.excerpt.size() <= 500
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+    }
+
+    match /spam_incidents/{incidentId} {
+      allow get, list: if isAdmin() || isModerator();
+      allow create: if isAuthenticated()
+        && isValidSpamIncidentId(incidentId)
+        && isValidSpamIncident(request.resource.data, incidentId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidSpamIncidentId(incidentId);
+    }
+
     // Default Deny
     match /{document=**} {
       allow read, write: if false;

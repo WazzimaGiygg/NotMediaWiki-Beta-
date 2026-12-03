@@ -20,6 +20,13 @@ import {
   EXTENSION_FILE_UPLOAD_ENABLED,
 } from './fileUploadExtension';
 import {
+  getAntiSpamPolicyFromExtensions,
+  evaluateClientSpam,
+  recordClientSpamSuccess,
+  buildSpamBlacklistConfigParams,
+  ANTI_SPAM_STORAGE_KEY,
+} from './antiSpamExtension';
+import {
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,
@@ -81,6 +88,11 @@ export {
   fileUploadExtension,
   getFileUploadConfig,
   EXTENSION_FILE_UPLOAD_ENABLED,
+  getAntiSpamPolicyFromExtensions,
+  evaluateClientSpam,
+  recordClientSpamSuccess,
+  buildSpamBlacklistConfigParams,
+  ANTI_SPAM_STORAGE_KEY,
   PORTAL_EXTENSIONS,
   getPortalsConfig,
   templatesExtension,

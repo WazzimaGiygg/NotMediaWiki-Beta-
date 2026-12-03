@@ -88,7 +88,7 @@ export const DiffLookupInput: React.FC<DiffLookupInputProps> = ({
   if (variant === 'compact') {
     return (
       <div
-        className={`w-80 sm:w-96 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-3.5 text-xs space-y-2.5 ${className}`}
+        className={`w-full sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-2xl p-3.5 text-xs space-y-2.5 ${className}`}
         role="dialog"
         aria-label="Pesquisar por ID de revisão ou link de diff"
         onKeyDown={e => {

@@ -306,18 +306,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-8 font-sans">
+    <div className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-6 sm:space-y-8 font-sans">
       {/* Top Banner / Ticker */}
-      <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4">
+      <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
+        <div className="flex items-start gap-3 sm:gap-4">
           <img
             src="/assets/aistudio/image_370f9ede.png"
             alt={`${siteTitleConfig.siteTitle} Logo Oficial`}
-            className="w-16 h-16 sm:w-20 sm:h-20 object-contain rounded-lg p-1.5 bg-slate-50 border border-slate-200 shadow-xs shrink-0 hover:scale-105 transition-transform"
+            className="w-14 h-14 sm:w-20 sm:h-20 object-contain rounded-lg p-1.5 bg-slate-50 border border-slate-200 shadow-xs shrink-0 hover:scale-105 transition-transform"
           />
-          <div>
-            <div className="flex flex-wrap items-center gap-2 mb-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider font-mono">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5 sm:mb-2">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider font-mono">
                 {siteTitleConfig.siteTitle} · Desenvolvimento de Projetos
               </span>
               {siteTitleConfig.projectBadge && (
@@ -326,7 +326,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </span>
               )}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-3xl font-serif font-black text-slate-900 tracking-tight leading-snug">
               {siteTitleConfig.siteTitle} — Enciclopédia Colaborativa
             </h1>
             <p className="text-sm text-slate-600 mt-1 max-w-2xl leading-relaxed">
@@ -397,9 +397,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       {isHomeCustomizerEnabled && (
       <section className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-xs">
         {/* Section Header with Bureaucrat Info */}
-        <div className="bg-slate-50 px-6 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <Sparkles className="w-4 h-4 text-amber-500" />
+        <div className="bg-slate-50 px-4 sm:px-6 py-3 sm:py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
             <h2 className="text-sm font-bold text-slate-800 font-serif">
               {homeMeta.title || 'Página Inicial da Comunidade'}
             </h2>
@@ -408,7 +408,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </span>
           </div>
 
-          <div className="flex items-center gap-3 text-xs text-slate-500">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-slate-500">
             <span className="flex items-center gap-1.5">
               <Shield className="w-3.5 h-3.5 text-purple-600" />
               Personalizado por:{' '}
@@ -432,7 +432,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {/* Rendered Bureaucrat HTML */}
-        <div className="p-6 sm:p-8">
+        <div className="p-4 sm:p-8">
           <div
             className="prose prose-slate max-w-none text-slate-800 leading-relaxed font-sans"
             dangerouslySetInnerHTML={{ __html: homeMeta.htmlContent }}
@@ -443,7 +443,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* DOSSIÊ ESPECIAL: Investigação LGPD e Marco Civil sobre a Wikipédia e WMF */}
       {isGovernanceEnabled && (
-      <section className="bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 text-white border border-rose-900/60 rounded-xl p-6 sm:p-7 shadow-md">
+      <section className="bg-gradient-to-br from-rose-950 via-slate-900 to-slate-950 text-white border border-rose-900/60 rounded-xl p-4 sm:p-7 shadow-md">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
           <div className="space-y-2.5 max-w-3xl">
             <div className="flex flex-wrap items-center gap-2">
@@ -492,8 +492,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* SECTION 2: Artigos Recentes (Recent Articles from Firebase) */}
       <div className="space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-          <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pb-2 border-b border-slate-200">
+          <div className="flex flex-wrap items-center gap-2">
             <BookOpen className="w-5 h-5 text-blue-600" />
             <h2 className="text-lg font-serif font-bold text-slate-900">
               Artigos Recentes
@@ -677,19 +677,19 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
       {/* BUREAUCRAT HTML EDITOR MODAL */}
       {isHomeCustomizerEnabled && isEditorOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl shadow-2xl border border-slate-300 w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
+          <div className="bg-white rounded-xl shadow-2xl border border-slate-300 w-full max-w-5xl max-h-[94dvh] flex flex-col overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             {/* Modal Header */}
-            <div className="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-purple-600/30 border border-purple-500/40 rounded-lg">
+            <div className="bg-slate-900 text-white px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2 bg-purple-600/30 border border-purple-500/40 rounded-lg shrink-0">
                   <Code2 className="w-5 h-5 text-purple-300" />
                 </div>
-                <div>
-                  <h3 className="font-serif font-bold text-base">
+                <div className="min-w-0">
+                  <h3 className="font-serif font-bold text-sm sm:text-base truncate">
                     Personalização da Página Inicial em HTML
                   </h3>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-[11px] sm:text-xs text-slate-400 truncate">
                     Modo Burocrata • O HTML inserido será renderizado diretamente na tela inicial do sistema
                   </p>
                 </div>
@@ -697,15 +697,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
               <button
                 onClick={() => setIsEditorOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer"
+                className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Toolbar & Templates */}
-            <div className="bg-slate-50 border-b border-slate-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2">
+            <div className="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-slate-700">Modelos Prontos:</span>
                 <button
                   type="button"
@@ -763,7 +763,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             {/* Quick Tag Snippets */}
-            <div className="bg-white border-b border-slate-100 px-6 py-2 flex flex-wrap items-center gap-2 text-xs">
+            <div className="bg-white border-b border-slate-100 px-4 sm:px-6 py-2 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
               <span className="text-[11px] text-slate-500 font-medium">Inserir tag:</span>
               <button
                 type="button"
@@ -810,7 +810,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             {/* Modal Body: Code and/or Preview */}
-            <div className="flex-1 overflow-hidden p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="flex-1 overflow-y-auto md:overflow-hidden p-4 sm:p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
               {/* Code Area */}
               {(activeEditorTab === 'code' || activeEditorTab === 'split') && (
                 <div className={`flex flex-col h-full ${activeEditorTab === 'code' ? 'md:col-span-2' : ''}`}>
@@ -825,8 +825,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <textarea
                     value={editingHtml}
                     onChange={e => setEditingHtml(e.target.value)}
-                    rows={16}
-                    className="flex-1 w-full bg-slate-900 text-emerald-400 font-mono text-xs p-4 rounded-lg border border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-purple-500 resize-none leading-relaxed"
+                    rows={12}
+                    className="flex-1 w-full min-h-[200px] bg-slate-900 text-emerald-400 font-mono text-sm sm:text-xs p-3 sm:p-4 rounded-lg border border-slate-700 focus:outline-hidden focus:ring-2 focus:ring-purple-500 resize-none leading-relaxed"
                     placeholder="Digite o código HTML customizado..."
                     spellCheck={false}
                   />
@@ -845,7 +845,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                       ● Renderizado
                     </span>
                   </div>
-                  <div className="flex-1 w-full border border-slate-200 rounded-lg p-5 overflow-y-auto bg-white shadow-inner">
+                  <div className="flex-1 w-full min-h-[200px] border border-slate-200 rounded-lg p-4 sm:p-5 overflow-y-auto bg-white shadow-inner">
                     <div
                       className="prose prose-slate max-w-none text-slate-800 text-xs leading-relaxed"
                       dangerouslySetInnerHTML={{ __html: editingHtml }}
@@ -856,14 +856,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </div>
 
             {/* Modal Footer */}
-            <div className="bg-slate-50 border-t border-slate-200 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2">
+            <div className="bg-slate-50 border-t border-slate-200 px-4 sm:px-6 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <input
                   type="text"
                   value={editingTitle}
                   onChange={e => setEditingTitle(e.target.value)}
                   placeholder="Título da Seção Inicial"
-                  className="px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-800 font-medium w-64"
+                  className="px-3 py-1.5 bg-white border border-slate-300 rounded text-sm sm:text-xs text-slate-800 font-medium w-full sm:w-64"
                 />
                 <button
                   type="button"
@@ -875,7 +875,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </button>
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end">
                 {saveSuccess && (
                   <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1 animate-in fade-in">
                     <CheckCircle2 className="w-4 h-4 text-emerald-500" />

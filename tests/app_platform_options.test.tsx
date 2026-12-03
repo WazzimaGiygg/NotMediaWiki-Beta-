@@ -38,6 +38,8 @@ vi.mock('firebase/firestore', () => ({
 import { AppInstallModal } from '../src/components/AppInstallModal';
 import { MobileAppNavBar } from '../src/components/MobileAppNavBar';
 import { WikiFooter } from '../src/components/WikiFooter';
+import { Header } from '../src/components/Header';
+import { ChatDrawer } from '../src/components/ChatDrawer';
 import { DEFAULT_EXTENSIONS } from '../src/data/defaultExtensions';
 import { getSiteTitleConfig } from '../src/extensions/siteTitleExtension';
 import { getThemeAppearanceConfig } from '../src/extensions/themeAppearanceExtension';
@@ -186,8 +188,10 @@ describe('Mobile & Desktop App Options (PWA & Platform Mode)', () => {
 
     expect(mobileNavHtml).toContain('data-testid="mobile-app-bottom-nav"');
     expect(mobileNavHtml).toContain('class="flex ');
+    expect(mobileNavHtml).toContain('env(safe-area-inset-bottom)');
     expect(mobileNavHtml).toContain('Início');
     expect(mobileNavHtml).toContain('Artigo');
+    expect(mobileNavHtml).toContain('Buscar');
     expect(mobileNavHtml).toContain('Aleatória');
     expect(mobileNavHtml).toContain('App');
 
@@ -237,5 +241,39 @@ describe('Mobile & Desktop App Options (PWA & Platform Mode)', () => {
     expect(footerHtml).toContain('Modo Smart TV');
     expect(footerHtml).toContain('id="btn-footer-install-app"');
     expect(footerHtml).toContain('App Mobile / Computador');
+  });
+
+  it('configures responsive mobile layout rules in Header, ChatDrawer, and index.css', () => {
+    const headerHtml = renderToStaticMarkup(
+      <Header
+        currentView="home"
+        onSelectView={vi.fn()}
+        currentUser={null}
+        onUserChanged={vi.fn()}
+        onNavigateArticle={vi.fn()}
+        onOpenSearch={vi.fn()}
+        onOpenNewArticle={vi.fn()}
+        activeArticleSlug="MediaWiki"
+      />
+    );
+    expect(headerHtml).toContain('flex-wrap sm:flex-nowrap');
+    expect(headerHtml).toContain('order-last basis-full sm:order-none');
+
+    const chatHtml = renderToStaticMarkup(
+      <ChatDrawer
+        currentUser={null}
+        isOpen={true}
+        onClose={vi.fn()}
+      />
+    );
+    expect(chatHtml).toContain('inset-2 sm:inset-auto');
+    expect(chatHtml).toContain('h-[calc(100dvh-1rem)]');
+
+    const cssPath = path.resolve(process.cwd(), 'src/index.css');
+    const css = fs.readFileSync(cssPath, 'utf-8');
+    expect(css).toContain('.no-scrollbar');
+    expect(css).toContain('html[data-device-mode="mobile"] .wiki-content .infobox');
+    expect(css).toContain('overflow-x: auto;');
+    expect(css).toContain('env(safe-area-inset-bottom');
   });
 });

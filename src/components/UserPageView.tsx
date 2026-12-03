@@ -52,7 +52,10 @@ import {
   subscribeToMonthlyPoints,
   getTodayDateString,
   getCurrentMonthString,
+  saveSpamIncidentToFirestore,
+  auth,
 } from '../firebase';
+import { evaluateClientSpam, recordClientSpamSuccess } from '../extensions/antiSpamExtension';
 
 import { buildArticleDiffHash } from '../utils/diffLinks';
 
@@ -102,6 +105,7 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
 
   // Talk Page Message State
   const [newTalkText, setNewTalkText] = useState('');
+  const [talkHoneypot, setTalkHoneypot] = useState('');
   const [isSendingTalk, setIsSendingTalk] = useState(false);
 
   const isOwner = currentUser?.id === targetUser.id;
@@ -244,6 +248,33 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
     if (!userPage) return;
     setIsSaving(true);
     setStatusFeedback(null);
+    const actorKey = auth.currentUser?.uid || currentUser?.id || 'anon-userpage';
+    const spamCheck = evaluateClientSpam({
+      content: editedWikitext,
+      title: userPage.slug,
+      context: 'user_page_edit',
+      actorKey,
+      userRole: currentUser?.role,
+    });
+    if (spamCheck.blocked) {
+      saveSpamIncidentToFirestore({
+        context: 'user_page_edit',
+        code: spamCheck.code,
+        score: spamCheck.score,
+        threshold: spamCheck.threshold,
+        reason: spamCheck.reason,
+        matchedDomains: spamCheck.matchedDomains,
+        matchedKeywords: spamCheck.matchedKeywords,
+        externalLinkCount: spamCheck.externalLinkCount,
+        actorName: currentUser?.username || 'Editor',
+        targetSlug: userPage.slug,
+        excerpt: editedWikitext.slice(0, 280),
+      }).catch(() => {});
+      setStatusFeedback({ type: 'error', text: spamCheck.reason });
+      setIsSaving(false);
+      return;
+    }
+
     try {
       const updated: UserPage = {
         ...userPage,
@@ -251,6 +282,7 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
         updatedAt: new Date().toISOString(),
       };
       await saveUserPageToFirestore(updated);
+      recordClientSpamSuccess(actorKey, 'user_page_edit', editedWikitext);
       setUserPage(updated);
       setIsEditing(false);
       setStatusFeedback({ type: 'success', text: 'Página de usuário atualizada com sucesso no Firestore!' });
@@ -264,6 +296,32 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
   const handleSendTalkMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!userPage || !newTalkText.trim() || !currentUser) return;
+
+    const actorKey = auth.currentUser?.uid || currentUser.id;
+    const spamCheck = evaluateClientSpam({
+      content: newTalkText.trim(),
+      context: 'talk_post',
+      actorKey,
+      userRole: currentUser.role,
+      honeypotValue: talkHoneypot,
+    });
+    if (spamCheck.blocked) {
+      saveSpamIncidentToFirestore({
+        context: 'talk_post',
+        code: spamCheck.code,
+        score: spamCheck.score,
+        threshold: spamCheck.threshold,
+        reason: spamCheck.reason,
+        matchedDomains: spamCheck.matchedDomains,
+        matchedKeywords: spamCheck.matchedKeywords,
+        externalLinkCount: spamCheck.externalLinkCount,
+        actorName: currentUser.username,
+        targetSlug: userPage.slug,
+        excerpt: newTalkText.trim().slice(0, 260),
+      }).catch(() => {});
+      setStatusFeedback({ type: 'error', text: spamCheck.reason });
+      return;
+    }
 
     setIsSendingTalk(true);
     setStatusFeedback(null);
@@ -280,8 +338,10 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
 
     try {
       await addUserPageTalkPost(userPage.id, post);
+      recordClientSpamSuccess(actorKey, 'talk_post', post.text);
       setUserPage(prev => (prev ? { ...prev, talkPosts: [...(prev.talkPosts || []), post] } : null));
       setNewTalkText('');
+      setTalkHoneypot('');
     } catch (err: any) {
       setStatusFeedback({ type: 'error', text: `Erro ao postar na discussão do usuário: ${err.message}` });
     } finally {
@@ -1282,7 +1342,20 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
 
             {/* Leave a message form */}
             {currentUser ? (
-              <form onSubmit={handleSendTalkMessage} className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+              <form onSubmit={handleSendTalkMessage} className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2 relative">
+                <div
+                  aria-hidden="true"
+                  className="absolute -left-[9999px] top-auto w-px h-px overflow-hidden opacity-0 pointer-events-none"
+                >
+                  <input
+                    type="text"
+                    name="website_hp"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    value={talkHoneypot}
+                    onChange={e => setTalkHoneypot(e.target.value)}
+                  />
+                </div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Deixar uma mensagem pública para {targetUser.username}:
                 </label>

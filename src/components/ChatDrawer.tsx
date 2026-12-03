@@ -6,6 +6,8 @@ import {
   Search,
   Users,
   AlertCircle,
+  ChevronLeft,
+  ShieldCheck,
 } from 'lucide-react';
 import { UserSession, DirectChat, ChatMessage } from '../types';
 import {
@@ -16,7 +18,9 @@ import {
   sendChatMessageToFirestore,
   createOrGetDirectChat,
   fetchUsersFromFirestore,
+  saveSpamIncidentToFirestore,
 } from '../firebase';
+import { evaluateClientSpam, recordClientSpamSuccess } from '../extensions/antiSpamExtension';
 
 interface ChatDrawerProps {
   currentUser: UserSession | null;
@@ -44,6 +48,9 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [allRegisteredUsers, setAllRegisteredUsers] = useState<UserSession[]>([]);
 
+  // Mobile pane toggle ('list' | 'thread') so <640px doesn't squeeze sidebar + thread
+  const [mobilePane, setMobilePane] = useState<'list' | 'thread'>('list');
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeUserId = auth.currentUser?.uid || currentUser?.id || '';
 
@@ -53,6 +60,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     setMessages([]);
     setChats([]);
     setChatError(null);
+    setMobilePane('list');
   }, [currentUser?.id]);
 
   // 1. Load user chats from Firestore
@@ -109,6 +117,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     createOrGetDirectChat(currentUser, targetUserForNewChat)
       .then(chat => {
         setActiveChat(chat);
+        setMobilePane('thread');
         onClearTargetUser?.();
       })
       .catch(err => {
@@ -162,6 +171,31 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     }
 
     const text = newMessageText.trim();
+    const actorKey = auth.currentUser.uid || currentUser.id;
+    const spamCheck = evaluateClientSpam({
+      content: text,
+      context: 'chat_message',
+      actorKey,
+      userRole: currentUser.role,
+    });
+    if (spamCheck.blocked) {
+      setChatError(spamCheck.reason);
+      saveSpamIncidentToFirestore({
+        context: 'chat_message',
+        code: spamCheck.code,
+        score: spamCheck.score,
+        threshold: spamCheck.threshold,
+        reason: spamCheck.reason,
+        matchedDomains: spamCheck.matchedDomains,
+        matchedKeywords: spamCheck.matchedKeywords,
+        externalLinkCount: spamCheck.externalLinkCount,
+        actorName: currentUser.username,
+        targetSlug: `chat:${activeChat.id}`,
+        excerpt: text.slice(0, 240),
+      }).catch(() => {});
+      return;
+    }
+
     setNewMessageText('');
     setIsSending(true);
     setChatError(null);
@@ -177,6 +211,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         text,
         read: false,
       });
+      recordClientSpamSuccess(actorKey, 'chat_message', text);
       scrollToBottom();
     } catch {
       setNewMessageText(text);
@@ -195,6 +230,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     try {
       const chat = await createOrGetDirectChat(currentUser, targetUser);
       setActiveChat(chat);
+      setMobilePane('thread');
       setSearchQuery('');
     } catch {
       setChatError('Não foi possível iniciar a conversa com este usuário.');
@@ -225,46 +261,56 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 w-full sm:w-[540px] h-[580px] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div className="fixed inset-2 sm:inset-auto sm:bottom-4 sm:right-4 z-50 w-auto sm:w-[540px] h-[calc(100dvh-1rem)] sm:h-[580px] sm:max-h-[calc(100dvh-2rem)] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
       {/* Chat Window Header */}
-      <div className="bg-slate-900 text-white p-3.5 flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow-xs">
+      <div className="bg-slate-900 text-white p-3 sm:p-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center font-bold text-xs text-white shadow-xs shrink-0">
             <MessageSquare className="w-4 h-4" />
           </div>
-          <div>
-            <div className="text-xs font-bold leading-tight flex items-center gap-1.5">
-              <span>Chat Comunitário em Tempo Real</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="min-w-0">
+            <div className="text-xs font-bold leading-tight flex items-center gap-1.5 truncate">
+              <span className="truncate">Chat Comunitário em Tempo Real</span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
             </div>
-            <div className="text-[10px] text-slate-400 leading-tight">
-              Sincronizado no Firebase Firestore • Mensagens instantâneas
+            <div className="text-[10px] text-slate-400 leading-tight truncate flex items-center gap-1.5">
+              <span className="truncate">Sincronizado no Firebase Firestore • Mensagens instantâneas</span>
+              <span className="inline-flex items-center gap-0.5 text-emerald-300 font-semibold shrink-0" title="Proteção Anti-Spam ativa neste chat">
+                <ShieldCheck className="w-3 h-3" />
+                Anti-Spam
+              </span>
             </div>
           </div>
         </div>
 
         <button
+          type="button"
           onClick={onClose}
-          className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+          aria-label="Fechar chat"
+          className="p-2 sm:p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer shrink-0"
         >
           <X className="w-4 h-4" />
         </button>
       </div>
 
       {/* Main Body */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Left Sidebar: Conversations & User Search */}
-        <div className="w-48 sm:w-56 border-r border-slate-200 dark:border-slate-800 flex flex-col bg-slate-50/60 dark:bg-slate-900/60 shrink-0">
+        <div
+          className={`${
+            mobilePane === 'list' ? 'flex' : 'hidden sm:flex'
+          } w-full sm:w-56 border-r border-slate-200 dark:border-slate-800 flex-col bg-slate-50/60 dark:bg-slate-900/60 shrink-0 min-h-0`}
+        >
           {/* User Search Input */}
           <div className="p-2 border-b border-slate-200 dark:border-slate-800">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-3.5 h-3.5 absolute left-2.5 sm:left-2 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 placeholder="Buscar usuário..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-7 pr-2 py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-[11px] text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500"
+                className="w-full pl-8 sm:pl-7 pr-2 py-2 sm:py-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-sm sm:text-[11px] text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500"
               />
             </div>
           </div>
@@ -307,8 +353,12 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                 return (
                   <button
                     key={chat.id}
-                    onClick={() => setActiveChat(chat)}
-                    className={`w-full text-left p-2.5 transition-colors flex items-center gap-2.5 cursor-pointer ${
+                    type="button"
+                    onClick={() => {
+                      setActiveChat(chat);
+                      setMobilePane('thread');
+                    }}
+                    className={`w-full text-left p-3 sm:p-2.5 transition-colors flex items-center gap-2.5 cursor-pointer ${
                       isSelected
                         ? 'bg-indigo-50 dark:bg-indigo-950/60 border-l-2 border-indigo-600'
                         : 'hover:bg-slate-100/60 dark:hover:bg-slate-800/60'
@@ -343,7 +393,11 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
         </div>
 
         {/* Right Pane: Active Chat Messages Thread */}
-        <div className="flex-1 flex flex-col bg-white dark:bg-slate-900">
+        <div
+          className={`${
+            mobilePane === 'thread' ? 'flex' : 'hidden sm:flex'
+          } flex-1 flex-col bg-white dark:bg-slate-900 min-w-0 min-h-0`}
+        >
           {chatError && (
             <div className="mx-3 mt-2 px-3 py-2 rounded-md bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-200 text-[11px] flex items-center justify-between gap-2 shrink-0">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -363,18 +417,27 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
           {activeChat ? (
             <>
               {/* Active Chat Header */}
-              <div className="p-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50 shrink-0">
-                <div className="flex items-center gap-2">
+              <div className="p-2.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-900/50 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setMobilePane('list')}
+                    className="sm:hidden inline-flex items-center gap-0.5 px-2 py-1.5 min-h-[36px] rounded-md text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 cursor-pointer shrink-0"
+                    aria-label="Voltar para lista de conversas"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                    <span>Conversas</span>
+                  </button>
                   <div className="w-7 h-7 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
                     {getRecipientInfo(activeChat).avatar}
                   </div>
-                  <div>
-                    <div className="font-bold text-slate-800 dark:text-slate-100 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-bold text-slate-800 dark:text-slate-100 text-xs truncate">
                       {getRecipientInfo(activeChat).name}
                     </div>
                     <div className="text-[10px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span>Conexão ativa no Firestore</span>
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                      <span className="truncate">Conexão ativa no Firestore</span>
                     </div>
                   </div>
                 </div>
@@ -420,15 +483,15 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
               <form onSubmit={handleSendMessage} className="p-2 border-t border-slate-200 dark:border-slate-800 flex gap-2 shrink-0">
                 <input
                   type="text"
-                  placeholder="Digite sua mensagem (Enter para enviar)..."
+                  placeholder="Digite sua mensagem..."
                   value={newMessageText}
                   onChange={e => setNewMessageText(e.target.value)}
-                  className="flex-1 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-xs text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="flex-1 min-w-0 px-3 py-2 sm:py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-sm sm:text-xs text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500"
                 />
                 <button
                   type="submit"
                   disabled={isSending || !newMessageText.trim()}
-                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 sm:py-1.5 min-h-[38px] sm:min-h-0 bg-indigo-600 hover:bg-indigo-700 text-white rounded-md text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50 shrink-0"
                 >
                   <Send className="w-3.5 h-3.5" />
                   <span>Enviar</span>

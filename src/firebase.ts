@@ -32,6 +32,7 @@ import {
 import { buildInitialUserPageWikitext } from './utils/infoboxUser';
 import { parseTitle } from './utils/namespaces';
 import { extractCategoriesAndSortKeys } from './utils/wikiCategories';
+import type { SpamIncidentRecord } from './extensions/antiSpamExtension';
 import {
   Article,
   Revision,
@@ -4485,6 +4486,77 @@ export async function deleteSiteNoticeFromFirestore(
   }
 }
 
+// =============================================================================
+// MULTI-LAYER ANTI-SPAM INCIDENT AUDIT LOGS (/spam_incidents)
+// =============================================================================
 
+export async function saveSpamIncidentToFirestore(
+  incident: Omit<SpamIncidentRecord, 'id' | 'createdAt' | 'actorId'> & { actorId?: string }
+): Promise<SpamIncidentRecord | null> {
+  const firebaseUser = auth.currentUser;
+  if (!firebaseUser) {
+    return null;
+  }
 
+  const incidentId = `spam-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+  const nowIso = new Date().toISOString();
+  const payload: SpamIncidentRecord = {
+    id: incidentId,
+    context: incident.context,
+    code: String(incident.code || 'SPAM_BLOCKED').slice(0, 64),
+    score: Math.max(0, Math.min(1000, Number(incident.score) || 0)),
+    threshold: Math.max(1, Math.min(1000, Number(incident.threshold) || 60)),
+    reason: String(incident.reason || 'Bloqueado pelo filtro anti-spam').slice(0, 500),
+    matchedDomains: (incident.matchedDomains || []).slice(0, 20).map(d => String(d).slice(0, 160)),
+    matchedKeywords: (incident.matchedKeywords || []).slice(0, 20).map(k => String(k).slice(0, 120)),
+    externalLinkCount: Math.max(0, Math.min(1000, Number(incident.externalLinkCount) || 0)),
+    actorId: firebaseUser.uid,
+    actorName: String(incident.actorName || firebaseUser.displayName || 'Usuário').trim().slice(0, 128) || 'Usuário',
+    excerpt: String(incident.excerpt || '').replace(/\s+/g, ' ').trim().slice(0, 400),
+    createdAt: nowIso,
+    ...(incident.targetSlug ? { targetSlug: String(incident.targetSlug).slice(0, 255) } : {}),
+  };
 
+  try {
+    await setDoc(doc(db, 'spam_incidents', incidentId), payload);
+    writeSystemLog({
+      level: 'WARN',
+      service: 'AntiSpamGuard',
+      message: `Bloqueio anti-spam (${payload.code}, score ${payload.score}/${payload.threshold}) em ${payload.context} por "${payload.actorName}"`,
+      details: {
+        incidentId,
+        context: payload.context,
+        code: payload.code,
+        matchedDomains: payload.matchedDomains,
+        targetSlug: payload.targetSlug,
+      },
+    }).catch(() => {});
+    return payload;
+  } catch (err) {
+    console.warn('Could not persist spam incident to Firestore:', err);
+    return null;
+  }
+}
+
+export async function fetchSpamIncidentsFromFirestore(maxItems = 80): Promise<SpamIncidentRecord[]> {
+  try {
+    const q = query(
+      collection(db, 'spam_incidents'),
+      orderBy('createdAt', 'desc'),
+      limit(Math.max(1, Math.min(200, maxItems)))
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map(d => d.data() as SpamIncidentRecord);
+  } catch (err) {
+    console.warn('Could not fetch spam_incidents from Firestore:', err);
+    return [];
+  }
+}
+
+export async function deleteSpamIncidentFromFirestore(incidentId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'spam_incidents', incidentId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `spam_incidents/${incidentId}`);
+  }
+}

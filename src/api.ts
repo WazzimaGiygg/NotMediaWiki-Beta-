@@ -57,6 +57,12 @@ import {
 } from './utils/wikiCategories';
 import { parseDiffLookupInput } from './utils/diffLinks';
 import { isRuntimeExtensionEnabled } from './extensions';
+import {
+  evaluateClientSpam,
+  recordClientSpamSuccess,
+  SpamIncidentRecord,
+} from './extensions/antiSpamExtension';
+import type { AntiSpamPolicy, SpamAnalysisResult, SpamCheckContext } from './utils/antiSpamEngine';
 import { LGPD_INVESTIGATION_ARTICLE } from './data/lgpdInvestigationArticle';
 import {
   TEMPLATE_EXAMPLE_ARTICLE,
@@ -97,6 +103,9 @@ import {
   deleteSiteNoticeFromFirestore,
   subscribeToSiteNoticesFromFirestore,
   SaveSiteNoticeInput,
+  saveSpamIncidentToFirestore,
+  fetchSpamIncidentsFromFirestore,
+  deleteSpamIncidentFromFirestore,
   auth,
 } from './firebase';
 
@@ -401,9 +410,40 @@ export const api = {
     isMinor?: boolean;
     namespace?: number;
     authorUser?: UserSession | null;
+    honeypotValue?: string;
   }): Promise<{ article: Article; revision: Revision; event: WikiEvent }> {
+    const actorKey =
+      auth.currentUser?.uid || payload.authorUser?.id || payload.authorUser?.username || 'anon-editor';
+    const spamCheck = evaluateClientSpam({
+      content: payload.wikitext || '',
+      title: payload.title || '',
+      comment: payload.comment || '',
+      context: 'article_edit',
+      actorKey,
+      userRole: payload.authorUser?.role,
+      honeypotValue: payload.honeypotValue,
+    });
+
+    if (spamCheck.blocked) {
+      saveSpamIncidentToFirestore({
+        context: 'article_edit',
+        code: spamCheck.code,
+        score: spamCheck.score,
+        threshold: spamCheck.threshold,
+        reason: spamCheck.reason,
+        matchedDomains: spamCheck.matchedDomains,
+        matchedKeywords: spamCheck.matchedKeywords,
+        externalLinkCount: spamCheck.externalLinkCount,
+        actorName: payload.authorUser?.username || 'Editor',
+        targetSlug: payload.slug,
+        excerpt: `${payload.title}: ${payload.wikitext}`.slice(0, 300),
+      }).catch(() => {});
+      throw new Error(spamCheck.reason);
+    }
+
     // 1. Save directly into Firebase Firestore (Single Source of Truth)
     const result = await saveArticleToFirestore(payload);
+    recordClientSpamSuccess(actorKey, 'article_edit', payload.wikitext || '');
 
     // 2. Dispatch notification records & FCM Web Push multicast to users following this article
     const pushPayload = {
@@ -1383,5 +1423,37 @@ export const api = {
       body: JSON.stringify({ query }),
     });
   },
+
+  // Anti-Spam Policy, Incident Logs & Sandbox Verification
+  async getAntiSpamStatus(): Promise<any> {
+    return safeFetch(`${BASE_URL}/security/antispam/status`);
+  },
+
+  async updateServerAntiSpamPolicy(policy: Partial<AntiSpamPolicy>): Promise<{ success: boolean; policy: AntiSpamPolicy }> {
+    return safeFetch(`${BASE_URL}/security/antispam`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(policy),
+    });
+  },
+
+  async checkServerAntiSpam(payload: {
+    content: string;
+    title?: string;
+    comment?: string;
+    context?: SpamCheckContext;
+    honeypotValue?: string;
+  }): Promise<{ success: boolean; result: SpamAnalysisResult }> {
+    return safeFetch(`${BASE_URL}/security/antispam/check`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  fetchSpamIncidents: (maxItems?: number): Promise<SpamIncidentRecord[]> =>
+    fetchSpamIncidentsFromFirestore(maxItems),
+  deleteSpamIncident: (incidentId: string): Promise<void> =>
+    deleteSpamIncidentFromFirestore(incidentId),
 };
 
