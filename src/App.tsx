@@ -41,8 +41,14 @@ import { MobileAppNavBar } from './components/MobileAppNavBar';
 import { useAppPlatformMode } from './hooks/usePWAInstall';
 import { isRuntimeExtensionEnabled } from './extensions';
 import { getChatbotBlockerConfig } from './extensions/chatbotBlockerExtension';
+import { getGeoIpBlockerConfig } from './extensions/geoIpBlockerExtension';
 import { detectChatbotClientAccess } from './utils/chatbotGuard';
+import {
+  ClientGeoCheckResult,
+  probeAndEvaluateClientGeoConnection,
+} from './utils/geoIpClient';
 import { ChatbotBlockedScreen } from './components/ChatbotBlockedScreen';
+import { GeoBlockedScreen } from './components/GeoBlockedScreen';
 import {
   buildArticleDiffHash,
   parseArticleDiffHash,
@@ -136,6 +142,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
     siteTitleConfig,
     maintenanceConfig,
     chatbotBlockerConfig,
+    geoIpBlockerConfig,
     saveExtension,
     retryLoadExtensions,
     isExtensionEnabled,
@@ -143,6 +150,30 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
 
   const resolvedChatbotConfig = chatbotBlockerConfig || getChatbotBlockerConfig(extensions);
   const chatbotAccessCheck = detectChatbotClientAccess(resolvedChatbotConfig);
+  const resolvedGeoConfig = geoIpBlockerConfig || getGeoIpBlockerConfig(extensions);
+  const [geoBlockCheck, setGeoBlockCheck] = useState<ClientGeoCheckResult | null>(null);
+
+  const geoPolicySignature = `${resolvedGeoConfig.isActive}|${resolvedGeoConfig.blockedCities.join(',')}|${resolvedGeoConfig.blockedCidrs.join(',')}`;
+
+  useEffect(() => {
+    let active = true;
+    if (!resolvedGeoConfig.isActive) {
+      setGeoBlockCheck(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    probeAndEvaluateClientGeoConnection(resolvedGeoConfig)
+      .then(result => {
+        if (active) setGeoBlockCheck(result);
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, [geoPolicySignature]);
 
   const isParodyBannerEnabled = isExtensionEnabled ? isExtensionEnabled('WikidiotaParodyBanner', true) : true;
   const isGoogleOneTapEnabled = isExtensionEnabled ? isExtensionEnabled('GoogleOneTapQuickLogin', true) : true;
@@ -687,6 +718,19 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         blockMessage={resolvedChatbotConfig.blockMessage}
         matchedAgent={chatbotAccessCheck.matchedAgent}
         reason={chatbotAccessCheck.reason}
+      />
+    );
+  }
+
+  if (geoBlockCheck?.blocked) {
+    return (
+      <GeoBlockedScreen
+        siteTitle={siteTitleConfig.siteTitle}
+        blockMessage={geoBlockCheck.blockMessage}
+        matchedCity={geoBlockCheck.matchedCity}
+        matchedCidr={geoBlockCheck.matchedCidr}
+        detectedCity={geoBlockCheck.detectedCity}
+        reason={geoBlockCheck.reason}
       />
     );
   }
