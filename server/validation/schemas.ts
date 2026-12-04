@@ -113,3 +113,96 @@ export const antiSpamCheckSchema = z.object({
   honeypotValue: z.string().max(500).optional(),
 });
 
+export const accountTelemetrySchema = z.object({
+  browserTimezone: z.string().max(64).optional(),
+  screenProfile: z.string().max(64).optional(),
+  language: z.string().max(32).optional(),
+  asn: z.string().max(128).optional(),
+  city: z.string().max(128).optional(),
+  countryCode: z.string().max(16).optional(),
+  canvasSignatureHash: z.string().max(128).optional(),
+  webglSignatureHash: z.string().max(128).optional(),
+  hardwareProfileHash: z.string().max(128).optional(),
+  isVpn: z.boolean().optional(),
+});
+
+export const linkedAccountEvaluateSchema = z.object({
+  minPairScore: z.number().int().min(15).max(95).optional(),
+  clusterThreshold: z.number().int().min(25).max(95).optional(),
+  temporalWindowMinutes: z.number().int().min(5).max(720).optional(),
+  includeDeclaredAlts: z.boolean().optional(),
+  enableIdfAttenuation: z.boolean().optional(),
+  enableExculpatorySignals: z.boolean().optional(),
+  users: z.array(z.any()).max(300).optional(),
+  telemetry: z.array(z.any()).max(300).optional(),
+});
+
+export const accountVerificationUpdateSchema = z.object({
+  username: z.string().min(1).max(128).optional(),
+  verificationStatus: z.enum([
+    'nao_verificada',
+    'em_analise',
+    'verificada_legitima',
+    'conta_alternativa_declarada',
+    'suspeita_vinculo',
+    'fantoche_confirmado',
+    'bloqueada_evasao',
+  ]),
+  trustLevel: z.enum(['alto', 'medio', 'baixo', 'restrito']).optional(),
+  declaredPrimaryAccount: z.string().max(128).optional(),
+  notes: z.string().max(1000).optional(),
+});
+
+export const linkedPairStatusSchema = z.object({
+  status: z.enum([
+    'pendente',
+    'confirmado_vinculo',
+    'conta_alternativa_legitima',
+    'descartado_falso_positivo',
+    'sancionado',
+  ]),
+  investigationId: z.string().max(128).optional(),
+  notes: z.string().max(1000).optional(),
+});
+
+export const checkUserRangeBlockCreateSchema = z.object({
+  pattern: z.string().min(2).max(128).regex(/^[a-zA-Z0-9.:/\-]+$/, {
+    message: 'Padrão CIDR ou ASN inválido',
+  }),
+  blockType: z.enum(['cidr', 'asn']),
+  scope: z.enum(['account_creation', 'editing', 'full_access']).default('editing'),
+  reason: z.string().min(3).max(500),
+  relatedCaseCode: z.string().max(64).optional(),
+  expiresInHours: z.number().int().min(1).max(87600).optional(),
+});
+
+export const checkUserRangeBlockToggleSchema = z.object({
+  active: z.boolean(),
+});
+
+export const checkUserCompareSchema = z.object({
+  accountAId: z.string().min(1).max(128),
+  accountBId: z.string().min(1).max(128),
+  justification: z.string().min(3).max(500).optional(),
+  temporalWindowMinutes: z.number().int().min(5).max(720).optional(),
+  enableIdfAttenuation: z.boolean().optional(),
+  enableExculpatorySignals: z.boolean().optional(),
+});
+
+export const checkUserAuditLogCreateSchema = z.object({
+  action: z.enum([
+    'target_query',
+    'auto_link_scan',
+    'pair_disposition',
+    'verification_update',
+    'range_block_create',
+    'range_block_toggle',
+    'account_compare',
+    'dossier_export',
+    'case_action',
+  ]),
+  target: z.string().min(1).max(255),
+  justification: z.string().min(3).max(500),
+  resultSummary: z.string().max(1000).default(''),
+});
+

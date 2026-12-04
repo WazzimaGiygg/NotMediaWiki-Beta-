@@ -20,9 +20,26 @@ import {
   Fingerprint,
   Scale,
 } from 'lucide-react';
-import { UserSession, UserRole } from '../types';
+import { UserSession, UserRole, AccountVerificationRecord, AccountVerificationStatus } from '../types';
 import { api } from '../api';
-import { syncMediaWikiToFirestore, syncAllUsersWithFirestore, subscribeToFirestoreUsers } from '../firebase';
+import {
+  syncMediaWikiToFirestore,
+  syncAllUsersWithFirestore,
+  subscribeToFirestoreUsers,
+  fetchAccountVerificationsFromFirestore,
+  subscribeToAccountVerificationsFromFirestore,
+} from '../firebase';
+import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
+
+const VERIFICATION_BADGES: Record<AccountVerificationStatus, { label: string; cls: string }> = {
+  nao_verificada: { label: 'Não Verificada', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
+  em_analise: { label: 'Em Análise', cls: 'bg-amber-50 text-amber-800 border-amber-200' },
+  verificada_legitima: { label: 'Verificada', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  conta_alternativa_declarada: { label: 'Alt Declarada', cls: 'bg-sky-50 text-sky-700 border-sky-200' },
+  suspeita_vinculo: { label: 'Vínculo Suspeito', cls: 'bg-orange-50 text-orange-800 border-orange-200' },
+  fantoche_confirmado: { label: 'Fantoche Confirmado', cls: 'bg-rose-100 text-rose-800 border-rose-300' },
+  bloqueada_evasao: { label: 'Evasão de Bloqueio', cls: 'bg-red-100 text-red-900 border-red-300' },
+};
 
 interface UserManagementProps {
   currentUser: UserSession | null;
@@ -37,10 +54,12 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [providerFilter, setProviderFilter] = useState<string>('all');
   const [isSyncingFirebase, setIsSyncingFirebase] = useState(false);
+  const [verificationsMap, setVerificationsMap] = useState<Map<string, AccountVerificationRecord>>(new Map());
 
   // Ban Modal state
   const [banModalUser, setBanModalUser] = useState<UserSession | null>(null);
   const [banReason, setBanReason] = useState('Vandalismo ou quebra de diretrizes comunitárias');
+  const [banComplianceAck, setBanComplianceAck] = useState(false);
   const [isBanning, setIsBanning] = useState(false);
 
   // New User Modal state
@@ -119,6 +138,14 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
   useEffect(() => {
     fetchUsers();
 
+    fetchAccountVerificationsFromFirestore()
+      .then(list => {
+        const map = new Map<string, AccountVerificationRecord>();
+        list.forEach(item => map.set(item.userId, item));
+        setVerificationsMap(map);
+      })
+      .catch(() => {});
+
     const unsubscribe = subscribeToFirestoreUsers(
       liveUsers => {
         // Exclude any mock users
@@ -131,8 +158,18 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
       }
     );
 
+    const unsubVerifications = subscribeToAccountVerificationsFromFirestore(
+      list => {
+        const map = new Map<string, AccountVerificationRecord>();
+        list.forEach(item => map.set(item.userId, item));
+        setVerificationsMap(map);
+      },
+      () => {}
+    );
+
     return () => {
       unsubscribe();
+      unsubVerifications();
     };
   }, []);
 
@@ -511,6 +548,8 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
         </div>
       </div>
 
+      <RegulatoryDecisionNotice context="ban_moderation" variant="banner" compact />
+
       {/* Users Table */}
       <div className="border border-slate-200 rounded bg-white overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
@@ -584,6 +623,24 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                                   Google
                                 </span>
                               )}
+                              {(() => {
+                                const verif = verificationsMap.get(user.id);
+                                if (!verif) return null;
+                                if (verif.verificationStatus === 'nao_verificada' && verif.autoRiskScore <= 0) {
+                                  return null;
+                                }
+                                const badge = VERIFICATION_BADGES[verif.verificationStatus];
+                                return (
+                                  <span
+                                    className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.2 rounded border ${badge.cls}`}
+                                    title={verif.evidenceSummary}
+                                  >
+                                    <Fingerprint className="w-2.5 h-2.5" />
+                                    {badge.label}
+                                    {verif.autoRiskScore >= 35 ? ` (${verif.autoRiskScore}%)` : ''}
+                                  </span>
+                                );
+                              })()}
                             </div>
                             {user.email && (
                               <div className="text-[11px] text-slate-400 font-mono">{user.email}</div>
@@ -687,6 +744,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                               onClick={() => {
                                 setBanModalUser(user);
                                 setBanReason('Vandalismo ou quebra de diretrizes comunitárias');
+                                setBanComplianceAck(false);
                               }}
                               disabled={isCurrent}
                               className="px-2.5 py-1 text-[11px] font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 rounded border border-rose-200 transition-colors flex items-center gap-1 disabled:opacity-40"
@@ -696,6 +754,23 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                               Banir
                             </button>
                           )}
+
+                          {/* Quick CheckUser Verification & Link Inspection */}
+                          <button
+                            onClick={() => {
+                              try {
+                                localStorage.setItem('checkuser_focus_target', user.username);
+                              } catch {
+                                // Ignore storage errors
+                              }
+                              window.location.hash = '#/checkuser';
+                            }}
+                            className="px-2.5 py-1 text-[11px] font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded transition-colors flex items-center gap-1 cursor-pointer"
+                            title="Verificar conta e avaliar possíveis vínculos no CheckUser"
+                          >
+                            <Fingerprint className="w-3 h-3 text-indigo-600" />
+                            Verificar / Vínculos
+                          </button>
 
                           {/* Delete from Firebase button */}
                           <button
@@ -775,6 +850,14 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                 />
               </div>
 
+              <RegulatoryDecisionNotice
+                context="ban_moderation"
+                variant="pre_decision"
+                requireAcknowledgment
+                acknowledged={banComplianceAck}
+                onAcknowledgedChange={setBanComplianceAck}
+              />
+
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -786,7 +869,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                 <button
                   type="button"
                   onClick={handleConfirmBan}
-                  disabled={isBanning}
+                  disabled={isBanning || !banComplianceAck}
                   className="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-medium transition-colors shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Lock className="w-3.5 h-3.5" />

@@ -66,7 +66,18 @@ import {
   UserContributionItem,
   SiteNotice,
   SiteNoticeSeverity,
+  AccountTelemetrySnapshot,
+  AccountVerificationRecord,
+  LinkedAccountEvaluation,
+  CheckUserRangeBlock,
+  CheckUserAuditLog,
+  CheckUserAuditAction,
 } from './types';
+import {
+  extractSubnetPrefix,
+  extractUserAgentFamily,
+  hashTelemetryToken,
+} from './utils/accountLinkEvaluator';
 import {
   buildValidSiteNoticeId,
   sanitizeSiteNoticeUrl,
@@ -282,6 +293,9 @@ export async function syncFirebaseUserToSession(fbUser: FirebaseUser): Promise<U
     }
   } catch {}
 
+  // Persist anonymized session telemetry for automated CheckUser correlation
+  recordAccountTelemetryToFirestore(userProfile).catch(() => {});
+
   return userProfile;
 }
 
@@ -355,6 +369,8 @@ export async function resolveCurrentFirestoreUser(fbUser: FirebaseUser): Promise
       } catch (pageErr) {
         console.warn('Notice: Could not verify user talk page welcome message:', pageErr);
       }
+
+      recordAccountTelemetryToFirestore(resolvedUser).catch(() => {});
 
       return resolvedUser;
     }
@@ -4560,3 +4576,501 @@ export async function deleteSpamIncidentFromFirestore(incidentId: string): Promi
     handleFirestoreError(err, OperationType.DELETE, `spam_incidents/${incidentId}`);
   }
 }
+
+// =============================================================================
+// CHECKUSER TELEMETRY, ACCOUNT VERIFICATION & LINKED-ACCOUNT EVALUATION
+// =============================================================================
+
+function computeClientHardwareVectors(): {
+  canvasSignatureHash?: string;
+  webglSignatureHash?: string;
+  hardwareProfileHash?: string;
+} {
+  if (typeof document === 'undefined' || typeof navigator === 'undefined') {
+    return {};
+  }
+
+  let canvasSignatureHash: string | undefined;
+  let webglSignatureHash: string | undefined;
+
+  try {
+    const canvas = document.createElement('canvas');
+    if (canvas && typeof canvas.getContext === 'function') {
+      canvas.width = 180;
+      canvas.height = 36;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.textBaseline = 'top';
+        ctx.font = '14px "Arial"';
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, 0, 180, 36);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('NotMediaWiki_CheckUser_v2', 4, 8);
+        const dataUrl = typeof canvas.toDataURL === 'function' ? canvas.toDataURL() : '';
+        if (dataUrl && dataUrl.length > 32) {
+          canvasSignatureHash = hashTelemetryToken(`cvs:${dataUrl.slice(-96)}`);
+        }
+      }
+      const gl = (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')) as any;
+      if (gl && typeof gl.getParameter === 'function') {
+        const dbg = typeof gl.getExtension === 'function' ? gl.getExtension('WEBGL_debug_renderer_info') : null;
+        const vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+        const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+        const combined = `${vendor || ''}|${renderer || ''}`.trim();
+        if (combined && combined !== '|') {
+          webglSignatureHash = hashTelemetryToken(`wgl:${combined}`);
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback when Canvas/WebGL is restricted or unavailable
+  }
+
+  const nav = navigator as any;
+  const hwTokens = [
+    nav.platform || '',
+    String(nav.hardwareConcurrency || ''),
+    String(nav.deviceMemory || ''),
+    String(nav.maxTouchPoints ?? ''),
+    Array.isArray(nav.languages) ? nav.languages.slice(0, 3).join(',') : nav.language || '',
+    typeof window !== 'undefined' ? String(window.devicePixelRatio || 1) : '1',
+  ]
+    .filter(Boolean)
+    .join('|');
+
+  const hardwareProfileHash = hwTokens ? hashTelemetryToken(`hw:${hwTokens}`) : undefined;
+  return { canvasSignatureHash, webglSignatureHash, hardwareProfileHash };
+}
+
+export function buildClientAccountTelemetrySnapshot(
+  user: Pick<UserSession, 'id' | 'username'>,
+  vpnLog?: Partial<VpnDetectionLog> | null
+): AccountTelemetrySnapshot {
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  const scr = typeof window !== 'undefined' ? window.screen : undefined;
+  const tz =
+    vpnLog?.browserTimezone ||
+    (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : '') ||
+    'UTC';
+  const ua = nav?.userAgent || 'Unknown/Browser';
+  const userAgentFamily = extractUserAgentFamily(ua);
+  const screenProfile = scr ? `${scr.width}x${scr.height}x${scr.colorDepth || 24}` : '1920x1080x24';
+  const language = nav?.language || 'pt-BR';
+  const hw = nav && 'hardwareConcurrency' in nav ? String((nav as any).hardwareConcurrency || '') : '';
+  const vectors = computeClientHardwareVectors();
+  const deviceSignatureHash = hashTelemetryToken(
+    `dev:${userAgentFamily}|${screenProfile}|${language}|${tz}|${hw}|${vectors.hardwareProfileHash || ''}`
+  );
+  const rawIp = vpnLog?.ip && vpnLog.ip !== '127.0.0.1' ? vpnLog.ip : '';
+  const ipHash = rawIp ? hashTelemetryToken(`ip:${rawIp}`) : '';
+  const subnetPrefix = rawIp ? extractSubnetPrefix(rawIp) : 'desconhecido';
+  const webrtcHash = vpnLog?.webrtcLeakIp
+    ? hashTelemetryToken(`webrtc:${vpnLog.webrtcLeakIp}`)
+    : undefined;
+
+  const snap: AccountTelemetrySnapshot = {
+    id: user.id,
+    userId: user.id,
+    username: String(user.username || user.id).slice(0, 128),
+    ipHash,
+    subnetPrefix,
+    asn: String(vpnLog?.asn || 'AS-CLIENT-ISP').slice(0, 128),
+    isp: String(vpnLog?.isp || '').slice(0, 255),
+    city: String(vpnLog?.city || '').slice(0, 128),
+    countryCode: String(vpnLog?.countryCode || '').slice(0, 16),
+    browserTimezone: String(tz).slice(0, 64),
+    userAgentFamily: String(userAgentFamily).slice(0, 128),
+    screenProfile: String(screenProfile).slice(0, 64),
+    language: String(language).slice(0, 32),
+    deviceSignatureHash,
+    deviceHistory: [deviceSignatureHash],
+    ...(subnetPrefix !== 'desconhecido' ? { subnetHistory: [subnetPrefix] } : {}),
+    ...(vectors.canvasSignatureHash ? { canvasSignatureHash: vectors.canvasSignatureHash } : {}),
+    ...(vectors.webglSignatureHash ? { webglSignatureHash: vectors.webglSignatureHash } : {}),
+    ...(vectors.hardwareProfileHash ? { hardwareProfileHash: vectors.hardwareProfileHash } : {}),
+    lastSeenAt: new Date().toISOString(),
+  };
+
+  if (webrtcHash) snap.webrtcHash = webrtcHash;
+  if (typeof vpnLog?.timezoneMismatch === 'boolean') snap.timezoneMismatch = vpnLog.timezoneMismatch;
+  if (typeof vpnLog?.isVpn === 'boolean') snap.isVpn = vpnLog.isVpn;
+
+  return snap;
+}
+
+export async function recordAccountTelemetryToFirestore(
+  user: Pick<UserSession, 'id' | 'username'>,
+  vpnLog?: Partial<VpnDetectionLog> | null
+): Promise<AccountTelemetrySnapshot | null> {
+  const firebaseUser = auth.currentUser;
+  if (!firebaseUser || firebaseUser.uid !== user.id) {
+    return null;
+  }
+
+  const payload = buildClientAccountTelemetrySnapshot(user, vpnLog);
+  try {
+    const ref = doc(db, 'account_telemetry', user.id);
+    const existingSnap = await getDoc(ref).catch(() => null);
+    if (existingSnap?.exists()) {
+      const prev = existingSnap.data() as AccountTelemetrySnapshot;
+      const mergedSubnets = Array.from(
+        new Set([
+          ...(payload.subnetPrefix !== 'desconhecido' ? [payload.subnetPrefix] : []),
+          ...(Array.isArray(prev.subnetHistory) ? prev.subnetHistory : []),
+          ...(prev.subnetPrefix && prev.subnetPrefix !== 'desconhecido' ? [prev.subnetPrefix] : []),
+        ])
+      ).slice(0, 6);
+      const mergedDevices = Array.from(
+        new Set([
+          payload.deviceSignatureHash,
+          ...(Array.isArray(prev.deviceHistory) ? prev.deviceHistory : []),
+          ...(prev.deviceSignatureHash ? [prev.deviceSignatureHash] : []),
+        ])
+      ).slice(0, 4);
+      if (mergedSubnets.length > 0) payload.subnetHistory = mergedSubnets;
+      if (mergedDevices.length > 0) payload.deviceHistory = mergedDevices;
+    }
+    await setDoc(ref, payload, { merge: true });
+    return payload;
+  } catch (err) {
+    console.warn('Could not persist account_telemetry to Firestore:', err);
+    return null;
+  }
+}
+
+export async function fetchAccountTelemetriesFromFirestore(): Promise<AccountTelemetrySnapshot[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'account_telemetry'), limit(200)));
+    return snap.docs.map(d => d.data() as AccountTelemetrySnapshot);
+  } catch (err) {
+    console.warn('Could not fetch account_telemetry from Firestore:', err);
+    return [];
+  }
+}
+
+export async function fetchAccountVerificationsFromFirestore(): Promise<AccountVerificationRecord[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'account_verifications'), limit(250)));
+    return snap.docs.map(d => d.data() as AccountVerificationRecord);
+  } catch (err) {
+    console.warn('Could not fetch account_verifications from Firestore:', err);
+    return [];
+  }
+}
+
+export async function saveAccountVerificationToFirestore(
+  record: AccountVerificationRecord
+): Promise<void> {
+  const path = 'account_verifications';
+  const cleanPayload: AccountVerificationRecord = {
+    id: String(record.id || record.userId).slice(0, 280),
+    userId: String(record.userId).slice(0, 128),
+    username: String(record.username || record.userId).slice(0, 128),
+    verificationStatus: record.verificationStatus,
+    trustLevel: record.trustLevel,
+    autoRiskScore: Math.max(0, Math.min(100, Math.round(Number(record.autoRiskScore) || 0))),
+    linkedAccountIds: (record.linkedAccountIds || []).slice(0, 25).map(v => String(v).slice(0, 128)),
+    linkedUsernames: (record.linkedUsernames || []).slice(0, 25).map(v => String(v).slice(0, 128)),
+    evidenceSummary: String(record.evidenceSummary || '').slice(0, 1000),
+    autoEvaluatedAt: String(record.autoEvaluatedAt || new Date().toISOString()).slice(0, 64),
+    updatedAt: String(record.updatedAt || new Date().toISOString()).slice(0, 64),
+    ...(record.precisionConfidence ? { precisionConfidence: record.precisionConfidence } : {}),
+    ...(record.declaredPrimaryAccount
+      ? { declaredPrimaryAccount: String(record.declaredPrimaryAccount).slice(0, 128) }
+      : {}),
+    ...(record.reviewedBy ? { reviewedBy: String(record.reviewedBy).slice(0, 128) } : {}),
+    ...(record.reviewedByUid ? { reviewedByUid: String(record.reviewedByUid).slice(0, 128) } : {}),
+    ...(record.reviewedAt ? { reviewedAt: String(record.reviewedAt).slice(0, 64) } : {}),
+    ...(record.notes ? { notes: String(record.notes).slice(0, 1000) } : {}),
+  };
+
+  try {
+    await setDoc(doc(db, path, cleanPayload.id), cleanPayload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `${path}/${cleanPayload.id}`);
+  }
+}
+
+export function subscribeToAccountVerificationsFromFirestore(
+  onUpdate: (items: AccountVerificationRecord[]) => void,
+  onError?: (err: any) => void
+) {
+  const path = 'account_verifications';
+  return onSnapshot(
+    query(collection(db, path), limit(250)),
+    snap => {
+      onUpdate(snap.docs.map(d => d.data() as AccountVerificationRecord));
+    },
+    err => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function deleteAccountVerificationFromFirestore(userId: string): Promise<void> {
+  const path = 'account_verifications';
+  try {
+    await deleteDoc(doc(db, path, userId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `${path}/${userId}`);
+  }
+}
+
+export async function fetchLinkedAccountEvaluationsFromFirestore(): Promise<LinkedAccountEvaluation[]> {
+  try {
+    const snap = await getDocs(query(collection(db, 'linked_account_evaluations'), limit(250)));
+    return snap.docs
+      .map(d => d.data() as LinkedAccountEvaluation)
+      .sort((a, b) => b.score - a.score);
+  } catch (err) {
+    console.warn('Could not fetch linked_account_evaluations from Firestore:', err);
+    return [];
+  }
+}
+
+export async function saveLinkedAccountEvaluationToFirestore(
+  evaluation: LinkedAccountEvaluation
+): Promise<void> {
+  const path = 'linked_account_evaluations';
+  const cleanPayload: LinkedAccountEvaluation = {
+    id: String(evaluation.id).slice(0, 280),
+    accountAId: String(evaluation.accountAId).slice(0, 128),
+    accountAName: String(evaluation.accountAName).slice(0, 128),
+    accountBId: String(evaluation.accountBId).slice(0, 128),
+    accountBName: String(evaluation.accountBName).slice(0, 128),
+    score: Math.max(0, Math.min(100, Math.round(Number(evaluation.score) || 0))),
+    severity: evaluation.severity,
+    status: evaluation.status,
+    signalSummaries: (evaluation.signalSummaries || []).slice(0, 20).map(s => String(s).slice(0, 240)),
+    signalCategories: (evaluation.signalCategories || []).slice(0, 10),
+    hasBanEvasion: Boolean(evaluation.hasBanEvasion),
+    summary: String(evaluation.summary || '').slice(0, 1000),
+    evaluatedAt: String(evaluation.evaluatedAt || new Date().toISOString()).slice(0, 64),
+    ...(evaluation.precisionLevel ? { precisionLevel: evaluation.precisionLevel } : {}),
+    ...(evaluation.falsePositiveRisk ? { falsePositiveRisk: evaluation.falsePositiveRisk } : {}),
+    ...(typeof evaluation.distinctCategoriesCount === 'number'
+      ? { distinctCategoriesCount: Math.max(0, Math.min(10, evaluation.distinctCategoriesCount)) }
+      : {}),
+    ...(Array.isArray(evaluation.exculpatorySummaries) && evaluation.exculpatorySummaries.length > 0
+      ? {
+          exculpatorySummaries: evaluation.exculpatorySummaries
+            .slice(0, 10)
+            .map(s => String(s).slice(0, 240)),
+        }
+      : {}),
+    ...(Array.isArray(evaluation.idfDilutedSignals) && evaluation.idfDilutedSignals.length > 0
+      ? {
+          idfDilutedSignals: evaluation.idfDilutedSignals
+            .slice(0, 10)
+            .map(s => String(s).slice(0, 128)),
+        }
+      : {}),
+    ...(evaluation.precisionSummary
+      ? { precisionSummary: String(evaluation.precisionSummary).slice(0, 500) }
+      : {}),
+    ...(typeof evaluation.stylometrySimilarity === 'number'
+      ? { stylometrySimilarity: Math.max(0, Math.min(100, Math.round(evaluation.stylometrySimilarity))) }
+      : {}),
+    ...(evaluation.investigationId
+      ? { investigationId: String(evaluation.investigationId).slice(0, 128) }
+      : {}),
+    ...(evaluation.reviewedBy ? { reviewedBy: String(evaluation.reviewedBy).slice(0, 128) } : {}),
+    ...(evaluation.reviewedByUid
+      ? { reviewedByUid: String(evaluation.reviewedByUid).slice(0, 128) }
+      : {}),
+    ...(evaluation.reviewedAt ? { reviewedAt: String(evaluation.reviewedAt).slice(0, 64) } : {}),
+    ...(evaluation.notes ? { notes: String(evaluation.notes).slice(0, 1000) } : {}),
+  };
+
+  try {
+    await setDoc(doc(db, path, cleanPayload.id), cleanPayload);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `${path}/${cleanPayload.id}`);
+  }
+}
+
+export function subscribeToLinkedAccountEvaluationsFromFirestore(
+  onUpdate: (items: LinkedAccountEvaluation[]) => void,
+  onError?: (err: any) => void
+) {
+  const path = 'linked_account_evaluations';
+  return onSnapshot(
+    query(collection(db, path), limit(250)),
+    snap => {
+      const list = snap.docs.map(d => d.data() as LinkedAccountEvaluation);
+      list.sort((a, b) => b.score - a.score);
+      onUpdate(list);
+    },
+    err => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function deleteLinkedAccountEvaluationFromFirestore(evalId: string): Promise<void> {
+  const path = 'linked_account_evaluations';
+  try {
+    await deleteDoc(doc(db, path, evalId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `${path}/${evalId}`);
+  }
+}
+
+export async function fetchRecentArticleVotesFromFirestore(maxItems = 200): Promise<ArticleVote[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'article_votes'), limit(Math.max(1, Math.min(300, maxItems))))
+    );
+    return snap.docs.map(d => d.data() as ArticleVote);
+  } catch (err) {
+    console.warn('Could not fetch article_votes for CheckUser correlation:', err);
+    return [];
+  }
+}
+
+// =============================================================================
+// CHECKUSER RANGE BLOCKS (/checkuser_range_blocks) & AUDIT LOG (/checkuser_audit_logs)
+// =============================================================================
+
+export async function fetchCheckUserRangeBlocksFromFirestore(): Promise<CheckUserRangeBlock[]> {
+  try {
+    const snap = await getDocs(
+      query(collection(db, 'checkuser_range_blocks'), orderBy('createdAt', 'desc'), limit(200))
+    );
+    return snap.docs.map(d => d.data() as CheckUserRangeBlock);
+  } catch (err) {
+    console.warn('Could not fetch checkuser_range_blocks from Firestore:', err);
+    return [];
+  }
+}
+
+export async function saveCheckUserRangeBlockToFirestore(
+  block: CheckUserRangeBlock
+): Promise<CheckUserRangeBlock> {
+  const path = 'checkuser_range_blocks';
+  const firebaseUser = auth.currentUser;
+  const nowIso = new Date().toISOString();
+  const cleanId = String(block.id || `rb-${Date.now().toString(36)}`)
+    .replace(/[^a-zA-Z0-9_.-]/g, '_')
+    .slice(0, 128);
+
+  const payload: CheckUserRangeBlock = {
+    id: cleanId,
+    pattern: String(block.pattern || '').trim().slice(0, 128),
+    blockType: block.blockType,
+    scope: block.scope,
+    reason: String(block.reason || 'Bloqueio preventivo CheckUser').trim().slice(0, 500),
+    active: Boolean(block.active),
+    hitCount: Math.max(0, Math.min(1_000_000, Math.round(Number(block.hitCount) || 0))),
+    createdBy: String(block.createdBy || firebaseUser?.displayName || 'CheckUser').slice(0, 128),
+    createdByUid: String(block.createdByUid || firebaseUser?.uid || 'system').slice(0, 128),
+    createdAt: String(block.createdAt || nowIso).slice(0, 64),
+    updatedAt: String(block.updatedAt || nowIso).slice(0, 64),
+    ...(block.relatedCaseCode
+      ? { relatedCaseCode: String(block.relatedCaseCode).trim().slice(0, 64) }
+      : {}),
+    ...(block.expiresAt ? { expiresAt: String(block.expiresAt).trim().slice(0, 64) } : {}),
+  };
+
+  try {
+    await setDoc(doc(db, path, cleanId), payload);
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `${path}/${cleanId}`);
+  }
+}
+
+export function subscribeToCheckUserRangeBlocksFromFirestore(
+  onUpdate: (blocks: CheckUserRangeBlock[]) => void,
+  onError?: (err: any) => void
+) {
+  const path = 'checkuser_range_blocks';
+  return onSnapshot(
+    query(collection(db, path), orderBy('createdAt', 'desc'), limit(200)),
+    snap => {
+      onUpdate(snap.docs.map(d => d.data() as CheckUserRangeBlock));
+    },
+    err => {
+      if (onError) onError(err);
+    }
+  );
+}
+
+export async function deleteCheckUserRangeBlockFromFirestore(blockId: string): Promise<void> {
+  const path = 'checkuser_range_blocks';
+  try {
+    await deleteDoc(doc(db, path, blockId));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, `${path}/${blockId}`);
+  }
+}
+
+export async function recordCheckUserAuditLogToFirestore(params: {
+  action: CheckUserAuditAction;
+  actor?: UserSession | null;
+  target: string;
+  justification: string;
+  resultSummary: string;
+}): Promise<CheckUserAuditLog | null> {
+  const firebaseUser = auth.currentUser;
+  if (!firebaseUser) return null;
+
+  const logId = `culog-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 6)}`;
+  const nowIso = new Date().toISOString();
+  const payload: CheckUserAuditLog = {
+    id: logId,
+    action: params.action,
+    actorUid: firebaseUser.uid.slice(0, 128),
+    actorName: String(params.actor?.username || firebaseUser.displayName || 'CheckUser').slice(0, 128),
+    actorRole: String(params.actor?.role || 'bureaucrat').slice(0, 64),
+    target: String(params.target || 'sistema').trim().slice(0, 255) || 'sistema',
+    justification:
+      String(params.justification || 'Auditoria técnica CheckUser').trim().slice(0, 500) ||
+      'Auditoria técnica CheckUser',
+    resultSummary: String(params.resultSummary || '').trim().slice(0, 1000),
+    createdAt: nowIso,
+  };
+
+  try {
+    await setDoc(doc(db, 'checkuser_audit_logs', logId), payload);
+    return payload;
+  } catch (err) {
+    console.warn('Could not persist checkuser_audit_logs to Firestore:', err);
+    return null;
+  }
+}
+
+export async function fetchCheckUserAuditLogsFromFirestore(
+  maxItems = 150
+): Promise<CheckUserAuditLog[]> {
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, 'checkuser_audit_logs'),
+        orderBy('createdAt', 'desc'),
+        limit(Math.max(1, Math.min(250, maxItems)))
+      )
+    );
+    return snap.docs.map(d => d.data() as CheckUserAuditLog);
+  } catch (err) {
+    console.warn('Could not fetch checkuser_audit_logs from Firestore:', err);
+    return [];
+  }
+}
+
+export function subscribeToCheckUserAuditLogsFromFirestore(
+  onUpdate: (logs: CheckUserAuditLog[]) => void,
+  onError?: (err: any) => void
+) {
+  const path = 'checkuser_audit_logs';
+  return onSnapshot(
+    query(collection(db, path), orderBy('createdAt', 'desc'), limit(150)),
+    snap => {
+      onUpdate(snap.docs.map(d => d.data() as CheckUserAuditLog));
+    },
+    err => {
+      if (onError) onError(err);
+    }
+  );
+}
+

@@ -22,6 +22,21 @@ import {
   writeMutationLimiter,
 } from './middleware/antiSpam';
 import {
+  checkRequestAgainstRangeBlocks,
+  compareServerAccounts,
+  createServerRangeBlock,
+  deleteServerRangeBlock,
+  getServerVerificationsSnapshot,
+  listServerCheckUserAuditLogs,
+  listServerRangeBlocks,
+  recordServerAccountTelemetry,
+  recordServerCheckUserAuditLog,
+  runServerLinkedAccountEvaluation,
+  toggleServerRangeBlock,
+  updateServerAccountVerification,
+  updateServerLinkedPairStatus,
+} from './middleware/checkUserEvaluator';
+import {
   articleSaveSchema,
   articleRollbackSchema,
   parsoidParseSchema,
@@ -34,6 +49,14 @@ import {
   chatbotBlockerPolicySchema,
   antiSpamPolicySchema,
   antiSpamCheckSchema,
+  accountTelemetrySchema,
+  linkedAccountEvaluateSchema,
+  accountVerificationUpdateSchema,
+  linkedPairStatusSchema,
+  checkUserRangeBlockCreateSchema,
+  checkUserRangeBlockToggleSchema,
+  checkUserCompareSchema,
+  checkUserAuditLogCreateSchema,
 } from './validation/schemas';
 
 export const gatewayRouter = Router();
@@ -144,6 +167,18 @@ gatewayRouter.post(
         error: 'Dados do artigo inválidos',
         details: parsed.error.issues.map(i => i.message),
       });
+    }
+
+    if (!['sysop', 'bureaucrat'].includes(req.user?.role || '')) {
+      const rangeHit = checkRequestAgainstRangeBlocks(req, ['editing', 'full_access']);
+      if (rangeHit.blocked && rangeHit.block) {
+        return res.status(403).json({
+          error: `Edição bloqueada por regra CheckUser de faixa ${rangeHit.block.pattern}: ${rangeHit.block.reason}`,
+          code: 'CHECKUSER_RANGE_BLOCKED',
+          pattern: rangeHit.block.pattern,
+          scope: rangeHit.block.scope,
+        });
+      }
     }
 
     const existing = contentService.getArticle(parsed.data.slug);
@@ -1158,5 +1193,233 @@ gatewayRouter.post(
   }
 );
 
+// -----------------------------------------------------------------------------
+// 12. CHECKUSER ACCOUNT VERIFICATION & LINKED-ACCOUNT CORRELATION ROUTES
+// -----------------------------------------------------------------------------
+gatewayRouter.post('/security/checkuser/telemetry', requireAuth, (req: Request, res: Response) => {
+  const parsed = accountTelemetrySchema.safeParse(req.body || {});
+  if (!parsed.success) {
+    return res.status(400).json({
+      error: 'Dados de telemetria de sessão inválidos',
+      details: parsed.error.issues.map(i => i.message),
+    });
+  }
+  const snapshot = recordServerAccountTelemetry(req, req.user!, parsed.data);
+  return res.json({
+    success: true,
+    snapshot: {
+      userId: snapshot.userId,
+      subnetPrefix: snapshot.subnetPrefix,
+      userAgentFamily: snapshot.userAgentFamily,
+      hasCanvasVector: Boolean(snapshot.canvasSignatureHash),
+      hasWebglVector: Boolean(snapshot.webglSignatureHash),
+      lastSeenAt: snapshot.lastSeenAt,
+    },
+  });
+});
 
+gatewayRouter.post(
+  '/security/checkuser/evaluate-links',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (req: Request, res: Response) => {
+    const parsed = linkedAccountEvaluateSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Parâmetros de avaliação automática inválidos',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const report = runServerLinkedAccountEvaluation(parsed.data);
+    return res.json({
+      success: true,
+      report,
+    });
+  }
+);
+
+gatewayRouter.get(
+  '/security/checkuser/verifications',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (_req: Request, res: Response) => {
+    return res.json({
+      success: true,
+      ...getServerVerificationsSnapshot(),
+    });
+  }
+);
+
+gatewayRouter.post(
+  '/security/checkuser/verifications/:userId',
+  requireRole('sysop', 'bureaucrat'),
+  (req: Request, res: Response) => {
+    const parsed = accountVerificationUpdateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Dados de verificação de conta inválidos',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const updated = updateServerAccountVerification(req.params.userId, {
+      ...parsed.data,
+      reviewerName: req.user!.username,
+      reviewerUid: req.user!.id,
+    });
+    return res.json({
+      success: true,
+      verification: updated,
+    });
+  }
+);
+
+gatewayRouter.post(
+  '/security/checkuser/links/:pairId/status',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (req: Request, res: Response) => {
+    const parsed = linkedPairStatusSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Status de avaliação de vínculo inválido',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const updated = updateServerLinkedPairStatus(req.params.pairId, {
+      ...parsed.data,
+      reviewerName: req.user!.username,
+      reviewerUid: req.user!.id,
+    });
+    if (!updated) {
+      return res.status(404).json({ error: 'Par de contas não encontrado no histórico recente do servidor' });
+    }
+    return res.json({
+      success: true,
+      evaluation: updated,
+    });
+  }
+);
+
+gatewayRouter.get(
+  '/security/checkuser/range-blocks',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (_req: Request, res: Response) => {
+    return res.json({
+      success: true,
+      blocks: listServerRangeBlocks(),
+    });
+  }
+);
+
+gatewayRouter.post(
+  '/security/checkuser/range-blocks',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (req: Request, res: Response) => {
+    const parsed = checkUserRangeBlockCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Regra de bloqueio de faixa CIDR/ASN inválida',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const block = createServerRangeBlock({
+      ...parsed.data,
+      actor: req.user!,
+    });
+    return res.status(201).json({
+      success: true,
+      block,
+    });
+  }
+);
+
+gatewayRouter.patch(
+  '/security/checkuser/range-blocks/:blockId',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (req: Request, res: Response) => {
+    const parsed = checkUserRangeBlockToggleSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Estado de bloqueio inválido',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const updated = toggleServerRangeBlock(req.params.blockId, parsed.data.active, req.user!);
+    if (!updated) {
+      return res.status(404).json({ error: 'Regra de bloqueio de faixa não encontrada' });
+    }
+    return res.json({
+      success: true,
+      block: updated,
+    });
+  }
+);
+
+gatewayRouter.delete(
+  '/security/checkuser/range-blocks/:blockId',
+  requireRole('sysop', 'bureaucrat'),
+  (req: Request, res: Response) => {
+    const deleted = deleteServerRangeBlock(req.params.blockId);
+    if (!deleted) {
+      return res.status(404).json({ error: 'Regra de bloqueio de faixa não encontrada' });
+    }
+    return res.json({ success: true });
+  }
+);
+
+gatewayRouter.post(
+  '/security/checkuser/compare',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (req: Request, res: Response) => {
+    const parsed = checkUserCompareSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Parâmetros de comparação inválidos',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const comparison = compareServerAccounts({
+      ...parsed.data,
+      actor: req.user!,
+    });
+    if (!comparison) {
+      return res.status(404).json({ error: 'Contas para comparação não encontradas ou idênticas' });
+    }
+    return res.json({
+      success: true,
+      comparison,
+    });
+  }
+);
+
+gatewayRouter.get(
+  '/security/checkuser/audit-logs',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (req: Request, res: Response) => {
+    const limitParam = Number(req.query.limit || 100);
+    return res.json({
+      success: true,
+      logs: listServerCheckUserAuditLogs(Number.isFinite(limitParam) ? limitParam : 100),
+    });
+  }
+);
+
+gatewayRouter.post(
+  '/security/checkuser/audit-logs',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  (req: Request, res: Response) => {
+    const parsed = checkUserAuditLogCreateSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Registro de auditoria CheckUser inválido',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const entry = recordServerCheckUserAuditLog({
+      ...parsed.data,
+      actor: req.user!,
+    });
+    return res.status(201).json({
+      success: true,
+      log: entry,
+    });
+  }
+);
 

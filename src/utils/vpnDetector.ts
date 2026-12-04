@@ -1,5 +1,9 @@
 import { VpnDetectionLog, UserSession } from '../types';
-import { saveVpnDetectionToFirestore, writeSystemLog } from '../firebase';
+import {
+  recordAccountTelemetryToFirestore,
+  saveVpnDetectionToFirestore,
+  writeSystemLog,
+} from '../firebase';
 
 // Known hosting / datacenter / VPN ASNs and keywords
 const HOSTING_DATACENTER_KEYWORDS = [
@@ -231,9 +235,12 @@ export async function performVpnAudit(currentUser?: UserSession | null): Promise
     detectedAt: new Date().toISOString(),
   };
 
-  // Persist record to Firestore `vpn_detections` and system log
+  // Persist record to Firestore `vpn_detections`, `account_telemetry` and system log
   try {
     await saveVpnDetectionToFirestore(logEntry);
+    if (currentUser?.id) {
+      await recordAccountTelemetryToFirestore(currentUser, logEntry);
+    }
     await writeSystemLog({
       level: isVpn ? 'WARN' : 'INFO',
       service: 'vpn-security-guard',

@@ -805,3 +805,236 @@ export interface SiteNotice {
   updatedAt: string;
 }
 
+// =============================================================================
+// ACCOUNT VERIFICATION & AUTOMATIC LINKED-ACCOUNT EVALUATION (CHECKUSER)
+// =============================================================================
+
+export type AccountVerificationStatus =
+  | 'nao_verificada'
+  | 'em_analise'
+  | 'verificada_legitima'
+  | 'conta_alternativa_declarada'
+  | 'suspeita_vinculo'
+  | 'fantoche_confirmado'
+  | 'bloqueada_evasao';
+
+export type AccountTrustLevel = 'alto' | 'medio' | 'baixo' | 'restrito';
+
+export type AccountLinkSignalCategory = 'rede' | 'dispositivo' | 'comportamento' | 'identidade' | 'sancoes';
+
+export type AccountLinkSignalCode =
+  | 'EXACT_IP_HASH'
+  | 'SUBNET_24_MATCH'
+  | 'WEBRTC_LEAK_MATCH'
+  | 'ASN_GEO_TIMEZONE_MATCH'
+  | 'DEVICE_SIGNATURE_MATCH'
+  | 'HARDWARE_RENDER_FINGERPRINT_MATCH'
+  | 'BROWSER_PROFILE_MATCH'
+  | 'CO_EDIT_TEMPORAL_BURST'
+  | 'TAG_TEAM_REVERT_PATTERN'
+  | 'ARTICLE_OVERLAP'
+  | 'COMMENT_STYLE_MATCH'
+  | 'STYLOMETRY_MATCH'
+  | 'ACTIVE_HOURS_SYNC'
+  | 'EMAIL_PATTERN_SIMILARITY'
+  | 'USERNAME_SIMILARITY'
+  | 'RAPID_SIGNUP_PROXIMITY'
+  | 'SPAM_INCIDENT_OVERLAP'
+  | 'VOTE_COORDINATION'
+  | 'TIMEZONE_LOCALE_MISMATCH'
+  | 'BAN_EVASION_LINK'
+  | 'EXCULPATORY_HARDWARE_DIVERGENCE'
+  | 'EXCULPATORY_CONCURRENT_OPERATORS'
+  | 'EXCULPATORY_ESTABLISHED_TENURE';
+
+export type PrecisionConfidenceLevel = 'muito_alta' | 'alta' | 'media' | 'baixa';
+export type FalsePositiveRiskLevel = 'baixo' | 'moderado' | 'elevado';
+
+export interface AccountLinkSignal {
+  code: AccountLinkSignalCode;
+  category: AccountLinkSignalCategory;
+  label: string;
+  weight: number;
+  rawWeight?: number;
+  polarity?: 'corroborante' | 'atenuado' | 'exculpatorio';
+  attenuationNote?: string;
+  detail: string;
+}
+
+export interface AccountTelemetrySnapshot {
+  id: string; // equals userId
+  userId: string;
+  username: string;
+  ipHash: string;
+  subnetPrefix: string; // masked CIDR e.g. 189.34.120.0/24
+  asn: string;
+  isp: string;
+  city: string;
+  countryCode: string;
+  browserTimezone: string;
+  userAgentFamily: string;
+  screenProfile: string;
+  language: string;
+  deviceSignatureHash: string;
+  canvasSignatureHash?: string;
+  webglSignatureHash?: string;
+  hardwareProfileHash?: string;
+  subnetHistory?: string[];
+  deviceHistory?: string[];
+  webrtcHash?: string;
+  timezoneMismatch?: boolean;
+  isVpn?: boolean;
+  lastSeenAt: string;
+}
+
+export interface AccountVerificationRecord {
+  id: string; // equals userId
+  userId: string;
+  username: string;
+  verificationStatus: AccountVerificationStatus;
+  trustLevel: AccountTrustLevel;
+  autoRiskScore: number; // 0 - 100
+  precisionConfidence?: PrecisionConfidenceLevel;
+  linkedAccountIds: string[];
+  linkedUsernames: string[];
+  declaredPrimaryAccount?: string;
+  evidenceSummary: string;
+  autoEvaluatedAt: string;
+  reviewedBy?: string;
+  reviewedByUid?: string;
+  reviewedAt?: string;
+  notes?: string;
+  updatedAt: string;
+}
+
+export type LinkedAccountPairStatus =
+  | 'pendente'
+  | 'confirmado_vinculo'
+  | 'conta_alternativa_legitima'
+  | 'descartado_falso_positivo'
+  | 'sancionado';
+
+export interface LinkedAccountEvaluation {
+  id: string; // deterministic sorted pair id: link_<minUid>_<maxUid>
+  accountAId: string;
+  accountAName: string;
+  accountBId: string;
+  accountBName: string;
+  score: number; // 0 - 100
+  severity: 'critico' | 'alto' | 'medio' | 'baixo';
+  status: LinkedAccountPairStatus;
+  signalSummaries: string[]; // compact human-readable strings <= 20
+  signalCategories: AccountLinkSignalCategory[];
+  signals?: AccountLinkSignal[]; // rich in-memory / API response signals
+  hasBanEvasion: boolean;
+  summary: string;
+  precisionLevel?: PrecisionConfidenceLevel;
+  falsePositiveRisk?: FalsePositiveRiskLevel;
+  distinctCategoriesCount?: number;
+  exculpatorySummaries?: string[];
+  idfDilutedSignals?: string[];
+  precisionSummary?: string;
+  stylometrySimilarity?: number;
+  investigationId?: string;
+  evaluatedAt: string;
+  reviewedBy?: string;
+  reviewedByUid?: string;
+  reviewedAt?: string;
+  notes?: string;
+}
+
+export interface LinkedAccountCluster {
+  clusterId: string;
+  hubAccountId: string;
+  hubUsername: string;
+  memberIds: string[];
+  memberUsernames: string[];
+  maxScore: number;
+  avgScore: number;
+  severity: 'critico' | 'alto' | 'medio' | 'baixo';
+  hasBannedMember: boolean;
+  signalCategories: AccountLinkSignalCategory[];
+  pairCount: number;
+  summary: string;
+}
+
+export type CheckUserRangeBlockType = 'cidr' | 'asn';
+export type CheckUserRangeBlockScope = 'account_creation' | 'editing' | 'full_access';
+
+export interface CheckUserRangeBlock {
+  id: string;
+  pattern: string; // e.g. "189.34.120.0/24" or "AS28573"
+  blockType: CheckUserRangeBlockType;
+  scope: CheckUserRangeBlockScope;
+  reason: string;
+  active: boolean;
+  hitCount: number;
+  relatedCaseCode?: string;
+  createdBy: string;
+  createdByUid: string;
+  createdAt: string;
+  expiresAt?: string; // ISO string or empty for permanent
+  updatedAt: string;
+}
+
+export type CheckUserAuditAction =
+  | 'target_query'
+  | 'auto_link_scan'
+  | 'pair_disposition'
+  | 'verification_update'
+  | 'range_block_create'
+  | 'range_block_toggle'
+  | 'account_compare'
+  | 'dossier_export'
+  | 'case_action';
+
+export interface CheckUserAuditLog {
+  id: string;
+  action: CheckUserAuditAction;
+  actorUid: string;
+  actorName: string;
+  actorRole: string;
+  target: string;
+  justification: string;
+  resultSummary: string;
+  createdAt: string;
+}
+
+export interface AccountTimelineEntry {
+  id: string;
+  timestamp: string;
+  accountId: string;
+  accountName: string;
+  side: 'A' | 'B';
+  kind: 'edit' | 'new_page' | 'vote' | 'spam_incident' | 'vpn_audit';
+  title: string;
+  detail: string;
+  articleSlug?: string;
+  isCoordinatedBurst?: boolean;
+}
+
+export interface TwoAccountComparisonResult {
+  accountA: UserSession;
+  accountB: UserSession;
+  telemetryA?: AccountTelemetrySnapshot;
+  telemetryB?: AccountTelemetrySnapshot;
+  verificationA?: AccountVerificationRecord;
+  verificationB?: AccountVerificationRecord;
+  pairEvaluation: LinkedAccountEvaluation | null;
+  sharedArticles: string[];
+  hourBucketsA: number[];
+  hourBucketsB: number[];
+  timeline: AccountTimelineEntry[];
+  coordinatedBurstCount: number;
+  precisionBreakdown?: {
+    precisionLevel: PrecisionConfidenceLevel;
+    falsePositiveRisk: FalsePositiveRiskLevel;
+    distinctCategoriesCount: number;
+    stylometrySimilarity: number;
+    concurrentDisjointEdits: number;
+    idfAttenuatedFactors: string[];
+    exculpatoryFactors: string[];
+    recommendation: string;
+  };
+  comparedAt: string;
+}

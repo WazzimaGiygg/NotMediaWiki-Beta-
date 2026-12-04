@@ -29,6 +29,7 @@ import {
   auth,
 } from '../../firebase';
 import { evaluateClientSpam, recordClientSpamSuccess } from '../../extensions/antiSpamExtension';
+import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
 
 interface UnblockProps {
   currentUser: UserSession | null;
@@ -102,6 +103,7 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
   // Decision Modal State
   const [actionTargetId, setActionTargetId] = useState<string | null>(null);
   const [actionNote, setActionNote] = useState('');
+  const [unblockComplianceAck, setUnblockComplianceAck] = useState(false);
 
   // Sync strictly with Firebase Firestore
   useEffect(() => {
@@ -234,6 +236,7 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
     setRequests(prev => prev.map(r => (r.id === id ? updatedReq : r)));
     setActionTargetId(null);
     setActionNote('');
+    setUnblockComplianceAck(false);
   };
 
   const filtered = requests.filter(r => {
@@ -316,6 +319,8 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
           </div>
         </div>
       </div>
+
+      <RegulatoryDecisionNotice context="unblock" variant="banner" compact />
 
       {/* Filter and search */}
       <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
@@ -477,13 +482,20 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
               {req.status !== 'deferido' && req.status !== 'indeferido' && (
                 <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
                   {actionTargetId === req.id ? (
-                    <div className="w-full space-y-2 p-2 bg-slate-50 rounded border border-slate-200">
+                    <div className="w-full space-y-2 p-2.5 bg-slate-50 rounded border border-slate-200">
                       <input
                         type="text"
                         placeholder="Justificativa do despacho para registro público..."
                         value={actionNote}
                         onChange={e => setActionNote(e.target.value)}
                         className="w-full p-2 bg-white border border-slate-300 rounded text-xs focus:ring-1 focus:ring-emerald-500 outline-none"
+                      />
+                      <RegulatoryDecisionNotice
+                        context="unblock"
+                        variant="pre_decision"
+                        requireAcknowledgment
+                        acknowledged={unblockComplianceAck}
+                        onAcknowledgedChange={setUnblockComplianceAck}
                       />
                       <div className="flex justify-end gap-2">
                         <button
@@ -495,16 +507,18 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
                         </button>
                         <button
                           type="button"
+                          disabled={!unblockComplianceAck}
                           onClick={() => handleResolve(req.id, 'indeferido')}
-                          className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded font-medium text-xs cursor-pointer flex items-center gap-1"
+                          className="px-3 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded font-medium text-xs cursor-pointer flex items-center gap-1 disabled:opacity-50"
                         >
                           <ThumbsDown className="w-3 h-3" />
                           <span>Confirmar Indeferimento</span>
                         </button>
                         <button
                           type="button"
+                          disabled={!unblockComplianceAck}
                           onClick={() => handleResolve(req.id, 'deferido')}
-                          className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium text-xs cursor-pointer flex items-center gap-1"
+                          className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-medium text-xs cursor-pointer flex items-center gap-1 disabled:opacity-50"
                         >
                           <ThumbsUp className="w-3 h-3" />
                           <span>Deferir Desbloqueio</span>
@@ -513,7 +527,10 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
                     </div>
                   ) : (
                     <button
-                      onClick={() => setActionTargetId(req.id)}
+                      onClick={() => {
+                        setUnblockComplianceAck(false);
+                        setActionTargetId(req.id);
+                      }}
                       className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-medium cursor-pointer flex items-center gap-1"
                     >
                       <Shield className="w-3.5 h-3.5 text-emerald-400" />

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { DataRemovalRequest, UserSession } from '../../types';
 import { useLgpdRequests } from '../../context/LgpdRequestsContext';
+import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
 
 export interface AdminLgpdDashboardProps {
   currentUser: UserSession | null;
@@ -379,6 +380,8 @@ export const AdminLgpdDashboard: React.FC<AdminLgpdDashboardProps> = ({
         </div>
       </div>
 
+      <RegulatoryDecisionNotice context="data_removal" variant="banner" compact />
+
       {/* Filter & Search Toolbar */}
       <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -616,6 +619,7 @@ export const AdminLgpdDashboard: React.FC<AdminLgpdDashboardProps> = ({
               {/* Inline Rejection Box */}
               {rejectingId === req.id && (
                 <div className="p-3 bg-rose-50/60 border border-rose-200 rounded space-y-2">
+                  <RegulatoryDecisionNotice context="data_removal" variant="pre_decision" />
                   <label className="block font-semibold text-rose-900 text-[11px]">
                     Fundamentação jurídica para o indeferimento ({req.protocolNumber}):
                   </label>
@@ -650,43 +654,46 @@ export const AdminLgpdDashboard: React.FC<AdminLgpdDashboardProps> = ({
 
               {/* Admin Action Buttons for Pending Requests */}
               {req.status === 'pendente' && canAdminister && rejectingId !== req.id && (
-                <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRejectingId(req.id);
-                      setRejectReason('');
-                    }}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium cursor-pointer"
-                  >
-                    Indeferir Pedido
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleExecuteSuppression(
-                        req.id,
-                        'Revision Deletion (Texto Ocultado do Histórico)'
-                      )
-                    }
-                    className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-medium cursor-pointer flex items-center gap-1"
-                  >
-                    <EyeOff className="w-3.5 h-3.5" />
-                    <span>Ocultar Revisão (RevDel)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleExecuteSuppression(
-                        req.id,
-                        'Supressão Total e Permanente (Oversight / Anonimização)'
-                      )
-                    }
-                    className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-semibold cursor-pointer flex items-center gap-1 shadow-xs"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span>Supressão Definitiva (Oversight)</span>
-                  </button>
+                <div className="space-y-2 pt-2 border-t border-slate-100">
+                  <RegulatoryDecisionNotice context="data_removal" variant="pre_decision" />
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRejectingId(req.id);
+                        setRejectReason('');
+                      }}
+                      className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium cursor-pointer"
+                    >
+                      Indeferir Pedido
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleExecuteSuppression(
+                          req.id,
+                          'Revision Deletion (Texto Ocultado do Histórico)'
+                        )
+                      }
+                      className="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded text-xs font-medium cursor-pointer flex items-center gap-1"
+                    >
+                      <EyeOff className="w-3.5 h-3.5" />
+                      <span>Ocultar Revisão (RevDel)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleExecuteSuppression(
+                          req.id,
+                          'Supressão Total e Permanente (Oversight / Anonimização)'
+                        )
+                      }
+                      className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-semibold cursor-pointer flex items-center gap-1 shadow-xs"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Supressão Definitiva (Oversight)</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </article>

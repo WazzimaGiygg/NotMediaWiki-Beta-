@@ -26,7 +26,14 @@ import {
   FcmTokenRegistration,
   UserContributionItem,
   SiteNotice,
+  AccountTelemetrySnapshot,
+  AccountVerificationRecord,
+  AccountVerificationStatus,
+  AccountTrustLevel,
+  LinkedAccountEvaluation,
+  LinkedAccountPairStatus,
 } from './types';
+import type { AccountLinkEvaluationReport } from './utils/accountLinkEvaluator';
 import { SITE_NOTICES_UPDATED_EVENT } from './utils/siteNotice';
 import { botAgentService } from './services/botAgentService';
 import {
@@ -1455,5 +1462,157 @@ export const api = {
     fetchSpamIncidentsFromFirestore(maxItems),
   deleteSpamIncident: (incidentId: string): Promise<void> =>
     deleteSpamIncidentFromFirestore(incidentId),
-};
 
+  // CheckUser Account Verification & Automatic Linked-Account Evaluation
+  async recordServerAccountTelemetry(payload: {
+    browserTimezone?: string;
+    screenProfile?: string;
+    language?: string;
+    asn?: string;
+    city?: string;
+    countryCode?: string;
+    isVpn?: boolean;
+    canvasSignatureHash?: string;
+    webglSignatureHash?: string;
+    hardwareProfileHash?: string;
+  }): Promise<any> {
+    return safeFetch(`${BASE_URL}/security/checkuser/telemetry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async evaluateServerLinkedAccounts(payload?: {
+    minPairScore?: number;
+    clusterThreshold?: number;
+    temporalWindowMinutes?: number;
+    includeDeclaredAlts?: boolean;
+    enableIdfAttenuation?: boolean;
+    enableExculpatorySignals?: boolean;
+    users?: UserSession[];
+    telemetry?: AccountTelemetrySnapshot[];
+  }): Promise<{ success: boolean; report: AccountLinkEvaluationReport }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/evaluate-links`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload || {}),
+    });
+  },
+
+  async getServerCheckUserVerifications(): Promise<{
+    success: boolean;
+    evaluatedAt: string | null;
+    verifications: AccountVerificationRecord[];
+    evaluations: LinkedAccountEvaluation[];
+    telemetryCount: number;
+  }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/verifications`);
+  },
+
+  async updateServerAccountVerification(
+    userId: string,
+    payload: {
+      username?: string;
+      verificationStatus: AccountVerificationStatus;
+      trustLevel?: AccountTrustLevel;
+      declaredPrimaryAccount?: string;
+      notes?: string;
+    }
+  ): Promise<{ success: boolean; verification: AccountVerificationRecord }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/verifications/${encodeURIComponent(userId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateServerLinkedPairStatus(
+    pairId: string,
+    payload: {
+      status: LinkedAccountPairStatus;
+      investigationId?: string;
+      notes?: string;
+    }
+  ): Promise<{ success: boolean; evaluation: LinkedAccountEvaluation }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/links/${encodeURIComponent(pairId)}/status`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getServerCheckUserRangeBlocks(): Promise<{
+    success: boolean;
+    blocks: import('./types').CheckUserRangeBlock[];
+  }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/range-blocks`);
+  },
+
+  async createServerCheckUserRangeBlock(payload: {
+    pattern: string;
+    blockType: import('./types').CheckUserRangeBlockType;
+    scope: import('./types').CheckUserRangeBlockScope;
+    reason: string;
+    relatedCaseCode?: string;
+    expiresInHours?: number;
+  }): Promise<{ success: boolean; block: import('./types').CheckUserRangeBlock }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/range-blocks`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async toggleServerCheckUserRangeBlock(
+    blockId: string,
+    active: boolean
+  ): Promise<{ success: boolean; block: import('./types').CheckUserRangeBlock }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/range-blocks/${encodeURIComponent(blockId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ active }),
+    });
+  },
+
+  async deleteServerCheckUserRangeBlock(blockId: string): Promise<{ success: boolean }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/range-blocks/${encodeURIComponent(blockId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async compareServerCheckUserAccounts(payload: {
+    accountAId: string;
+    accountBId: string;
+    justification?: string;
+    temporalWindowMinutes?: number;
+    enableIdfAttenuation?: boolean;
+    enableExculpatorySignals?: boolean;
+  }): Promise<{ success: boolean; comparison: import('./types').TwoAccountComparisonResult }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/compare`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getServerCheckUserAuditLogs(limitCount = 100): Promise<{
+    success: boolean;
+    logs: import('./types').CheckUserAuditLog[];
+  }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/audit-logs?limit=${limitCount}`);
+  },
+
+  async createServerCheckUserAuditLog(payload: {
+    action: import('./types').CheckUserAuditAction;
+    target: string;
+    justification: string;
+    resultSummary?: string;
+  }): Promise<{ success: boolean; log: import('./types').CheckUserAuditLog }> {
+    return safeFetch(`${BASE_URL}/security/checkuser/audit-logs`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+};

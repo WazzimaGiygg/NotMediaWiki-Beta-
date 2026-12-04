@@ -53,6 +53,7 @@ import { FIRESTORE_DATABASE_ID } from '../firebaseConfig';
 import { useExtensions } from '../context/ExtensionsContext';
 import { auth, hasBureaucratPrivileges } from '../firebase';
 import { getAvailableWikiThemes } from '../themes/themeRegistry';
+import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
 
 const STORAGE_KEY = 'notmediawiki_extensions';
 
@@ -1503,6 +1504,8 @@ export const ExtensionsManager: React.FC<ExtensionsManagerProps> = ({ currentUse
               )}
             </div>
 
+            <RegulatoryDecisionNotice context="bureaucrat_governance" variant="pre_decision" />
+
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 onClick={async () => {
@@ -1658,6 +1661,7 @@ export const ExtensionsManager: React.FC<ExtensionsManagerProps> = ({ currentUse
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Deseja restaurar todas as extensões do sistema para a configuração padrão de fábrica e sincronizar com o Firebase Firestore?
             </p>
+            <RegulatoryDecisionNotice context="bureaucrat_governance" variant="pre_decision" />
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
@@ -2390,6 +2394,8 @@ const EditExtensionModal: React.FC<EditExtensionModalProps> = ({ extension, onCl
               )}
             </div>
           </div>
+
+          <RegulatoryDecisionNotice context="bureaucrat_governance" variant="pre_decision" />
 
           {/* Footer Actions */}
           <div className="flex items-center justify-between pt-4 border-t border-slate-100 dark:border-slate-800">

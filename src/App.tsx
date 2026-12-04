@@ -66,6 +66,19 @@ export default function App() {
         try {
           const user = await api.getCurrentUser();
           setCurrentUser(user);
+          if (user) {
+            api.recordServerAccountTelemetry({
+              browserTimezone:
+                typeof Intl !== 'undefined'
+                  ? Intl.DateTimeFormat().resolvedOptions().timeZone
+                  : undefined,
+              screenProfile:
+                typeof window !== 'undefined' && window.screen
+                  ? `${window.screen.width}x${window.screen.height}x${window.screen.colorDepth || 24}`
+                  : undefined,
+              language: typeof navigator !== 'undefined' ? navigator.language : undefined,
+            }).catch(() => {});
+          }
         } catch {
           setCurrentUser(null);
         }
@@ -349,7 +362,11 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
       } else if (hash === '#/arbitration' || hash === '#/conselho-arbitragem') {
         setAdminSubTab('arbitration');
         setCurrentView('dev_admin');
-      } else if (hash === '#/checkuser' || hash === '#/fantoches') {
+      } else if (
+        hash === '#/checkuser' ||
+        hash === '#/fantoches' ||
+        hash === '#/verificacao-contas'
+      ) {
         setAdminSubTab('checkuser');
         setCurrentView('dev_admin');
       } else if (hash === '#/unblock' || hash === '#/desbloqueio') {

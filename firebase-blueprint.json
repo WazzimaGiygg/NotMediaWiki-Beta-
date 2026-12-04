@@ -546,6 +546,237 @@
         "excerpt",
         "createdAt"
       ]
+    },
+    "AccountTelemetrySnapshot": {
+      "title": "AccountTelemetrySnapshot",
+      "description": "Anonymized CheckUser session network and device telemetry snapshot for automatic linked-account detection",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 280 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 128 },
+        "ipHash": { "type": "string", "maxLength": 128 },
+        "subnetPrefix": { "type": "string", "maxLength": 64 },
+        "asn": { "type": "string", "maxLength": 128 },
+        "isp": { "type": "string", "maxLength": 255 },
+        "city": { "type": "string", "maxLength": 128 },
+        "countryCode": { "type": "string", "maxLength": 16 },
+        "browserTimezone": { "type": "string", "maxLength": 64 },
+        "userAgentFamily": { "type": "string", "maxLength": 128 },
+        "screenProfile": { "type": "string", "maxLength": 64 },
+        "language": { "type": "string", "maxLength": 32 },
+        "deviceSignatureHash": { "type": "string", "maxLength": 128 },
+        "canvasSignatureHash": { "type": "string", "maxLength": 128 },
+        "webglSignatureHash": { "type": "string", "maxLength": 128 },
+        "hardwareProfileHash": { "type": "string", "maxLength": 128 },
+        "subnetHistory": { "type": "array", "items": { "type": "string" } },
+        "deviceHistory": { "type": "array", "items": { "type": "string" } },
+        "webrtcHash": { "type": "string", "maxLength": 128 },
+        "timezoneMismatch": { "type": "boolean" },
+        "isVpn": { "type": "boolean" },
+        "lastSeenAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "userId",
+        "username",
+        "ipHash",
+        "subnetPrefix",
+        "asn",
+        "browserTimezone",
+        "userAgentFamily",
+        "deviceSignatureHash",
+        "lastSeenAt"
+      ]
+    },
+    "AccountVerificationRecord": {
+      "title": "AccountVerificationRecord",
+      "description": "CheckUser account verification state, trust level, and automatically detected linked-account summary",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 280 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 128 },
+        "verificationStatus": {
+          "type": "string",
+          "enum": [
+            "nao_verificada",
+            "em_analise",
+            "verificada_legitima",
+            "conta_alternativa_declarada",
+            "suspeita_vinculo",
+            "fantoche_confirmado",
+            "bloqueada_evasao"
+          ]
+        },
+        "trustLevel": {
+          "type": "string",
+          "enum": ["alto", "medio", "baixo", "restrito"]
+        },
+        "autoRiskScore": { "type": "number" },
+        "precisionConfidence": {
+          "type": "string",
+          "enum": ["muito_alta", "alta", "media", "baixa"]
+        },
+        "linkedAccountIds": { "type": "array", "items": { "type": "string" } },
+        "linkedUsernames": { "type": "array", "items": { "type": "string" } },
+        "declaredPrimaryAccount": { "type": "string", "maxLength": 128 },
+        "evidenceSummary": { "type": "string", "maxLength": 1000 },
+        "autoEvaluatedAt": { "type": "string", "maxLength": 64 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "userId",
+        "username",
+        "verificationStatus",
+        "trustLevel",
+        "autoRiskScore",
+        "linkedAccountIds",
+        "linkedUsernames",
+        "evidenceSummary",
+        "autoEvaluatedAt",
+        "updatedAt"
+      ]
+    },
+    "LinkedAccountEvaluation": {
+      "title": "LinkedAccountEvaluation",
+      "description": "Pairwise automatic CheckUser correlation record between two wiki accounts with persistent audit disposition",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 280 },
+        "accountAId": { "type": "string", "maxLength": 128 },
+        "accountAName": { "type": "string", "maxLength": 128 },
+        "accountBId": { "type": "string", "maxLength": 128 },
+        "accountBName": { "type": "string", "maxLength": 128 },
+        "score": { "type": "number" },
+        "severity": { "type": "string", "enum": ["critico", "alto", "medio", "baixo"] },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pendente",
+            "confirmado_vinculo",
+            "conta_alternativa_legitima",
+            "descartado_falso_positivo",
+            "sancionado"
+          ]
+        },
+        "signalSummaries": { "type": "array", "items": { "type": "string" } },
+        "signalCategories": { "type": "array", "items": { "type": "string" } },
+        "hasBanEvasion": { "type": "boolean" },
+        "summary": { "type": "string", "maxLength": 1000 },
+        "precisionLevel": {
+          "type": "string",
+          "enum": ["muito_alta", "alta", "media", "baixa"]
+        },
+        "falsePositiveRisk": {
+          "type": "string",
+          "enum": ["baixo", "moderado", "elevado"]
+        },
+        "distinctCategoriesCount": { "type": "number" },
+        "exculpatorySummaries": { "type": "array", "items": { "type": "string" } },
+        "idfDilutedSignals": { "type": "array", "items": { "type": "string" } },
+        "precisionSummary": { "type": "string", "maxLength": 500 },
+        "stylometrySimilarity": { "type": "number" },
+        "investigationId": { "type": "string", "maxLength": 128 },
+        "evaluatedAt": { "type": "string", "maxLength": 64 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "reviewedByUid": { "type": "string", "maxLength": 128 },
+        "reviewedAt": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 1000 }
+      },
+      "required": [
+        "id",
+        "accountAId",
+        "accountAName",
+        "accountBId",
+        "accountBName",
+        "score",
+        "severity",
+        "status",
+        "signalSummaries",
+        "signalCategories",
+        "hasBanEvasion",
+        "summary",
+        "evaluatedAt"
+      ]
+    },
+    "CheckUserRangeBlock": {
+      "title": "CheckUserRangeBlock",
+      "description": "CIDR subnet or ASN block rule created by CheckUser auditors and moderators",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "pattern": { "type": "string", "maxLength": 128 },
+        "blockType": { "type": "string", "enum": ["cidr", "asn"] },
+        "scope": { "type": "string", "enum": ["account_creation", "editing", "full_access"] },
+        "reason": { "type": "string", "maxLength": 500 },
+        "active": { "type": "boolean" },
+        "hitCount": { "type": "number" },
+        "relatedCaseCode": { "type": "string", "maxLength": 64 },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdByUid": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "expiresAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "pattern",
+        "blockType",
+        "scope",
+        "reason",
+        "active",
+        "hitCount",
+        "createdBy",
+        "createdByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CheckUserAuditLog": {
+      "title": "CheckUserAuditLog",
+      "description": "Immutable Special:CheckUserLog accountability entry recording queries, scans, range blocks, and exports",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 160 },
+        "action": {
+          "type": "string",
+          "enum": [
+            "target_query",
+            "auto_link_scan",
+            "pair_disposition",
+            "verification_update",
+            "range_block_create",
+            "range_block_toggle",
+            "account_compare",
+            "dossier_export",
+            "case_action"
+          ]
+        },
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 128 },
+        "actorRole": { "type": "string", "maxLength": 64 },
+        "target": { "type": "string", "maxLength": 255 },
+        "justification": { "type": "string", "maxLength": 500 },
+        "resultSummary": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "action",
+        "actorUid",
+        "actorName",
+        "actorRole",
+        "target",
+        "justification",
+        "resultSummary",
+        "createdAt"
+      ]
     }
   },
   "firestore": {
@@ -664,6 +895,26 @@
     "/spam_incidents/{incidentId}": {
       "schema": { "$ref": "#/entities/SpamIncident" },
       "description": "Immutable audit log of blocked spam attempts across editors, chat, talk pages, and forms"
+    },
+    "/account_telemetry/{userId}": {
+      "schema": { "$ref": "#/entities/AccountTelemetrySnapshot" },
+      "description": "Hashed network and device session telemetry for CheckUser automated cross-account analysis"
+    },
+    "/account_verifications/{userId}": {
+      "schema": { "$ref": "#/entities/AccountVerificationRecord" },
+      "description": "Account verification status, trust level, and linked-account evaluation registry"
+    },
+    "/linked_account_evaluations/{evalId}": {
+      "schema": { "$ref": "#/entities/LinkedAccountEvaluation" },
+      "description": "Automated pairwise linked-account correlation results and bureaucrat audit dispositions"
+    },
+    "/checkuser_range_blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/CheckUserRangeBlock" },
+      "description": "CIDR subnet and ASN blocking policies managed via Special:CheckUser"
+    },
+    "/checkuser_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/CheckUserAuditLog" },
+      "description": "Immutable Special:CheckUserLog oversight records for CheckUser accountability"
     }
   }
 }

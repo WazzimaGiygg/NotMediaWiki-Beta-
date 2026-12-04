@@ -777,6 +777,233 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidSpamIncidentId(incidentId);
     }
 
+    function isValidCheckUserEntityId(id) {
+      return id is string && id.size() > 0 && id.size() <= 280 && id.matches('^[a-zA-Z0-9_.:\\-]+$');
+    }
+
+    function isValidAccountTelemetry(data, userId) {
+      return data.keys().hasOnly([
+          'id', 'userId', 'username', 'ipHash', 'subnetPrefix', 'asn', 'isp',
+          'city', 'countryCode', 'browserTimezone', 'userAgentFamily',
+          'screenProfile', 'language', 'deviceSignatureHash',
+          'canvasSignatureHash', 'webglSignatureHash', 'hardwareProfileHash',
+          'subnetHistory', 'deviceHistory', 'webrtcHash',
+          'timezoneMismatch', 'isVpn', 'lastSeenAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'userId', 'username', 'ipHash', 'subnetPrefix', 'asn',
+          'browserTimezone', 'userAgentFamily', 'deviceSignatureHash', 'lastSeenAt'
+        ])
+        && data.id is string && data.id == userId && isValidCheckUserEntityId(data.id)
+        && data.userId is string && data.userId == userId && data.userId.size() <= 128
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 128
+        && data.ipHash is string && data.ipHash.size() <= 128
+        && data.subnetPrefix is string && data.subnetPrefix.size() <= 64
+        && data.asn is string && data.asn.size() <= 128
+        && (!('isp' in data) || (data.isp is string && data.isp.size() <= 255))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 128))
+        && (!('countryCode' in data) || (data.countryCode is string && data.countryCode.size() <= 16))
+        && data.browserTimezone is string && data.browserTimezone.size() <= 64
+        && data.userAgentFamily is string && data.userAgentFamily.size() <= 128
+        && (!('screenProfile' in data) || (data.screenProfile is string && data.screenProfile.size() <= 64))
+        && (!('language' in data) || (data.language is string && data.language.size() <= 32))
+        && data.deviceSignatureHash is string && data.deviceSignatureHash.size() <= 128
+        && (!('canvasSignatureHash' in data) || (data.canvasSignatureHash is string && data.canvasSignatureHash.size() <= 128))
+        && (!('webglSignatureHash' in data) || (data.webglSignatureHash is string && data.webglSignatureHash.size() <= 128))
+        && (!('hardwareProfileHash' in data) || (data.hardwareProfileHash is string && data.hardwareProfileHash.size() <= 128))
+        && (!('subnetHistory' in data) || (data.subnetHistory is list && data.subnetHistory.size() <= 6 && (data.subnetHistory.size() == 0 || data.subnetHistory[0] is string)))
+        && (!('deviceHistory' in data) || (data.deviceHistory is list && data.deviceHistory.size() <= 4 && (data.deviceHistory.size() == 0 || data.deviceHistory[0] is string)))
+        && (!('webrtcHash' in data) || (data.webrtcHash is string && data.webrtcHash.size() <= 128))
+        && (!('timezoneMismatch' in data) || data.timezoneMismatch is bool)
+        && (!('isVpn' in data) || data.isVpn is bool)
+        && data.lastSeenAt is string && data.lastSeenAt.size() > 0 && data.lastSeenAt.size() <= 64;
+    }
+
+    match /account_telemetry/{userId} {
+      allow get: if isAuthenticated() && isValidCheckUserEntityId(userId) && (
+        isAdmin() || isModerator() || isOwner(userId)
+      );
+      allow list: if isAdmin() || isModerator();
+      allow create, update: if isAuthenticated()
+        && isValidCheckUserEntityId(userId)
+        && isValidAccountTelemetry(request.resource.data, userId)
+        && (isOwner(userId) || isAdmin());
+      allow delete: if isValidCheckUserEntityId(userId) && (isAdmin() || isOwner(userId));
+    }
+
+    function isValidAccountVerification(data, userId) {
+      return data.keys().hasOnly([
+          'id', 'userId', 'username', 'verificationStatus', 'trustLevel',
+          'autoRiskScore', 'precisionConfidence', 'linkedAccountIds', 'linkedUsernames',
+          'declaredPrimaryAccount', 'evidenceSummary', 'autoEvaluatedAt',
+          'reviewedBy', 'reviewedByUid', 'reviewedAt', 'notes', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'userId', 'username', 'verificationStatus', 'trustLevel',
+          'autoRiskScore', 'linkedAccountIds', 'linkedUsernames',
+          'evidenceSummary', 'autoEvaluatedAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == userId && isValidCheckUserEntityId(data.id)
+        && data.userId is string && data.userId == userId && data.userId.size() <= 128
+        && data.username is string && data.username.size() > 0 && data.username.size() <= 128
+        && data.verificationStatus in [
+          'nao_verificada', 'em_analise', 'verificada_legitima',
+          'conta_alternativa_declarada', 'suspeita_vinculo',
+          'fantoche_confirmado', 'bloqueada_evasao'
+        ]
+        && data.trustLevel in ['alto', 'medio', 'baixo', 'restrito']
+        && data.autoRiskScore is number && data.autoRiskScore >= 0 && data.autoRiskScore <= 100
+        && (!('precisionConfidence' in data) || data.precisionConfidence in ['muito_alta', 'alta', 'media', 'baixa'])
+        && data.linkedAccountIds is list && data.linkedAccountIds.size() <= 25
+        && (data.linkedAccountIds.size() == 0 || data.linkedAccountIds[0] is string)
+        && data.linkedUsernames is list && data.linkedUsernames.size() <= 25
+        && (data.linkedUsernames.size() == 0 || data.linkedUsernames[0] is string)
+        && (!('declaredPrimaryAccount' in data) || (data.declaredPrimaryAccount is string && data.declaredPrimaryAccount.size() <= 128))
+        && data.evidenceSummary is string && data.evidenceSummary.size() <= 1000
+        && data.autoEvaluatedAt is string && data.autoEvaluatedAt.size() > 0 && data.autoEvaluatedAt.size() <= 64
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128))
+        && (!('reviewedByUid' in data) || (data.reviewedByUid is string && data.reviewedByUid.size() <= 128))
+        && (!('reviewedAt' in data) || (data.reviewedAt is string && data.reviewedAt.size() <= 64))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    match /account_verifications/{userId} {
+      allow get: if isAuthenticated() && isValidCheckUserEntityId(userId) && (
+        isAdmin() || isModerator() || isOwner(userId)
+      );
+      allow list: if isAdmin() || isModerator();
+      allow create, update: if (isAdmin() || isModerator())
+        && isValidCheckUserEntityId(userId)
+        && isValidAccountVerification(request.resource.data, userId);
+      allow delete: if isAdmin() && isValidCheckUserEntityId(userId);
+    }
+
+    function isValidLinkedAccountEvaluation(data, evalId) {
+      return data.keys().hasOnly([
+          'id', 'accountAId', 'accountAName', 'accountBId', 'accountBName',
+          'score', 'severity', 'status', 'signalSummaries', 'signalCategories',
+          'hasBanEvasion', 'summary', 'precisionLevel', 'falsePositiveRisk',
+          'distinctCategoriesCount', 'exculpatorySummaries', 'idfDilutedSignals',
+          'precisionSummary', 'stylometrySimilarity', 'investigationId', 'evaluatedAt',
+          'reviewedBy', 'reviewedByUid', 'reviewedAt', 'notes'
+        ])
+        && data.keys().hasAll([
+          'id', 'accountAId', 'accountAName', 'accountBId', 'accountBName',
+          'score', 'severity', 'status', 'signalSummaries', 'signalCategories',
+          'hasBanEvasion', 'summary', 'evaluatedAt'
+        ])
+        && data.id is string && data.id == evalId && isValidCheckUserEntityId(data.id)
+        && data.accountAId is string && data.accountAId.size() > 0 && data.accountAId.size() <= 128
+        && data.accountAName is string && data.accountAName.size() > 0 && data.accountAName.size() <= 128
+        && data.accountBId is string && data.accountBId.size() > 0 && data.accountBId.size() <= 128
+        && data.accountBName is string && data.accountBName.size() > 0 && data.accountBName.size() <= 128
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.severity in ['critico', 'alto', 'medio', 'baixo']
+        && data.status in [
+          'pendente', 'confirmado_vinculo', 'conta_alternativa_legitima',
+          'descartado_falso_positivo', 'sancionado'
+        ]
+        && data.signalSummaries is list && data.signalSummaries.size() <= 20
+        && (data.signalSummaries.size() == 0 || data.signalSummaries[0] is string)
+        && data.signalCategories is list && data.signalCategories.size() <= 10
+        && data.signalCategories.hasOnly(['rede', 'dispositivo', 'comportamento', 'identidade', 'sancoes'])
+        && data.hasBanEvasion is bool
+        && data.summary is string && data.summary.size() <= 1000
+        && (!('precisionLevel' in data) || data.precisionLevel in ['muito_alta', 'alta', 'media', 'baixa'])
+        && (!('falsePositiveRisk' in data) || data.falsePositiveRisk in ['baixo', 'moderado', 'elevado'])
+        && (!('distinctCategoriesCount' in data) || (data.distinctCategoriesCount is number && data.distinctCategoriesCount >= 0 && data.distinctCategoriesCount <= 10))
+        && (!('exculpatorySummaries' in data) || (data.exculpatorySummaries is list && data.exculpatorySummaries.size() <= 10 && (data.exculpatorySummaries.size() == 0 || data.exculpatorySummaries[0] is string)))
+        && (!('idfDilutedSignals' in data) || (data.idfDilutedSignals is list && data.idfDilutedSignals.size() <= 10 && (data.idfDilutedSignals.size() == 0 || data.idfDilutedSignals[0] is string)))
+        && (!('precisionSummary' in data) || (data.precisionSummary is string && data.precisionSummary.size() <= 500))
+        && (!('stylometrySimilarity' in data) || (data.stylometrySimilarity is number && data.stylometrySimilarity >= 0 && data.stylometrySimilarity <= 100))
+        && (!('investigationId' in data) || (data.investigationId is string && data.investigationId.size() <= 128))
+        && data.evaluatedAt is string && data.evaluatedAt.size() > 0 && data.evaluatedAt.size() <= 64
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128))
+        && (!('reviewedByUid' in data) || (data.reviewedByUid is string && data.reviewedByUid.size() <= 128))
+        && (!('reviewedAt' in data) || (data.reviewedAt is string && data.reviewedAt.size() <= 64))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000));
+    }
+
+    match /linked_account_evaluations/{evalId} {
+      allow get, list: if isAdmin() || isModerator();
+      allow create, update: if (isAdmin() || isModerator())
+        && isValidCheckUserEntityId(evalId)
+        && isValidLinkedAccountEvaluation(request.resource.data, evalId);
+      allow delete: if isAdmin() && isValidCheckUserEntityId(evalId);
+    }
+
+    function isValidCheckUserRangeBlock(data, blockId) {
+      return data.keys().hasOnly([
+          'id', 'pattern', 'blockType', 'scope', 'reason', 'active', 'hitCount',
+          'relatedCaseCode', 'createdBy', 'createdByUid', 'createdAt', 'expiresAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'pattern', 'blockType', 'scope', 'reason', 'active', 'hitCount',
+          'createdBy', 'createdByUid', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == blockId && isValidCheckUserEntityId(data.id)
+        && data.pattern is string && data.pattern.size() >= 2 && data.pattern.size() <= 128
+        && data.blockType in ['cidr', 'asn']
+        && data.scope in ['account_creation', 'editing', 'full_access']
+        && data.reason is string && data.reason.size() >= 3 && data.reason.size() <= 500
+        && data.active is bool
+        && data.hitCount is number && data.hitCount >= 0 && data.hitCount <= 1000000
+        && (!('relatedCaseCode' in data) || (data.relatedCaseCode is string && data.relatedCaseCode.size() <= 64))
+        && data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() <= 128
+        && data.createdByUid is string && data.createdByUid.size() > 0 && data.createdByUid.size() <= 128
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && (!('expiresAt' in data) || (data.expiresAt is string && data.expiresAt.size() <= 64))
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    match /checkuser_range_blocks/{blockId} {
+      allow get, list: if isAdmin() || isModerator();
+      allow create: if (isAdmin() || isModerator())
+        && isValidCheckUserEntityId(blockId)
+        && isValidCheckUserRangeBlock(request.resource.data, blockId)
+        && request.resource.data.createdByUid == request.auth.uid;
+      allow update: if (isAdmin() || isModerator())
+        && isValidCheckUserEntityId(blockId)
+        && isValidCheckUserRangeBlock(request.resource.data, blockId)
+        && request.resource.data.createdByUid == resource.data.createdByUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin() && isValidCheckUserEntityId(blockId);
+    }
+
+    function isValidCheckUserAuditLog(data, logId) {
+      return data.keys().hasOnly([
+          'id', 'action', 'actorUid', 'actorName', 'actorRole',
+          'target', 'justification', 'resultSummary', 'createdAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'action', 'actorUid', 'actorName', 'actorRole',
+          'target', 'justification', 'resultSummary', 'createdAt'
+        ])
+        && data.id is string && data.id == logId && isValidCheckUserEntityId(data.id)
+        && data.action in [
+          'target_query', 'auto_link_scan', 'pair_disposition',
+          'verification_update', 'range_block_create', 'range_block_toggle',
+          'account_compare', 'dossier_export', 'case_action'
+        ]
+        && data.actorUid is string && data.actorUid == request.auth.uid && data.actorUid.size() <= 128
+        && data.actorName is string && data.actorName.size() > 0 && data.actorName.size() <= 128
+        && data.actorRole is string && data.actorRole.size() > 0 && data.actorRole.size() <= 64
+        && data.target is string && data.target.size() > 0 && data.target.size() <= 255
+        && data.justification is string && data.justification.size() >= 3 && data.justification.size() <= 500
+        && data.resultSummary is string && data.resultSummary.size() <= 1000
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+    }
+
+    match /checkuser_audit_logs/{logId} {
+      allow get, list: if isAdmin() || isModerator();
+      allow create: if (isAdmin() || isModerator())
+        && isValidCheckUserEntityId(logId)
+        && isValidCheckUserAuditLog(request.resource.data, logId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidCheckUserEntityId(logId);
+    }
+
     // Default Deny
     match /{document=**} {
       allow read, write: if false;

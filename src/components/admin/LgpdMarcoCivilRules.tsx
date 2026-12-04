@@ -20,6 +20,7 @@ import {
   Check,
   CheckSquare,
   Square,
+  Globe,
 } from 'lucide-react';
 import { UserSession } from '../../types';
 import {
@@ -76,10 +77,24 @@ const DEFAULT_CHECKLIST = [
     status: 'Implementado',
     law: 'Art. 19 Marco Civil',
   },
+  {
+    id: 7,
+    title: 'Revisão Humana Obrigatória e Exposição de Motivos (RGPD Art. 22 & DSA Art. 17)',
+    desc: 'Nenhuma sanção ou bloqueio definitivo é aplicado exclusivamente por algoritmo sem revisão burocrática motivada e canal de recurso.',
+    status: 'Implementado',
+    law: 'RGPD Art. 22 • DSA Arts. 17 e 20',
+  },
+  {
+    id: 8,
+    title: 'Minimização de Telemetria, Confidencialidade e Resiliência (NIS2 & ePrivacy)',
+    desc: 'Conversão imediata de IPs e vetores de navegador em hashes criptográficos não reversíveis e trilha de auditoria imutável.',
+    status: 'Implementado',
+    law: 'RGPD Art. 5º • Diretiva NIS2 • ePrivacy',
+  },
 ];
 
 export const LgpdMarcoCivilRules: React.FC<LgpdProps> = ({ currentUser }) => {
-  const [activeSubTab, setActiveSubTab] = useState<'marco_civil' | 'lgpd' | 'checklist' | 'ripd'>('marco_civil');
+  const [activeSubTab, setActiveSubTab] = useState<'marco_civil' | 'lgpd' | 'eu_norms' | 'checklist' | 'ripd'>('marco_civil');
   const [ripdGenerated, setRipdGenerated] = useState(false);
   const [ripdDate, setRipdDate] = useState<string | null>(null);
   const [ripdSigner, setRipdSigner] = useState<string | null>(null);
@@ -90,6 +105,8 @@ export const LgpdMarcoCivilRules: React.FC<LgpdProps> = ({ currentUser }) => {
     4: true,
     5: true,
     6: true,
+    7: true,
+    8: true,
   });
   const [isLoadingFirestore, setIsLoadingFirestore] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -205,14 +222,14 @@ export const LgpdMarcoCivilRules: React.FC<LgpdProps> = ({ currentUser }) => {
                 <Scale className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
-                  Regras da LGPD e Marco Civil da Internet Brasileira
+                <h2 className="text-lg font-bold text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
+                  <span>Normas da LGPD, Marco Civil da Internet e Normas Europeias da Informação</span>
                   <span className="text-xs px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-mono font-medium">
-                    Lei 12.965/14 • Lei 13.709/18
+                    Lei 12.965/14 • Lei 13.709/18 • RGPD / DSA / NIS2
                   </span>
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Marco regulatório, diretrizes de privacidade, deveres de guarda de registros e direitos dos titulares nos Projetos WazzimaGiygg.
+                  Marco regulatório brasileiro e europeu de proteção de dados, governança digital, deveres de guarda de registros e transparência decisória dos burocratas.
                 </p>
               </div>
             </div>
@@ -231,8 +248,9 @@ export const LgpdMarcoCivilRules: React.FC<LgpdProps> = ({ currentUser }) => {
           {[
             { id: 'marco_civil', label: 'Marco Civil da Internet (Lei 12.965/14)' },
             { id: 'lgpd', label: 'LGPD (Lei 13.709/18) & Direitos do Titular' },
+            { id: 'eu_norms', label: 'Normas Europeias (RGPD, DSA & NIS2)' },
             { id: 'checklist', label: 'Checklist Técnico de Conformidade' },
-            { id: 'ripd', label: 'Relatório de Impacto (RIPD)' },
+            { id: 'ripd', label: 'Relatório de Impacto (RIPD / DPIA)' },
           ].map(tab => (
             <button
               key={tab.id}
@@ -410,7 +428,80 @@ export const LgpdMarcoCivilRules: React.FC<LgpdProps> = ({ currentUser }) => {
         </div>
       )}
 
-      {/* Tab 3: Checklist Técnico */}
+      {/* Tab 3: Normas Europeias da Informação */}
+      {activeSubTab === 'eu_norms' && (
+        <div className="space-y-4">
+          <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs space-y-4 text-xs">
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                <Globe className="w-4 h-4 text-amber-600" />
+                <span>Normas Europeias da Informação — RGPD (GDPR), DSA, NIS2 e Carta da UE</span>
+              </h3>
+              <span className="text-[11px] font-mono text-amber-700 font-medium">União Europeia</span>
+            </div>
+
+            <p className="text-slate-600 leading-relaxed">
+              Complementarmente à legislação brasileira, as decisões administrativas dos burocratas no NotMediaWiki observam os padrões internacionais de governança informacional da União Europeia, assegurando minimização estrita, fundamentação obrigatória de moderação e revisão humana de decisões automatizadas.
+            </p>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 font-mono">RGPD / GDPR • Reg. (UE) 2016/679</span>
+                  <span className="px-2 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-semibold">Arts. 5º, 17 e 22</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Exige licitude, lealdade, transparência e minimização de dados pessoais (Art. 5º), direito ao apagamento (Art. 17) e garante no <strong>Art. 22</strong> que nenhum usuário seja submetido a decisão exclusivamente automatizada que produza efeitos significativos sem revisão humana.
+                </p>
+                <div className="text-[11px] text-blue-800 bg-blue-50 p-2 rounded border border-blue-200">
+                  <strong>Aplicação Prática:</strong> Escores CheckUser e filtros Anti-Spam requerem validação humana motivada antes de sanção definitiva.
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 font-mono">DSA • Lei dos Serviços Digitais (2022/2065)</span>
+                  <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[10px] font-semibold">Arts. 14, 17 e 20</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Determina clareza e proporcionalidade nas políticas de moderação (Art. 14), obrigação de emitir <strong>Exposição de Motivos clara (Statement of Reasons, Art. 17)</strong> em qualquer restrição de conta ou conteúdo, e mecanismo interno acessível de recurso (Art. 20).
+                </p>
+                <div className="text-[11px] text-amber-900 bg-amber-50 p-2 rounded border border-amber-200">
+                  <strong>Aplicação Prática:</strong> Todo bloqueio, remoção ou acórdão arbitral exige justificativa registrada e possibilidade de apelação em Desbloqueio.
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 font-mono">Diretiva NIS2 (UE 2022/2555) &amp; ePrivacy</span>
+                  <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px] font-semibold">Segurança &amp; Sigilo</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Estabelece gestão proporcional de riscos cibernéticos, controle de acesso baseado em menor privilégio, resposta auditável a incidentes e sigilo estrito sobre metadados de comunicações eletrônicas (ePrivacy 2002/58/CE).
+                </p>
+                <div className="text-[11px] text-emerald-800 bg-emerald-50 p-2 rounded border border-emerald-200">
+                  <strong>Aplicação Prática:</strong> Telemetria convertida em hashes SHA/FNV e trilha imutável no Log CheckUser.
+                </div>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold text-slate-900 font-mono">Carta dos Direitos Fundamentais da UE</span>
+                  <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[10px] font-semibold">Arts. 7, 8, 11 e 47</span>
+                </div>
+                <p className="text-slate-600 text-[11px] leading-relaxed">
+                  Consagra o respeito à vida privada (Art. 7º), proteção de dados pessoais (Art. 8º), liberdade de expressão e informação (Art. 11) e direito à defesa e revisão imparcial antes de medidas restritivas (Art. 47).
+                </p>
+                <div className="text-[11px] text-purple-800 bg-purple-50 p-2 rounded border border-purple-200">
+                  <strong>Aplicação Prática:</strong> Ponderação explícita entre liberdade informativa e privacidade em casos WP:BLP e Oversight.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Tab 4: Checklist Técnico */}
       {activeSubTab === 'checklist' && (
         <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs space-y-4 text-xs">
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
@@ -501,7 +592,7 @@ export const LgpdMarcoCivilRules: React.FC<LgpdProps> = ({ currentUser }) => {
                 <div>CLASSIFICAÇÃO DE RISCO: BAIXO A MODERADO (com medidas de mitigação ativas)</div>
               </div>
               <div className="p-2.5 bg-emerald-50 rounded border border-emerald-200 text-emerald-900 font-sans">
-                <strong>Parecer Conclusivo:</strong> O NotMediaWiki cumpre integralmente os requisitos de minimização de coleta, custódia de registros por 6 meses do Marco Civil e disponibilização de ferramentas para exercício dos direitos dos titulares previstos no Art. 18 da LGPD. Este registro está armazenado em nuvem no Firestore.
+                <strong>Parecer Conclusivo:</strong> O NotMediaWiki cumpre os requisitos de minimização de coleta, custódia de registros por 6 meses do Marco Civil (Lei 12.965/14), direitos dos titulares e revisão humana da LGPD (Lei 13.709/18) e alinhamento às Normas Europeias da Informação (RGPD Arts. 5/17/22, DSA Arts. 14/17/20 e Diretiva NIS2). Este registro está armazenado em nuvem no Firestore.
               </div>
             </div>
           ) : (
