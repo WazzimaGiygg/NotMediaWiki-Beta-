@@ -257,6 +257,12 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
                 Páginas Especiais
               </a>
             </div>
+            <p
+              data-testid="wiki-footer-ecosystem-description"
+              className="text-slate-700 dark:text-slate-200 font-sans font-medium text-[11px]"
+            >
+              Este Wiki-site é um projeto do ecossitema WazzimaGiygg, wazzimagiygg.com. Don&apos;t play fool, Chronus!
+            </p>
             <p>
               O texto está disponível sob a licença{' '}
               <a

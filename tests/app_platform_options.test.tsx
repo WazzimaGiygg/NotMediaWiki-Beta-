@@ -241,6 +241,9 @@ describe('Mobile & Desktop App Options (PWA & Platform Mode)', () => {
     expect(footerHtml).toContain('Modo Smart TV');
     expect(footerHtml).toContain('id="btn-footer-install-app"');
     expect(footerHtml).toContain('App Mobile / Computador');
+    expect(footerHtml).toContain(
+      'Este Wiki-site é um projeto do ecossitema WazzimaGiygg, wazzimagiygg.com. Don&#x27;t play fool, Chronus!'
+    );
   });
 
   it('configures responsive mobile layout rules in Header, ChatDrawer, and index.css', () => {
