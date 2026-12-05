@@ -29,7 +29,6 @@ import {
   fetchAccountVerificationsFromFirestore,
   subscribeToAccountVerificationsFromFirestore,
 } from '../firebase';
-import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
 
 const VERIFICATION_BADGES: Record<AccountVerificationStatus, { label: string; cls: string }> = {
   nao_verificada: { label: 'Não Verificada', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
@@ -59,7 +58,6 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
   // Ban Modal state
   const [banModalUser, setBanModalUser] = useState<UserSession | null>(null);
   const [banReason, setBanReason] = useState('Vandalismo ou quebra de diretrizes comunitárias');
-  const [banComplianceAck, setBanComplianceAck] = useState(false);
   const [isBanning, setIsBanning] = useState(false);
 
   // New User Modal state
@@ -548,8 +546,6 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
         </div>
       </div>
 
-      <RegulatoryDecisionNotice context="ban_moderation" variant="banner" compact />
-
       {/* Users Table */}
       <div className="border border-slate-200 rounded bg-white overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
@@ -744,7 +740,6 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                               onClick={() => {
                                 setBanModalUser(user);
                                 setBanReason('Vandalismo ou quebra de diretrizes comunitárias');
-                                setBanComplianceAck(false);
                               }}
                               disabled={isCurrent}
                               className="px-2.5 py-1 text-[11px] font-medium bg-rose-50 hover:bg-rose-100 text-rose-700 rounded border border-rose-200 transition-colors flex items-center gap-1 disabled:opacity-40"
@@ -850,14 +845,6 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                 />
               </div>
 
-              <RegulatoryDecisionNotice
-                context="ban_moderation"
-                variant="pre_decision"
-                requireAcknowledgment
-                acknowledged={banComplianceAck}
-                onAcknowledgedChange={setBanComplianceAck}
-              />
-
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -869,7 +856,7 @@ export const UserManagement: React.FC<UserManagementProps> = ({ currentUser, onU
                 <button
                   type="button"
                   onClick={handleConfirmBan}
-                  disabled={isBanning || !banComplianceAck}
+                  disabled={isBanning}
                   className="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-medium transition-colors shadow-2xs flex items-center gap-1.5 disabled:opacity-50"
                 >
                   <Lock className="w-3.5 h-3.5" />

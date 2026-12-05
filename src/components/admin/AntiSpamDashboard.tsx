@@ -34,7 +34,6 @@ import {
   getAntiSpamPolicyFromExtensions,
   SpamIncidentRecord,
 } from '../../extensions/antiSpamExtension';
-import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
 
 interface AntiSpamDashboardProps {
   currentUser: UserSession | null;
@@ -308,8 +307,6 @@ export const AntiSpamDashboard: React.FC<AntiSpamDashboardProps> = ({ currentUse
         )}
       </div>
 
-      <RegulatoryDecisionNotice context="bureaucrat_governance" variant="banner" compact />
-
       {/* Main Grid: Configuration & Live Sandbox */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Policy Form */}
@@ -553,8 +550,6 @@ export const AntiSpamDashboard: React.FC<AntiSpamDashboardProps> = ({ currentUse
               />
             </div>
           </div>
-
-          <RegulatoryDecisionNotice context="bureaucrat_governance" variant="pre_decision" />
 
           <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] text-slate-400">

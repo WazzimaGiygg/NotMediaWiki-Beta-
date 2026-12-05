@@ -22,7 +22,6 @@ import {
   deleteBlpEthicsCaseFromFirestore,
   subscribeToBlpEthicsCasesFromFirestore,
 } from '../../firebase';
-import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
 
 interface BlpEthicsProps {
   currentUser?: UserSession | null;
@@ -106,7 +105,6 @@ export const BlpEthicsCouncil: React.FC<BlpEthicsProps> = ({ currentUser, onNavi
   // Deliberation Modal / Form
   const [deliberationVerdict, setDeliberationVerdict] = useState('');
   const [deliberationStatus, setDeliberationStatus] = useState<BlpEthicsCase['status']>('parecer_emitido');
-  const [blpComplianceAck, setBlpComplianceAck] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -214,7 +212,6 @@ export const BlpEthicsCouncil: React.FC<BlpEthicsProps> = ({ currentUser, onNavi
       setSelectedCase(updated);
       setCases(prev => prev.map(c => (c.id === updated.id ? updated : c)));
       setDeliberationVerdict('');
-      setBlpComplianceAck(false);
     } catch (err: any) {
       alert(`Erro ao salvar deliberação: ${err.message}`);
     }
@@ -297,8 +294,6 @@ export const BlpEthicsCouncil: React.FC<BlpEthicsProps> = ({ currentUser, onNavi
         </div>
       </div>
 
-      <RegulatoryDecisionNotice context="blp_ethics" variant="banner" compact />
-
       {/* Filter and Search Bar */}
       <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
         <div className="flex items-center gap-2 flex-1 min-w-[240px]">
@@ -380,10 +375,7 @@ export const BlpEthicsCouncil: React.FC<BlpEthicsProps> = ({ currentUser, onNavi
               return (
                 <div
                   key={item.id}
-                  onClick={() => {
-                    setBlpComplianceAck(false);
-                    setSelectedCase(item);
-                  }}
+                  onClick={() => setSelectedCase(item)}
                   className={`bg-white dark:bg-slate-900 border rounded-lg p-4 transition-all cursor-pointer text-xs space-y-3 ${
                     isSelected
                       ? 'border-purple-500 ring-2 ring-purple-500/20 shadow-sm'
@@ -554,18 +546,10 @@ export const BlpEthicsCouncil: React.FC<BlpEthicsProps> = ({ currentUser, onNavi
                   />
                 </div>
 
-                <RegulatoryDecisionNotice
-                  context="blp_ethics"
-                  variant="pre_decision"
-                  requireAcknowledgment
-                  acknowledged={blpComplianceAck}
-                  onAcknowledgedChange={setBlpComplianceAck}
-                />
-
                 <button
                   type="button"
                   onClick={handleSaveDeliberation}
-                  disabled={!deliberationVerdict.trim() || !blpComplianceAck}
+                  disabled={!deliberationVerdict.trim()}
                   className="w-full py-2 bg-purple-600 hover:bg-purple-700 text-white rounded font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50"
                 >
                   Assinar e Gravar Parecer Ético no Firebase

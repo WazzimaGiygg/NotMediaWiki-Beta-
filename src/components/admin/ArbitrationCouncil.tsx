@@ -28,7 +28,6 @@ import {
   deleteArbitrationCaseFromFirestore,
   subscribeToArbitrationCasesFromFirestore,
 } from '../../firebase';
-import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
 
 interface ArbitrationCouncilProps {
   currentUser: UserSession | null;
@@ -138,7 +137,6 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
   const [votingCaseId, setVotingCaseId] = useState<string | null>(null);
   const [arbitratorVote, setArbitratorVote] = useState<'favor' | 'contra' | 'abstencao'>('favor');
   const [arbitratorComment, setArbitratorComment] = useState('');
-  const [voteComplianceAck, setVoteComplianceAck] = useState(false);
 
   // Sync strictly with Firebase Firestore - Only documents from Firestore are shown
   useEffect(() => {
@@ -253,7 +251,6 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
     setCases(prev => prev.map(c => (c.id === caseId ? updatedCase : c)));
     setVotingCaseId(null);
     setArbitratorComment('');
-    setVoteComplianceAck(false);
   };
 
   const handleCloseCase = async (caseId: string, verdict: string) => {
@@ -348,8 +345,6 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
           </div>
         </div>
       </div>
-
-      <RegulatoryDecisionNotice context="arbitration" variant="banner" compact />
 
       {/* Filter and Search Bar */}
       <div className="bg-white p-3.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
@@ -549,10 +544,7 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
 
                         {item.status !== 'encerrado' && (
                           <button
-                            onClick={() => {
-                              setVoteComplianceAck(false);
-                              setVotingCaseId(item.id);
-                            }}
+                            onClick={() => setVotingCaseId(item.id)}
                             className="px-2.5 py-1 bg-purple-600 hover:bg-purple-700 text-white rounded text-[11px] font-medium transition-colors cursor-pointer"
                           >
                             Registrar Parecer de Árbitro
@@ -640,13 +632,6 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
                           onChange={e => setArbitratorComment(e.target.value)}
                           className="w-full p-2 bg-white border border-purple-300 rounded text-xs focus:ring-1 focus:ring-purple-500 outline-none"
                         />
-                        <RegulatoryDecisionNotice
-                          context="arbitration"
-                          variant="pre_decision"
-                          requireAcknowledgment
-                          acknowledged={voteComplianceAck}
-                          onAcknowledgedChange={setVoteComplianceAck}
-                        />
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
@@ -657,9 +642,8 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
                           </button>
                           <button
                             type="button"
-                            disabled={!voteComplianceAck || !arbitratorComment.trim()}
                             onClick={() => handleCastVote(item.id)}
-                            className="px-3 py-1 bg-purple-600 text-white rounded font-medium text-xs hover:bg-purple-700 cursor-pointer disabled:opacity-50"
+                            className="px-3 py-1 bg-purple-600 text-white rounded font-medium text-xs hover:bg-purple-700 cursor-pointer"
                           >
                             Publicar Voto
                           </button>
@@ -669,22 +653,19 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
 
                     {/* Admin Closing Action */}
                     {item.status !== 'encerrado' && (
-                      <div className="pt-2 space-y-2 border-t border-slate-200">
-                        <RegulatoryDecisionNotice context="arbitration" variant="pre_decision" />
-                        <div className="flex justify-end gap-2">
-                          <button
-                            onClick={() =>
-                              handleCloseCase(
-                                item.id,
-                                'Decisão do Conselho de Arbitragem: Procedente. Determinada aplicação de sanções conforme votos majoritários.'
-                              )
-                            }
-                            className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-medium cursor-pointer flex items-center gap-1"
-                          >
-                            <Gavel className="w-3.5 h-3.5" />
-                            <span>Promulgar Decisão Final e Encerrar Caso</span>
-                          </button>
-                        </div>
+                      <div className="pt-2 flex justify-end gap-2 border-t border-slate-200">
+                        <button
+                          onClick={() =>
+                            handleCloseCase(
+                              item.id,
+                              'Decisão do Conselho de Arbitragem: Procedente. Determinada aplicação de sanções conforme votos majoritários.'
+                            )
+                          }
+                          className="px-3 py-1.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-medium cursor-pointer flex items-center gap-1"
+                        >
+                          <Gavel className="w-3.5 h-3.5" />
+                          <span>Promulgar Decisão Final e Encerrar Caso</span>
+                        </button>
                       </div>
                     )}
                   </div>

@@ -22,7 +22,6 @@ import { AllowedDomain, UserSession } from '../types';
 import { api } from '../api';
 import { FIRESTORE_DATABASE_ID } from '../firebaseConfig';
 import { wrapExternalUrl } from '../utils/urlHelper';
-import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
 
 interface AllowedDomainsManagerProps {
   currentUser?: UserSession | null;
@@ -46,7 +45,6 @@ export const AllowedDomainsManager: React.FC<AllowedDomainsManagerProps> = ({
   const [newDescription, setNewDescription] = useState('');
   const [newStatus, setNewStatus] = useState<'allowed' | 'trusted' | 'blocked'>('allowed');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [domainComplianceAck, setDomainComplianceAck] = useState(false);
 
   // Status feedback toast
   const [feedback, setFeedback] = useState<{
@@ -225,10 +223,7 @@ export const AllowedDomainsManager: React.FC<AllowedDomainsManagerProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             <button
-              onClick={() => {
-                setDomainComplianceAck(false);
-                setIsAddModalOpen(true);
-              }}
+              onClick={() => setIsAddModalOpen(true)}
               className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs"
               title="Adicionar novo domínio permitido ao Firebase"
             >
@@ -331,8 +326,6 @@ export const AllowedDomainsManager: React.FC<AllowedDomainsManagerProps> = ({
           </div>
         </div>
       </div>
-
-      <RegulatoryDecisionNotice context="bureaucrat_governance" variant="banner" compact />
 
       {/* Feedback Toast */}
       {feedback && (
@@ -629,14 +622,6 @@ export const AllowedDomainsManager: React.FC<AllowedDomainsManagerProps> = ({
                 </p>
               </div>
 
-              <RegulatoryDecisionNotice
-                context="bureaucrat_governance"
-                variant="pre_decision"
-                requireAcknowledgment
-                acknowledged={domainComplianceAck}
-                onAcknowledgedChange={setDomainComplianceAck}
-              />
-
               {/* Modal Actions */}
               <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2">
                 <button
@@ -648,7 +633,7 @@ export const AllowedDomainsManager: React.FC<AllowedDomainsManagerProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSubmitting || !domainComplianceAck}
+                  disabled={isSubmitting}
                   className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs disabled:opacity-50"
                 >
                   <Plus className="w-3.5 h-3.5" />
