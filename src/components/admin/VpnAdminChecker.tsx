@@ -23,6 +23,8 @@ import {
   saveVpnDetectionToFirestore,
 } from '../../firebase';
 import { performVpnAudit } from '../../utils/vpnDetector';
+import { getGeoIpBlockerConfig } from '../../extensions/geoIpBlockerExtension';
+import { useExtensions } from '../../context/ExtensionsContext';
 
 interface VpnAdminCheckerProps {
   currentUser?: UserSession | null;
@@ -36,6 +38,8 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
   const [statusFilter, setStatusFilter] = useState<'todos' | 'alerta' | 'bloqueado' | 'permitido'>('todos');
   const [selectedLog, setSelectedLog] = useState<VpnDetectionLog | null>(null);
   const [auditNotice, setAuditNotice] = useState<string | null>(null);
+  const { geoIpBlockerConfig, extensions } = useExtensions();
+  const activeGeoPolicy = geoIpBlockerConfig || getGeoIpBlockerConfig(extensions);
 
   useEffect(() => {
     let isMounted = true;
@@ -248,6 +252,28 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
               {blockedCount}
             </div>
           </div>
+        </div>
+
+        <div
+          data-testid="vpn-geo-policy-summary"
+          className="mt-3 p-3 rounded-lg border border-rose-200 dark:border-rose-900/70 bg-rose-50/60 dark:bg-rose-950/30 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <div className="flex items-center gap-2 text-rose-900 dark:text-rose-200">
+            <Globe className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+            <span>
+              <strong>Recusa Geográfica de IP ({activeGeoPolicy.isActive ? 'ATIVA' : 'PAUSADA'}):</strong>{' '}
+              Cidades recusadas —{' '}
+              <span className="font-mono font-semibold">
+                {activeGeoPolicy.blockedCities.join(', ')}
+              </span>
+              {activeGeoPolicy.blockedCidrs.length > 0 && (
+                <> • Faixas CIDR: <span className="font-mono">{activeGeoPolicy.blockedCidrs.join(', ')}</span></>
+              )}
+            </span>
+          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-white/80 dark:bg-slate-900 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300">
+            ext-geo-ip-blocker • HTTP {activeGeoPolicy.responseCode}
+          </span>
         </div>
       </div>
 

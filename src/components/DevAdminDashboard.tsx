@@ -53,6 +53,7 @@ import { BotManagementView } from './admin/BotManagementView';
 import { SiteNoticesManager } from './SiteNoticesManager';
 import { DevAdminTemplatesManager } from './DevAdminTemplatesManager';
 import { AntiSpamDashboard } from './admin/AntiSpamDashboard';
+import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
 import { UserSession, Article, WikiExtension } from '../types';
 import { api } from '../api';
 import { isFeatureExtensionEnabled } from '../extensions';
@@ -178,7 +179,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
               </span>
             </div>
             <div className="text-xs text-slate-500 font-sans mt-1">
-              Console unificado de governança jurídica, conformidade LGPD/Marco Civil, controle de malha, auditoria e moderação avançada.
+              Console unificado de governança jurídica, conformidade LGPD, Marco Civil da Internet e Normas Europeias da Informação (RGPD/DSA/NIS2), controle de malha, auditoria e moderação avançada.
             </div>
           </div>
 
@@ -241,6 +242,8 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
           </div>
         </div>
       </div>
+
+      <RegulatoryDecisionNotice context="general" variant="banner" compact />
 
       {/* Tab Specific Content */}
       <div className="bg-slate-50/30 rounded-lg">

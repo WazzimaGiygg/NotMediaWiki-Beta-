@@ -25,6 +25,11 @@ import {
   syncChatbotBlockerPolicyToServer,
 } from '../extensions/chatbotBlockerExtension';
 import {
+  getGeoIpBlockerConfig,
+  GeoIpBlockerConfig,
+  syncGeoIpBlockerPolicyToServer,
+} from '../extensions/geoIpBlockerExtension';
+import {
   getFileUploadConfig,
   FileUploadExtensionConfig,
 } from '../extensions/fileUploadExtension';
@@ -87,6 +92,7 @@ export interface ExtensionsContextValue {
   closeThemeSelector: () => void;
   maintenanceConfig: ReturnType<typeof getMaintenanceModeConfig>;
   chatbotBlockerConfig?: ChatbotBlockerConfig;
+  geoIpBlockerConfig?: GeoIpBlockerConfig;
   fileUploadConfig?: FileUploadExtensionConfig;
   externalRedirectConfig: ReturnType<typeof getExternalRedirectConfig>;
   supportTicketsConfig: ReturnType<typeof getSupportTicketsConfig>;
@@ -129,6 +135,7 @@ const defaultContextValue: ExtensionsContextValue = {
   closeThemeSelector: () => {},
   maintenanceConfig: getMaintenanceModeConfig(DEFAULT_EXTENSIONS),
   chatbotBlockerConfig: getChatbotBlockerConfig(DEFAULT_EXTENSIONS),
+  geoIpBlockerConfig: getGeoIpBlockerConfig(DEFAULT_EXTENSIONS),
   fileUploadConfig: getFileUploadConfig(DEFAULT_EXTENSIONS),
   externalRedirectConfig: getExternalRedirectConfig(DEFAULT_EXTENSIONS),
   supportTicketsConfig: getSupportTicketsConfig(DEFAULT_EXTENSIONS),
@@ -293,6 +300,16 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
         }
       }
 
+      if (saved.id === 'ext-geo-ip-blocker') {
+        try {
+          const nextGeoConfig = getGeoIpBlockerConfig([saved]);
+          const idToken = await auth.currentUser?.getIdToken?.();
+          await syncGeoIpBlockerPolicyToServer(nextGeoConfig, idToken);
+        } catch {
+          // Ignore sync failures in offline/test contexts
+        }
+      }
+
       return saved;
     },
     [currentUser]
@@ -412,6 +429,7 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
 
   const maintenanceConfig = useMemo(() => getMaintenanceModeConfig(extensions), [extensions]);
   const chatbotBlockerConfig = useMemo(() => getChatbotBlockerConfig(extensions), [extensions]);
+  const geoIpBlockerConfig = useMemo(() => getGeoIpBlockerConfig(extensions), [extensions]);
   const fileUploadConfig = useMemo(() => getFileUploadConfig(extensions), [extensions]);
   const externalRedirectConfig = useMemo(() => getExternalRedirectConfig(extensions), [extensions]);
 
@@ -442,6 +460,7 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
       closeThemeSelector,
       maintenanceConfig,
       chatbotBlockerConfig,
+      geoIpBlockerConfig,
       fileUploadConfig,
       externalRedirectConfig,
       supportTicketsConfig,
@@ -473,6 +492,7 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
       closeThemeSelector,
       maintenanceConfig,
       chatbotBlockerConfig,
+      geoIpBlockerConfig,
       fileUploadConfig,
       externalRedirectConfig,
       supportTicketsConfig,

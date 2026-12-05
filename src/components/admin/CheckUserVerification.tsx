@@ -85,6 +85,7 @@ import {
   isRangeBlockActive,
   TargetAccountQueryReport,
 } from '../../utils/accountLinkEvaluator';
+import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
 
 interface CheckUserProps {
   currentUser: UserSession | null;
@@ -337,6 +338,7 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
     autoEvaluatedAt: string;
   } | null>(null);
   const [isSavingVerification, setIsSavingVerification] = useState(false);
+  const [verifComplianceAck, setVerifComplianceAck] = useState(false);
 
   // CIDR / ASN range blocks state
   const [newBlockPattern, setNewBlockPattern] = useState('');
@@ -346,6 +348,7 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
   const [newBlockReason, setNewBlockReason] = useState('');
   const [newBlockCaseCode, setNewBlockCaseCode] = useState('');
   const [isSavingBlock, setIsSavingBlock] = useState(false);
+  const [rangeBlockComplianceAck, setRangeBlockComplianceAck] = useState(false);
   const [cidrTestInput, setCidrTestInput] = useState('');
   const [cidrTestResult, setCidrTestResult] = useState<{
     checked: string;
@@ -1150,6 +1153,7 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
       setNewBlockPattern('');
       setNewBlockReason('');
       setNewBlockCaseCode('');
+      setRangeBlockComplianceAck(false);
       showBanner('success', `Bloqueio de faixa "${normalizedPattern}" criado e sincronizado.`);
     } catch (err: any) {
       showBanner('error', `Falha ao salvar bloqueio de faixa: ${err?.message || 'erro desconhecido'}`);
@@ -1258,6 +1262,7 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
         return [record, ...filteredList];
       });
       setEditingVerification(null);
+      setVerifComplianceAck(false);
       showBanner(
         'success',
         `Status de verificação de "${record.username}" salvo como "${VERIFICATION_STATUS_META[record.verificationStatus].label}".`
@@ -1725,6 +1730,8 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
         </div>
       </div>
 
+      <RegulatoryDecisionNotice context="checkuser" variant="banner" compact />
+
       {/* Inline Feedback Banner */}
       {statusBanner && (
         <div
@@ -1994,6 +2001,7 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
           )}
 
           {/* Suspicious Pairs Section */}
+          <RegulatoryDecisionNotice context="checkuser" variant="pre_decision" />
           <div className="space-y-3">
             {isLoadingData ? (
               <div className="bg-white border border-slate-200 rounded-lg p-8 text-center text-xs text-slate-500">
@@ -2773,7 +2781,8 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
                             <div className="flex items-center justify-end gap-1.5">
                               <button
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  setVerifComplianceAck(false);
                                   setEditingVerification({
                                     userId: row.user.id,
                                     username: row.user.username,
@@ -2787,8 +2796,8 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
                                     linkedUsernames: row.linkedUsernames,
                                     evidenceSummary: row.evidenceSummary,
                                     autoEvaluatedAt: row.autoEvaluatedAt,
-                                  })
-                                }
+                                  });
+                                }}
                                 className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded text-[11px] font-medium flex items-center gap-1 cursor-pointer"
                               >
                                 <Edit3 className="w-3 h-3" />
@@ -2918,10 +2927,18 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
                 />
               </div>
 
+              <RegulatoryDecisionNotice
+                context="checkuser"
+                variant="pre_decision"
+                requireAcknowledgment
+                acknowledged={rangeBlockComplianceAck}
+                onAcknowledgedChange={setRangeBlockComplianceAck}
+              />
+
               <div className="flex justify-end pt-1">
                 <button
                   type="submit"
-                  disabled={isSavingBlock}
+                  disabled={isSavingBlock || !rangeBlockComplianceAck}
                   className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {isSavingBlock ? 'Ativando Bloqueio...' : 'Ativar Bloqueio de Faixa'}
@@ -3253,37 +3270,40 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-                    <div className="text-[11px] text-slate-500">
-                      Requisitado por: <strong>{item.requestedBy}</strong>
-                      {item.auditedBy && ` • Homologado por: ${item.auditedBy}`}
-                    </div>
+                  <div className="space-y-2 pt-2 border-t border-slate-100">
+                    <RegulatoryDecisionNotice context="checkuser" variant="pre_decision" />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="text-[11px] text-slate-500">
+                        Requisitado por: <strong>{item.requestedBy}</strong>
+                        {item.auditedBy && ` • Homologado por: ${item.auditedBy}`}
+                      </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleApplySanction(
-                            item.id,
-                            `Bloqueio simultâneo das contas ${item.suspectedAccounts.join(', ')} e proteção contra novas criações`
-                          )
-                        }
-                        className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-medium cursor-pointer"
-                      >
-                        Bloquear em Cascata
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleApplySanction(
-                            item.id,
-                            'Inclusão de marcação {{Sockpuppet confirmed}} na página de usuário'
-                          )
-                        }
-                        className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium cursor-pointer"
-                      >
-                        Marcar como Fantoche Confirmado
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleApplySanction(
+                              item.id,
+                              `Bloqueio simultâneo das contas ${item.suspectedAccounts.join(', ')} e proteção contra novas criações`
+                            )
+                          }
+                          className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-medium cursor-pointer"
+                        >
+                          Bloquear em Cascata
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleApplySanction(
+                              item.id,
+                              'Inclusão de marcação {{Sockpuppet confirmed}} na página de usuário'
+                            )
+                          }
+                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium cursor-pointer"
+                        >
+                          Marcar como Fantoche Confirmado
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -3550,8 +3570,10 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
                 )}
               </div>
 
+              <RegulatoryDecisionNotice context="checkuser" variant="pre_decision" />
+
               <div className="text-[11px] text-slate-500 italic border-t border-slate-200 pt-2">
-                Consulta telemática protegida nos termos do Art. 10 e 15 da Lei nº 12.965/2014 (Marco Civil da Internet). Apenas prefixos mascarados e assinaturas hash são exibidos.
+                Consulta telemática protegida nos termos do Art. 10 e 15 da Lei nº 12.965/2014 (Marco Civil da Internet), da LGPD (Lei nº 13.709/2018) e das Normas Europeias da Informação (RGPD Art. 22 / DSA Art. 17). Apenas prefixos mascarados e assinaturas hash são exibidos.
               </div>
             </div>
           )}
@@ -3749,6 +3771,14 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
                 />
               </div>
 
+              <RegulatoryDecisionNotice
+                context="checkuser"
+                variant="pre_decision"
+                requireAcknowledgment
+                acknowledged={verifComplianceAck}
+                onAcknowledgedChange={setVerifComplianceAck}
+              />
+
               <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
@@ -3759,7 +3789,7 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
                 </button>
                 <button
                   type="submit"
-                  disabled={isSavingVerification}
+                  disabled={isSavingVerification || !verifComplianceAck}
                   className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-semibold cursor-pointer disabled:opacity-50"
                 >
                   {isSavingVerification ? 'Salvando...' : 'Salvar Verificação'}

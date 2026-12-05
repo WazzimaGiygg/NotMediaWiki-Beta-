@@ -28,6 +28,7 @@ import {
 } from '../firebase';
 import { FIRESTORE_DATABASE_ID } from '../firebaseConfig';
 import { api } from '../api';
+import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
 
 export interface BureaucratPageProps {
   currentUser: UserSession | null;
@@ -309,6 +310,8 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
           )}
         </div>
       </div>
+
+      <RegulatoryDecisionNotice context="bureaucrat_governance" variant="banner" compact />
 
       {/* Tab 1: Gerenciamento de Extensões (Firebase) */}
       {activeTab === 'extensions' && (
