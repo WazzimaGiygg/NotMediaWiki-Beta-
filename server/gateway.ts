@@ -15,11 +15,6 @@ import {
   updateChatbotBlockerPolicy,
 } from './middleware/chatbotBlocker';
 import {
-  evaluateSandboxGeoCheck,
-  getGeoIpBlockerStatus,
-  updateGeoIpBlockerPolicy,
-} from './middleware/geoIpBlocker';
-import {
   evaluateServerSpam,
   getAntiSpamStatus,
   resolveRequestActorKey,
@@ -62,8 +57,6 @@ import {
   checkUserRangeBlockToggleSchema,
   checkUserCompareSchema,
   checkUserAuditLogCreateSchema,
-  geoIpBlockerPolicySchema,
-  geoIpCheckSchema,
 } from './validation/schemas';
 
 export const gatewayRouter = Router();
@@ -1429,54 +1422,4 @@ gatewayRouter.post(
     });
   }
 );
-
-// -----------------------------------------------------------------------------
-// 13. GEO-IP CITY CONNECTION REFUSAL ROUTES (ext-geo-ip-blocker)
-// -----------------------------------------------------------------------------
-gatewayRouter.get('/security/geo-block/status', (req: Request, res: Response) => {
-  const isBureaucrat = Boolean(
-    req.user &&
-      (isSuperAdmin(req.user.email) || ['sysop', 'bureaucrat'].includes(req.user.role || ''))
-  );
-  res.json(getGeoIpBlockerStatus(isBureaucrat));
-});
-
-gatewayRouter.post(
-  '/security/geo-block',
-  requireRole('sysop', 'bureaucrat'),
-  (req: Request, res: Response) => {
-    const parsed = geoIpBlockerPolicySchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: 'Parâmetros inválidos para política de bloqueio geográfico IP',
-        details: parsed.error.issues.map(i => i.message),
-      });
-    }
-    const updated = updateGeoIpBlockerPolicy(parsed.data);
-    return res.json({
-      success: true,
-      policy: updated,
-    });
-  }
-);
-
-gatewayRouter.post(
-  '/security/geo-block/check',
-  requireRole('sysop', 'bureaucrat'),
-  (req: Request, res: Response) => {
-    const parsed = geoIpCheckSchema.safeParse(req.body || {});
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: 'Payload inválido para simulação GeoIP',
-        details: parsed.error.issues.map(i => i.message),
-      });
-    }
-    const result = evaluateSandboxGeoCheck(parsed.data);
-    return res.json({
-      success: true,
-      result,
-    });
-  }
-);
-
 

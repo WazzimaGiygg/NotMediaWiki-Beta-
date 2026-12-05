@@ -9,7 +9,6 @@ import {
   chatbotBlockerMiddleware,
   getServerRobotsTxtContent,
 } from './middleware/chatbotBlocker';
-import { geoIpBlockerMiddleware } from './middleware/geoIpBlocker';
 
 export function createExpressApp() {
   const app = express();
@@ -39,9 +38,6 @@ export function createExpressApp() {
 
   // 1.2. ChatbotBlocker Extension Middleware: Prevent any chatbot/AI fetcher from opening Wiki-site links
   app.use(chatbotBlockerMiddleware);
-
-  // 1.3. GeoIpBlocker Extension Middleware: Refuse connections from blocked cities (e.g. Santa Bárbara d'Oeste)
-  app.use(geoIpBlockerMiddleware);
 
   // 2. Security Headers via Helmet + CSP frame-ancestors allowing Google AI Studio
   app.use(

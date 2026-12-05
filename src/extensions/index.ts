@@ -15,11 +15,6 @@ import {
   EXTENSION_CHATBOT_BLOCKER_ENABLED,
 } from './chatbotBlockerExtension';
 import {
-  geoIpBlockerExtension,
-  getGeoIpBlockerConfig,
-  EXTENSION_GEO_IP_BLOCKER_ENABLED,
-} from './geoIpBlockerExtension';
-import {
   fileUploadExtension,
   getFileUploadConfig,
   EXTENSION_FILE_UPLOAD_ENABLED,
@@ -87,9 +82,6 @@ export {
   chatbotBlockerExtension,
   getChatbotBlockerConfig,
   EXTENSION_CHATBOT_BLOCKER_ENABLED,
-  geoIpBlockerExtension,
-  getGeoIpBlockerConfig,
-  EXTENSION_GEO_IP_BLOCKER_ENABLED,
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,
@@ -138,7 +130,6 @@ export const MANAGED_FEATURE_EXTENSIONS = [
   externalRedirectExtension,
   maintenanceModeExtension,
   chatbotBlockerExtension,
-  geoIpBlockerExtension,
   fileUploadExtension,
   wikiLivrosExtension,
   wikiUniversitarioExtension,
@@ -191,7 +182,7 @@ export function isRuntimeExtensionEnabled(
  * prioritariamente as extensões ativas (seja no arquivo ou no estado persistido).
  */
 export function isFeatureExtensionEnabled(
-  featureId: 'logs' | 'mesh' | 'events' | 'migration' | 'workbench' | 'checklist' | 'bots' | 'support' | 'redirect' | 'maintenance' | 'chatbotBlocker' | 'geoIpBlocker' | 'fileUpload' | 'livros' | 'universitario' | 'jornal',
+  featureId: 'logs' | 'mesh' | 'events' | 'migration' | 'workbench' | 'checklist' | 'bots' | 'support' | 'redirect' | 'maintenance' | 'chatbotBlocker' | 'fileUpload' | 'livros' | 'universitario' | 'jornal',
   runtimeExtensions?: { id: string; name?: string; enabled: boolean }[]
 ): boolean {
   const idMap: Record<string, { fileEnabled: boolean; extId: string }> = {
@@ -206,7 +197,6 @@ export function isFeatureExtensionEnabled(
     redirect: { fileEnabled: true, extId: externalRedirectExtension.id },
     maintenance: { fileEnabled: true, extId: maintenanceModeExtension.id },
     chatbotBlocker: { fileEnabled: EXTENSION_CHATBOT_BLOCKER_ENABLED, extId: chatbotBlockerExtension.id },
-    geoIpBlocker: { fileEnabled: EXTENSION_GEO_IP_BLOCKER_ENABLED, extId: geoIpBlockerExtension.id },
     fileUpload: { fileEnabled: EXTENSION_FILE_UPLOAD_ENABLED, extId: fileUploadExtension.id },
     livros: { fileEnabled: true, extId: wikiLivrosExtension.id },
     universitario: { fileEnabled: true, extId: wikiUniversitarioExtension.id },

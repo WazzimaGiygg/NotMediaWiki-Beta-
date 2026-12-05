@@ -4,8 +4,6 @@ import {
   saveVpnDetectionToFirestore,
   writeSystemLog,
 } from '../firebase';
-import { getGeoIpBlockerConfig } from '../extensions/geoIpBlockerExtension';
-import { evaluateGeoConnection } from './geoIpBlocker';
 
 // Known hosting / datacenter / VPN ASNs and keywords
 const HOSTING_DATACENTER_KEYWORDS = [
@@ -112,58 +110,32 @@ export async function performVpnAudit(currentUser?: UserSession | null): Promise
   let ipTimezone = browserTz;
 
   // 1. Fetch public IP and network info
-  let resolvedGeo = false;
   try {
     const res = await fetch('https://ipapi.co/json/', { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      if (data && !data.error) {
-        publicIp = data.ip || publicIp;
-        isp = data.org || data.isp || isp;
-        asn = data.asn || asn;
-        city = data.city || city;
-        country = data.country_name || country;
-        countryCode = data.country || countryCode;
-        ipTimezone = data.timezone || ipTimezone;
-        resolvedGeo = true;
+      publicIp = data.ip || publicIp;
+      isp = data.org || data.isp || isp;
+      asn = data.asn || asn;
+      city = data.city || city;
+      country = data.country_name || country;
+      countryCode = data.country || countryCode;
+      ipTimezone = data.timezone || ipTimezone;
 
-        // Check hosting/datacenter keyword in org/isp
-        const ispLower = `${isp} ${data.org || ''}`.toLowerCase();
-        for (const kw of HOSTING_DATACENTER_KEYWORDS) {
-          if (ispLower.includes(kw)) {
-            isDatacenter = true;
-            isVpn = true;
-            riskScore += 45;
-            reasons.push(`ASN/Provedor identificado como Datacenter/Hosting comercial (${kw.toUpperCase()})`);
-            break;
-          }
+      // Check hosting/datacenter keyword in org/isp
+      const ispLower = `${isp} ${data.org || ''}`.toLowerCase();
+      for (const kw of HOSTING_DATACENTER_KEYWORDS) {
+        if (ispLower.includes(kw)) {
+          isDatacenter = true;
+          isVpn = true;
+          riskScore += 45;
+          reasons.push(`ASN/Provedor identificado como Datacenter/Hosting comercial (${kw.toUpperCase()})`);
+          break;
         }
       }
     }
-  } catch {
-    // Fallback below
-  }
-
-  if (!resolvedGeo) {
-    try {
-      const fbGeo = await fetch('https://ipwho.is/', { cache: 'no-store' });
-      if (fbGeo.ok) {
-        const fbData = await fbGeo.json();
-        if (fbData && fbData.success !== false) {
-          publicIp = fbData.ip || publicIp;
-          isp = fbData.connection?.isp || fbData.connection?.org || isp;
-          asn = fbData.connection?.asn ? `AS${fbData.connection.asn}` : asn;
-          city = fbData.city || city;
-          country = fbData.country || country;
-          countryCode = fbData.country_code || countryCode;
-          ipTimezone = fbData.timezone?.id || ipTimezone;
-          resolvedGeo = true;
-        }
-      }
-    } catch {}
-  }
-
-  if (!resolvedGeo) {
+  } catch (e) {
+    // Fallback IP check if ipapi.co rate limits
     try {
       const fallbackRes = await fetch('https://api.ipify.org?format=json');
       if (fallbackRes.ok) {
@@ -221,32 +193,9 @@ export async function performVpnAudit(currentUser?: UserSession | null): Promise
     reasons.push('Perfil de viewport característico do Tor Browser (Letterboxing ativo)');
   }
 
-  // 5. GeoIP City / CIDR Connection Refusal Policy
-  const geoPolicy = getGeoIpBlockerConfig();
-  const geoEval = geoPolicy.isActive
-    ? evaluateGeoConnection(
-        { ip: publicIp, city, country, countryCode },
-        {
-          enabled: geoPolicy.isActive,
-          blockedCities: geoPolicy.blockedCities,
-          blockedCidrs: geoPolicy.blockedCidrs,
-          statusCode: geoPolicy.responseCode,
-          blockMessage: geoPolicy.blockMessage,
-        }
-      )
-    : { blocked: false as const };
-
-  if (geoEval.blocked) {
-    riskScore = Math.max(riskScore, 95);
-    reasons.unshift(
-      geoEval.reason ||
-        `Conexão recusada por política GeoIP: cidade bloqueada (${geoEval.matchedCity || city}).`
-    );
-  }
-
   // Clamp risk score
   riskScore = Math.min(100, Math.max(0, riskScore));
-  if (riskScore >= 40 && !geoEval.blocked) isVpn = true;
+  if (riskScore >= 40) isVpn = true;
 
   let confidence: VpnDetectionLog['confidence'] = 'baixo';
   if (riskScore >= 75) confidence = 'critico';
@@ -254,7 +203,7 @@ export async function performVpnAudit(currentUser?: UserSession | null): Promise
   else if (riskScore >= 25) confidence = 'medio';
 
   let status: VpnDetectionLog['status'] = 'permitido';
-  if (geoEval.blocked || riskScore >= 70) status = 'bloqueado';
+  if (riskScore >= 70) status = 'bloqueado';
   else if (riskScore >= 35) status = 'alerta';
 
   if (reasons.length === 0) {

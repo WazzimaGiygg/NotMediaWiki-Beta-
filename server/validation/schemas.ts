@@ -206,19 +206,3 @@ export const checkUserAuditLogCreateSchema = z.object({
   resultSummary: z.string().max(1000).default(''),
 });
 
-export const geoIpBlockerPolicySchema = z.object({
-  enabled: z.boolean().optional(),
-  blockedCities: z.array(z.string().min(2).max(120)).max(100).optional(),
-  blockedCidrs: z.array(z.string().min(3).max(128)).max(200).optional(),
-  statusCode: z.number().int().min(400).max(599).optional(),
-  blockMessage: z.string().min(5).max(600).optional(),
-  lookupRemoteIp: z.boolean().optional(),
-});
-
-export const geoIpCheckSchema = z.object({
-  ip: z.string().max(64).optional(),
-  city: z.string().max(128).optional(),
-  countryCode: z.string().max(16).optional(),
-});
-
-

@@ -11,7 +11,6 @@ import { supportTicketsExtension } from '../extensions/supportTicketsExtension';
 import { externalRedirectExtension } from '../extensions/externalRedirectExtension';
 import { maintenanceModeExtension } from '../extensions/maintenanceModeExtension';
 import { chatbotBlockerExtension } from '../extensions/chatbotBlockerExtension';
-import { geoIpBlockerExtension } from '../extensions/geoIpBlockerExtension';
 import {
   wikiLivrosExtension,
   wikiUniversitarioExtension,
@@ -854,7 +853,6 @@ export const DEFAULT_EXTENSIONS: WikiExtension[] = [
   externalRedirectExtension,
   maintenanceModeExtension,
   chatbotBlockerExtension,
-  geoIpBlockerExtension,
   fileUploadExtension,
   wikiLivrosExtension,
   wikiUniversitarioExtension,
