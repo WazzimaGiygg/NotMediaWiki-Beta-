@@ -23,6 +23,7 @@ import {
   ChevronRight,
   RefreshCw,
   Shuffle,
+  Upload,
 } from 'lucide-react';
 import { Article, UserSession, HomePageMetadata } from '../types';
 import { api } from '../api';
@@ -40,6 +41,8 @@ import {
   fetchArticlesFromFirestore,
   subscribeToFirestoreArticles,
   syncArticlesAndEditorsToFirebase,
+  auth,
+  hasBureaucratPrivileges,
 } from '../firebase';
 import { useExtensions } from '../context/ExtensionsContext';
 import { getEffectiveArticleCategories } from '../utils/wikiCategories';
@@ -52,6 +55,7 @@ interface HomeScreenProps {
   onSwitchUser?: (userId: string) => void;
   onRandomArticle?: () => void;
   onOpenRecentChanges?: () => void;
+  onOpenImportPage?: () => void;
 }
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -62,6 +66,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onSwitchUser,
   onRandomArticle,
   onOpenRecentChanges,
+  onOpenImportPage,
 }) => {
   const { siteTitleConfig, isExtensionEnabled } = useExtensions();
   const isHomeCustomizerEnabled = isExtensionEnabled ? isExtensionEnabled('HomePageCustomizer', true) : true;
@@ -90,8 +95,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [activeEditorTab, setActiveEditorTab] = useState<'code' | 'preview' | 'split'>('split');
 
-  // Check if current user has bureaucrat rights
-  const isBureaucrat = currentUser?.role === 'bureaucrat' || currentUser?.role === 'sysop';
+  // Check if current user has bureaucrat or administrator rights
+  const isBureaucrat = hasBureaucratPrivileges(currentUser, auth.currentUser?.email);
 
   // 1. Subscribe to Home Page HTML from Firestore
   useEffect(() => {
@@ -372,6 +377,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <Code2 className="w-4 h-4 text-purple-600" />
               Editar Página Inicial HTML
+            </button>
+          )}
+
+          {isBureaucrat && (
+            <button
+              type="button"
+              data-testid="home-import-button"
+              onClick={() => {
+                if (onOpenImportPage) {
+                  onOpenImportPage();
+                } else {
+                  window.location.hash = '#/importar';
+                }
+              }}
+              className="px-4 py-2.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-lg text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+              title="Abrir Página de Importação de Artigos (Exclusivo para Burocratas e Administradores)"
+            >
+              <Upload className="w-4 h-4 text-indigo-600" />
+              <span>Importar Artigos</span>
             </button>
           )}
         </div>

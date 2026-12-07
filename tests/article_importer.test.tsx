@@ -55,6 +55,11 @@ import { INITIAL_ARTICLES } from '../server/data/seedData';
 import { WikiArticleImporter } from '../src/components/WikiArticleImporter';
 import { SpecialPagesHub } from '../src/components/SpecialPagesHub';
 import { FirebaseSync } from '../src/components/FirebaseSync';
+import { ImportPage } from '../src/components/ImportPage';
+import { HomeScreen } from '../src/components/HomeScreen';
+import { BureaucratPage } from '../src/components/BureaucratPage';
+import { DevAdminDashboard } from '../src/components/DevAdminDashboard';
+import { Header } from '../src/components/Header';
 
 describe('Wiki Article Importer, Configuration Converter & Non-Wikipedia Internet Importer', () => {
   afterEach(() => {
@@ -416,5 +421,132 @@ describe('Wiki Article Importer, Configuration Converter & Non-Wikipedia Interne
       <FirebaseSync currentUser={bureaucratUser} onNavigateArticle={() => {}} />
     );
     expect(bureaucratFirebaseHtml).toContain('Importar Todos os Artigos Atuais + Configurações para o Banco');
+  });
+
+  it('renders dedicated ImportPage and navigation entry buttons strictly for bureaucrats and administrators', () => {
+    const editorUser = {
+      id: 'usr-ed2',
+      username: 'EditorNormal',
+      role: 'editor' as const,
+      editCount: 3,
+      avatar: 'EN',
+    };
+    const sysopUser = {
+      id: 'usr-sysop2',
+      username: 'AdminGeral',
+      role: 'sysop' as const,
+      editCount: 25,
+      avatar: 'AG',
+    };
+    const bureaucratUser = {
+      id: 'usr-bur2',
+      username: 'BurocrataMaster',
+      role: 'bureaucrat' as const,
+      editCount: 55,
+      avatar: 'BM',
+    };
+
+    // Dedicated ImportPage blocks anonymous & editor users
+    const anonImportPageHtml = renderToStaticMarkup(
+      <ImportPage
+        currentUser={null}
+        onNavigateArticle={() => {}}
+        onBackToWiki={() => {}}
+      />
+    );
+    expect(anonImportPageHtml).toContain('import-page-restricted');
+    expect(anonImportPageHtml).toContain('Acesso Restrito');
+    expect(anonImportPageHtml).not.toContain('Ingestão e Exportação de Dump XML');
+
+    const editorImportPageHtml = renderToStaticMarkup(
+      <ImportPage
+        currentUser={editorUser}
+        onNavigateArticle={() => {}}
+        onBackToWiki={() => {}}
+      />
+    );
+    expect(editorImportPageHtml).toContain('import-page-restricted');
+
+    // Bureaucrat & Sysop render the full dedicated ImportPage
+    const bureaucratImportPageHtml = renderToStaticMarkup(
+      <ImportPage
+        currentUser={bureaucratUser}
+        onNavigateArticle={() => {}}
+        onBackToWiki={() => {}}
+      />
+    );
+    expect(bureaucratImportPageHtml).toContain('data-testid="import-page"');
+    expect(bureaucratImportPageHtml).toContain('Página de Importação de Artigos');
+    expect(bureaucratImportPageHtml).toContain('Ingestão e Exportação de Dump XML');
+    expect(bureaucratImportPageHtml).toContain('Importador Universal de Artigos Wiki');
+
+    // Header, HomeScreen, BureaucratPage, and DevAdminDashboard hide import shortcuts for editors and show them for sysop/bureaucrat
+    const editorHeaderHtml = renderToStaticMarkup(
+      <Header
+        currentView="home"
+        onSelectView={() => {}}
+        currentUser={editorUser}
+        onUserChanged={() => {}}
+        onNavigateArticle={() => {}}
+        onOpenSearch={() => {}}
+        onOpenNewArticle={() => {}}
+        activeArticleSlug="MediaWiki"
+      />
+    );
+    expect(editorHeaderHtml).not.toContain('nav-item-import');
+
+    const sysopHeaderHtml = renderToStaticMarkup(
+      <Header
+        currentView="home"
+        onSelectView={() => {}}
+        currentUser={sysopUser}
+        onUserChanged={() => {}}
+        onNavigateArticle={() => {}}
+        onOpenSearch={() => {}}
+        onOpenNewArticle={() => {}}
+        activeArticleSlug="MediaWiki"
+      />
+    );
+    expect(sysopHeaderHtml).toContain('nav-item-import');
+
+    const editorHomeHtml = renderToStaticMarkup(
+      <HomeScreen
+        currentUser={editorUser}
+        onNavigateArticle={() => {}}
+        onEditArticle={() => {}}
+        onOpenNewArticle={() => {}}
+      />
+    );
+    expect(editorHomeHtml).not.toContain('home-import-button');
+
+    const bureaucratHomeHtml = renderToStaticMarkup(
+      <HomeScreen
+        currentUser={bureaucratUser}
+        onNavigateArticle={() => {}}
+        onEditArticle={() => {}}
+        onOpenNewArticle={() => {}}
+      />
+    );
+    expect(bureaucratHomeHtml).toContain('home-import-button');
+
+    const bureaucratPageHtml = renderToStaticMarkup(
+      <BureaucratPage
+        currentUser={bureaucratUser}
+        onBackToWiki={() => {}}
+      />
+    );
+    expect(bureaucratPageHtml).toContain('bureaucrat-import-button');
+
+    const adminDashboardImportHtml = renderToStaticMarkup(
+      <DevAdminDashboard
+        activeArticleSlug="MediaWiki"
+        currentUser={sysopUser}
+        onNavigateArticle={() => {}}
+        onBackToReader={() => {}}
+        initialTab="import_articles"
+      />
+    );
+    expect(adminDashboardImportHtml).toContain('Abrir Página de Importação');
+    expect(adminDashboardImportHtml).toContain('wiki-article-importer');
   });
 });

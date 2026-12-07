@@ -15,6 +15,7 @@ import {
   Award,
   Wrench,
   RefreshCw,
+  Upload,
 } from 'lucide-react';
 import { UserSession } from '../types';
 import { ExtensionsManager } from './ExtensionsManager';
@@ -35,6 +36,7 @@ export interface BureaucratPageProps {
   onUserChanged?: (user: UserSession | null) => void;
   onBackToWiki: () => void;
   onOpenAdminConsole?: (tab?: string) => void;
+  onOpenImportPage?: () => void;
   onOpenUserPage?: (user: UserSession) => void;
   onStartChatWithUser?: (user: UserSession) => void;
   initialTab?: 'extensions' | 'bureaucrats';
@@ -45,6 +47,7 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
   onUserChanged,
   onBackToWiki,
   onOpenAdminConsole,
+  onOpenImportPage,
   onOpenUserPage,
   onStartChatWithUser,
   initialTab = 'extensions',
@@ -168,6 +171,24 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Voltar ao Wiki</span>
             </button>
+
+            {isBureaucrat && (
+              <button
+                type="button"
+                data-testid="bureaucrat-import-button"
+                onClick={() => {
+                  if (onOpenImportPage) {
+                    onOpenImportPage();
+                  } else {
+                    window.location.hash = '#/importar';
+                  }
+                }}
+                className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Página de Importação</span>
+              </button>
+            )}
 
             {onOpenAdminConsole && isBureaucrat && (
               <button

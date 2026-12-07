@@ -889,6 +889,23 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
       )}
       {activePage === 'Import' && canImportArticles && (
         <div className="space-y-6">
+          <div className="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="text-indigo-900 dark:text-indigo-200">
+              <strong>Página Dedicada de Importação:</strong> Abra o painel completo diretamente pelo atalho{' '}
+              <code className="font-mono bg-white/80 dark:bg-slate-900 px-1.5 py-0.5 rounded">#/importar</code>.
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                window.location.hash = '#/importar';
+              }}
+              className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <span>Abrir Página de Importação</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
           <WikiArticleImporter
             currentUser={currentUser}
             onNavigateArticle={onNavigateArticle}

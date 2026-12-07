@@ -17,6 +17,7 @@ import { RecentChangesPage } from './components/RecentChangesPage';
 import { GoogleOneTapPopup } from './components/GoogleOneTapPopup';
 import { PromoVideoStudio } from './components/PromoVideoStudio';
 import { OfflineIndicator } from './components/OfflineIndicator';
+import { ImportPage } from './components/ImportPage';
 import { MessageSquare } from 'lucide-react';
 import { UserSession } from './types';
 import { api } from './api';
@@ -505,6 +506,12 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
       } else if (hash === '#/antispam' || hash === '#/anti-spam') {
         setAdminSubTab('antispam');
         setCurrentView('dev_admin');
+      } else if (
+        hash === '#/importar' ||
+        hash === '#/import' ||
+        hash === '#/importar-artigos'
+      ) {
+        setCurrentView('import');
       } else if (hash === '#/admin' || hash === '#/dev_admin') {
         setAdminSubTab('users');
         setCurrentView('dev_admin');
@@ -877,6 +884,8 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
               window.location.hash = '#/usuarios';
             } else if (view === 'bureaucrats') {
               window.location.hash = '#/burocratas';
+            } else if (view === 'import') {
+              window.location.hash = '#/importar';
             } else if (view === 'promo_video') {
               window.location.hash = '#/video-comercial';
             } else if (view === 'dev_admin') {
@@ -943,6 +952,10 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
               onOpenRecentChanges={() => {
                 setCurrentView('recent_changes');
                 window.location.hash = '#/mudancas-recentes';
+              }}
+              onOpenImportPage={() => {
+                setCurrentView('import');
+                window.location.hash = '#/importar';
               }}
             />
           </section>
@@ -1146,6 +1159,10 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 setCurrentView('dev_admin');
                 window.location.hash = '#/admin';
               }}
+              onOpenImportPage={() => {
+                setCurrentView('import');
+                window.location.hash = '#/importar';
+              }}
               onOpenUserPage={user => {
                 setSelectedUserForPage(user);
                 setCurrentView('user_page');
@@ -1177,6 +1194,34 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
           </section>
         )}
 
+        {currentView === 'import' && (
+          <section role="region" aria-label="Página de importação de artigos">
+            <ImportPage
+              currentUser={currentUser}
+              onUserChanged={setCurrentUser}
+              onNavigateArticle={handleNavigateArticle}
+              onBackToWiki={() => {
+                setCurrentView('home');
+                window.location.hash = '#/home';
+              }}
+              onOpenSpecialPages={() => {
+                setSpecialPageName('SpecialPages');
+                setCurrentView('special');
+                window.location.hash = '#/special/SpecialPages';
+              }}
+              onOpenBureaucrats={() => {
+                setCurrentView('bureaucrats');
+                window.location.hash = '#/burocratas';
+              }}
+              onOpenAdminConsole={tab => {
+                if (tab) setAdminSubTab(tab);
+                setCurrentView('dev_admin');
+                window.location.hash = '#/admin';
+              }}
+            />
+          </section>
+        )}
+
         {currentView === 'dev_admin' && (
           <section role="region" aria-label="Painel de administração e desenvolvedor">
             <DevAdminDashboard
@@ -1185,6 +1230,10 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
               onUserChanged={setCurrentUser}
               onNavigateArticle={handleNavigateArticle}
               onOpenDiff={handleOpenDiff}
+              onOpenImportPage={() => {
+                setCurrentView('import');
+                window.location.hash = '#/importar';
+              }}
               onBackToReader={() => {
                 setCurrentView('reader');
                 window.location.hash = `#/wiki/${encodeURIComponent(activeArticleSlug)}`;

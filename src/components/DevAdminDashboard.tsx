@@ -28,6 +28,7 @@ import {
   Megaphone,
   Blocks,
   ShieldBan,
+  Upload,
 } from 'lucide-react';
 import { HistoryDiff } from './HistoryDiff';
 import { MeshTopology } from './MeshTopology';
@@ -54,10 +55,12 @@ import { SiteNoticesManager } from './SiteNoticesManager';
 import { DevAdminTemplatesManager } from './DevAdminTemplatesManager';
 import { AntiSpamDashboard } from './admin/AntiSpamDashboard';
 import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
+import { WikiArticleImporter } from './WikiArticleImporter';
 import { UserSession, Article, WikiExtension } from '../types';
 import { api } from '../api';
 import { isFeatureExtensionEnabled } from '../extensions';
 import { useExtensions } from '../context/ExtensionsContext';
+import { auth, hasBureaucratPrivileges } from '../firebase';
 
 interface DevAdminDashboardProps {
   activeArticleSlug: string;
@@ -65,6 +68,7 @@ interface DevAdminDashboardProps {
   onUserChanged?: (user: UserSession) => void;
   onNavigateArticle: (slug: string) => void;
   onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
+  onOpenImportPage?: () => void;
   onBackToReader: () => void;
   initialTab?: string;
 }
@@ -75,6 +79,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   onUserChanged,
   onNavigateArticle,
   onOpenDiff,
+  onOpenImportPage,
   onBackToReader,
   initialTab = 'users',
 }) => {
@@ -127,6 +132,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   const isGovernanceEnabled = isExtensionEnabled ? isExtensionEnabled('GovernanceAndCompliance', true) : true;
   const isHistoryEnabled = isExtensionEnabled ? isExtensionEnabled('DiffLedger', true) : true;
   const isSpamBlacklistEnabled = isExtensionEnabled ? isExtensionEnabled('SpamBlacklist', true) : true;
+  const canImportArticles = hasBureaucratPrivileges(currentUser, auth.currentUser?.email);
 
   const adminTabs = [
     // Governança, Jurídico & Compliance (Solicitados pelo usuário)
@@ -138,6 +144,9 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
     { id: 'lgpd_rules', label: 'Regras LGPD e Marco Civil', icon: Shield, badge: isGovernanceEnabled ? 'Legislação BR' : 'Desativado', category: 'governanca', enabled: isGovernanceEnabled },
     { id: 'blp_ethics', label: 'Conselho de Ética (Pessoas Vivas)', icon: HeartHandshake, badge: isGovernanceEnabled ? 'WP:BLP' : 'Desativado', category: 'governanca', enabled: isGovernanceEnabled },
     // Moderação & Administração
+    ...(canImportArticles
+      ? [{ id: 'import_articles', label: 'Importar Artigos', icon: Upload, badge: 'Sem Wikipédia', category: 'governanca', enabled: true }]
+      : []),
     { id: 'site_notice', label: 'Avisos Globais (SiteNotice)', icon: Megaphone, badge: 'SiteNotice', category: 'governanca', enabled: true },
     { id: 'templates', label: 'Gerenciar Templates', icon: Blocks, badge: 'Firebase NS10', category: 'governanca', enabled: true },
     { id: 'users', label: 'Gerenciamento de Usuários', icon: Users, badge: 'Moderação', category: 'governanca', enabled: true },
@@ -342,6 +351,42 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
               onManageExtensions={() => setActiveTab('extensions')}
             />
           )
+        )}
+
+        {activeTab === 'import_articles' && (
+          <div className="space-y-4">
+            {canImportArticles && (
+              <div className="bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div>
+                  <div className="font-bold text-slate-900 dark:text-slate-100">
+                    Página Dedicada de Importação (#/importar)
+                  </div>
+                  <p className="text-slate-500 dark:text-slate-400 mt-0.5">
+                    Acesse a página completa para importar artigos da internet sem Wikipédia, converter configurações ou enviar dumps XML.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onOpenImportPage) {
+                      onOpenImportPage();
+                    } else {
+                      window.location.hash = '#/importar';
+                    }
+                  }}
+                  className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Abrir Página de Importação</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            <WikiArticleImporter
+              currentUser={currentUser}
+              onNavigateArticle={onNavigateArticle}
+            />
+          </div>
         )}
 
         {activeTab === 'site_notice' && (

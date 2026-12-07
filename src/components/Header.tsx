@@ -37,6 +37,7 @@ import {
   GitCompare,
   AlertCircle,
   ArrowRight,
+  Upload,
 } from 'lucide-react';
 import { UserSession, VpnDetectionLog, ArticleNotification, WatchlistSubscription } from '../types';
 import { api } from '../api';
@@ -44,6 +45,7 @@ import {
   loginWithGoogle,
   logoutGoogle,
   auth,
+  hasBureaucratPrivileges,
   recordDailyChecklistAction,
   subscribeToMonthlyPoints,
   getCurrentMonthString,
@@ -681,8 +683,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   const isAdminOrBureaucrat =
     Boolean(isSuperAdminEmail) ||
-    currentUser?.role === 'bureaucrat' ||
-    currentUser?.role === 'sysop';
+    hasBureaucratPrivileges(currentUser, googleUserEmail || auth.currentUser?.email);
 
   const navItems = [
     { id: 'home', label: 'Início', title: 'Página Inicial' },
@@ -695,6 +696,9 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'bureaucrats', label: 'Burocratas', title: 'Conselho de Burocratas' },
     { id: 'editor', label: 'Editor', title: 'Wikitext Editor' },
     ...(isPromoStudioEnabled ? [{ id: 'promo_video', label: 'Vídeo Comercial', title: 'Estúdio de Vídeo Comercial' }] : []),
+    ...(isAdminOrBureaucrat
+      ? [{ id: 'import', label: 'Importar', title: 'Página de Importação de Artigos (Burocratas & Administradores)' }]
+      : []),
     ...(isAdminOrBureaucrat ? [{ id: 'dev_admin', label: 'Administração', title: 'Desenvolvedor e Administrador' }] : []),
   ];
 
@@ -1744,6 +1748,19 @@ export const Header: React.FC<HeaderProps> = ({
                         <Shield className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                         <span>Página dos Burocratas & Extensões</span>
                       </button>
+
+                      {isAdminOrBureaucrat && (
+                        <button
+                          onClick={() => {
+                            setIsUserMenuOpen(false);
+                            onSelectView('import');
+                          }}
+                          className="w-full text-left px-3 py-2 rounded hover:bg-indigo-50 dark:hover:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 flex items-center gap-2 cursor-pointer transition-colors"
+                        >
+                          <Upload className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+                          <span>Página de Importação de Artigos</span>
+                        </button>
+                      )}
 
                       {supportTicketsConfig.enabled && supportTicketsConfig.showInHeader && (
                         <a
