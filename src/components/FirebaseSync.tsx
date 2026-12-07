@@ -24,6 +24,7 @@ import {
 } from '../firebase';
 import { api } from '../api';
 import { UserSession } from '../types';
+import { WikiArticleImporter } from './WikiArticleImporter';
 
 interface FirebaseSyncProps {
   currentUser: UserSession | null;
@@ -349,6 +350,16 @@ export const FirebaseSync: React.FC<FirebaseSyncProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Article & Site Configuration Importer */}
+      <WikiArticleImporter
+        currentUser={currentUser}
+        onNavigateArticle={onNavigateArticle}
+        onArticlesUpdated={() => {
+          loadStatus();
+        }}
+        initialSubTab="current_configs"
+      />
     </div>
   );
 };

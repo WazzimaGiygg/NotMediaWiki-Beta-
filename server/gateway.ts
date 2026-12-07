@@ -64,7 +64,15 @@ import {
   checkUserAuditLogCreateSchema,
   geoIpBlockerPolicySchema,
   geoIpCheckSchema,
+  trendingInternetImportSchema,
+  externalUrlImportSchema,
+  batchImportArticlesSchema,
 } from './validation/schemas';
+import {
+  ArticleImportError,
+  discoverTrendingInternetArticlesForWiki,
+  importExternalUrlToWiki,
+} from './services/articleImporter';
 
 export const gatewayRouter = Router();
 
@@ -1478,5 +1486,116 @@ gatewayRouter.post(
     });
   }
 );
+
+// -----------------------------------------------------------------------------
+// 14. WIKI ARTICLE IMPORTER & CONFIGURATION CONVERTER ROUTES (NO WIKIPEDIA)
+// -----------------------------------------------------------------------------
+gatewayRouter.post(
+  '/import/trending-internet',
+  requireRole('sysop', 'bureaucrat'),
+  async (req: Request, res: Response) => {
+    const parsed = trendingInternetImportSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Parâmetros inválidos para busca dos artigos mais lidos da internet.',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+
+    try {
+      const result = await discoverTrendingInternetArticlesForWiki(parsed.data);
+      return res.json({
+        success: true,
+        excludedDomainsPolicy: 'wikipedia_and_wikimedia_excluded',
+        ...result,
+      });
+    } catch (err: any) {
+      if (err instanceof ArticleImportError) {
+        return res.status(err.statusCode).json({ error: err.message, code: err.code });
+      }
+      const status =
+        typeof err?.status === 'number' && err.status >= 400 && err.status < 600 ? err.status : 502;
+      console.warn('[Import Trending Error]:', err?.message || err);
+      return res.status(status).json({
+        error: err?.message || 'Falha ao consultar os artigos mais lidos da internet.',
+      });
+    }
+  }
+);
+
+gatewayRouter.post(
+  '/import/from-url',
+  requireRole('sysop', 'bureaucrat'),
+  async (req: Request, res: Response) => {
+    const parsed = externalUrlImportSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'URL externa inválida para importação Wiki.',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+
+    try {
+      const result = await importExternalUrlToWiki(parsed.data);
+      return res.json({
+        success: true,
+        ...result,
+      });
+    } catch (err: any) {
+      if (err instanceof ArticleImportError) {
+        return res.status(err.statusCode).json({ error: err.message, code: err.code });
+      }
+      console.warn('[Import External URL Error]:', err?.message || err);
+      return res.status(502).json({
+        error: err?.message || 'Não foi possível importar o conteúdo da URL externa.',
+      });
+    }
+  }
+);
+
+gatewayRouter.post(
+  '/import/batch',
+  writeMutationLimiter,
+  requireRole('sysop', 'bureaucrat'),
+  (req: Request, res: Response) => {
+    const parsed = batchImportArticlesSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Lote de artigos inválido para importação.',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+
+    const traceId = res.getHeader('X-Trace-Id') as string;
+    const importedSlugs: string[] = [];
+    const errors: Array<{ slug: string; error: string }> = [];
+
+    for (const item of parsed.data.articles) {
+      try {
+        contentService.saveArticle({
+          ...item,
+          comment: item.comment || 'Importação em lote para o banco de dados do Wiki-site',
+          traceId,
+          user: req.user!,
+        });
+        importedSlugs.push(item.slug);
+      } catch (err: any) {
+        errors.push({
+          slug: item.slug,
+          error: err?.message || 'Falha ao importar artigo',
+        });
+      }
+    }
+
+    return res.status(importedSlugs.length > 0 ? 201 : 400).json({
+      success: importedSlugs.length > 0,
+      importedCount: importedSlugs.length,
+      failedCount: errors.length,
+      importedSlugs,
+      errors,
+    });
+  }
+);
+
 
 

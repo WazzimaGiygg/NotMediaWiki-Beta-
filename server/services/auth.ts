@@ -290,7 +290,7 @@ export class CentralAuthService {
    */
   public checkPermission(
     user: UserSession,
-    action: 'read' | 'edit' | 'delete' | 'rollback' | 'protect' | 'manage_mesh',
+    action: 'read' | 'edit' | 'delete' | 'rollback' | 'protect' | 'manage_mesh' | 'import',
     isProtectedPage: boolean = false
   ): PermissionCheck {
     if (action === 'read') {
@@ -322,6 +322,13 @@ export class CentralAuthService {
 
     if (action === 'protect' && !['sysop', 'bureaucrat', 'moderator'].includes(user.role)) {
       return { allowed: false, reason: 'Proteger páginas requer privilégios de Moderador ou Administrador.' };
+    }
+
+    if (action === 'import' && !['sysop', 'bureaucrat'].includes(user.role)) {
+      return {
+        allowed: false,
+        reason: 'Somente os burocratas e administradores podem importar artigos.',
+      };
     }
 
     return { allowed: true };

@@ -1615,4 +1615,74 @@ export const api = {
       body: JSON.stringify(payload),
     });
   },
+
+  // Wiki Article Importer & Configuration Converter
+  async getServerSeedAndMemoryArticles(): Promise<Article[]> {
+    try {
+      const data = await safeFetch<{ articles: Article[] }>(`${BASE_URL}/content/articles`);
+      return Array.isArray(data?.articles) ? data.articles : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async discoverTrendingInternetArticles(payload: {
+    topic?: string;
+    query?: string;
+    language?: 'pt' | 'en' | 'es';
+    limit?: number;
+  }): Promise<{
+    success: boolean;
+    items: import('./utils/wikiArticleImporter').ArticleDraftPayload[];
+    groundingSources: import('./utils/wikiArticleImporter').ExternalArticleSource[];
+    searchQueries: string[];
+  }> {
+    return safeFetch(`${BASE_URL}/import/trending-internet`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async importArticleFromExternalUrl(payload: {
+    url: string;
+    customTitle?: string;
+    topic?: string;
+    categories?: string[];
+  }): Promise<{
+    success: boolean;
+    article: import('./utils/wikiArticleImporter').ArticleDraftPayload;
+    resolvedUrl: string;
+  }> {
+    return safeFetch(`${BASE_URL}/import/from-url`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async batchSyncImportedArticlesToServer(
+    articles: Array<{
+      slug: string;
+      title: string;
+      wikitext: string;
+      summary?: string;
+      comment?: string;
+      isMinor?: boolean;
+      namespace?: number;
+    }>
+  ): Promise<{
+    success: boolean;
+    importedCount: number;
+    failedCount: number;
+    importedSlugs: string[];
+    errors: Array<{ slug: string; error: string }>;
+  }> {
+    return safeFetch(`${BASE_URL}/import/batch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ articles }),
+    });
+  },
 };
+

@@ -45,6 +45,8 @@ import { TEMPLATE_EXAMPLE_SLUG } from '../data/templateExampleArticle';
 import { extractTemplateDeclaredParams } from '../utils/templateEngine';
 import { buildArticleDiffHash } from '../utils/diffLinks';
 import { useExtensions } from '../context/ExtensionsContext';
+import { WikiArticleImporter } from './WikiArticleImporter';
+import { auth, hasBureaucratPrivileges } from '../firebase';
 
 function resolveSpecialPageTarget(raw?: string): { page: string; contribFilter?: string } {
   const value = (raw || 'SpecialPages').trim();
@@ -127,6 +129,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
   const isRecentChangesEnabled = isExtensionEnabled ? isExtensionEnabled('EventStreams', true) : true;
   const isRandomEnabled = isExtensionEnabled ? isExtensionEnabled('RandomArticle', true) : true;
   const isFileUploadEnabled = isExtensionEnabled ? isExtensionEnabled('FileUpload', true) : true;
+  const canImportArticles = hasBureaucratPrivileges(currentUser, auth.currentUser?.email);
 
   const initialResolved = resolveSpecialPageTarget(initialSpecialPage);
   const [activePage, setActivePage] = useState<string>(initialResolved.page);
@@ -260,8 +263,12 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
     URL.revokeObjectURL(url);
   };
 
-  // Import XML Dump
+  // Import XML Dump (Bureaucrats & Administrators only)
   const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!canImportArticles) {
+      setImportFeedback('Acesso negado: somente os burocratas e administradores podem importar artigos.');
+      return;
+    }
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -347,7 +354,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
             { id: 'WhatLinksHere', label: 'Páginas afluentes (WhatLinksHere)', icon: Link2, visible: true },
             { id: 'Contributions', label: 'Contribuições de Usuário', icon: Users, visible: true },
             { id: 'Upload', label: 'Enviar Arquivo (5.0.0.XL.1)', icon: CloudUpload, visible: isFileUploadEnabled },
-            { id: 'Import', label: 'Importar Dump XML', icon: Upload, visible: true },
+            { id: 'Import', label: 'Importar Artigos & XML', icon: Upload, visible: canImportArticles },
           ]
             .filter(tab => tab.visible)
             .map(tab => {
@@ -509,12 +516,14 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
                   </button>
                   <p className="text-[11px] text-slate-400">Geração de dump XML oficial para backup ou migração.</p>
                 </li>
-                <li>
-                  <button onClick={() => setActivePage('Import')} className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
-                    Especial:Importar (Dump XML)
-                  </button>
-                  <p className="text-[11px] text-slate-400">Ingestão de páginas e revisões de arquivos XML da Wikipédia.</p>
-                </li>
+                {canImportArticles && (
+                  <li>
+                    <button onClick={() => setActivePage('Import')} className="text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
+                      Especial:Importar (Artigos Web, Configurações & Dump XML)
+                    </button>
+                    <p className="text-[11px] text-slate-400">Importe artigos mais lidos da internet (exceto Wikipédia), converta configurações e carregue dumps XML (exclusivo para burocratas e administradores).</p>
+                  </li>
+                )}
                 <li>
                   <button
                     onClick={() => {
@@ -856,42 +865,73 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
         </div>
       )}
 
-      {/* VIEW: SPECIAL:IMPORT (MediaWiki XML Dump) */}
-      {activePage === 'Import' && (
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-5">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-              <Upload className="w-5 h-5 text-indigo-600" />
-              <span>Especial:Importar (MediaWiki XML Dump Ingestion)</span>
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Carregue dumps XML exportados de qualquer instalação oficial da MediaWiki ou Wikipédia para importar páginas, metadados e histórico de revisões.
-            </p>
+      {/* VIEW: SPECIAL:IMPORT (Internet Importer, Config Converter & MediaWiki XML Dump - Bureaucrats & Admins Only) */}
+      {activePage === 'Import' && !canImportArticles && (
+        <div
+          data-testid="special-import-restricted"
+          className="bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 rounded-lg p-6 shadow-xs space-y-3"
+        >
+          <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-bold text-base">
+            <Shield className="w-5 h-5 shrink-0" />
+            <span>Especial:Importar — Acesso Restrito</span>
           </div>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            Somente os <strong>burocratas</strong> e <strong>administradores</strong> podem importar artigos para este Wiki-site.
+          </p>
+          <button
+            type="button"
+            onClick={() => setActivePage('SpecialPages')}
+            className="px-3 py-1.5 rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer"
+          >
+            Voltar ao Índice de Páginas Especiais
+          </button>
+        </div>
+      )}
+      {activePage === 'Import' && canImportArticles && (
+        <div className="space-y-6">
+          <WikiArticleImporter
+            currentUser={currentUser}
+            onNavigateArticle={onNavigateArticle}
+            onArticlesUpdated={() => {
+              api.getArticles().then(setArticles).catch(() => {});
+            }}
+          />
 
-          <div className="p-6 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg text-center space-y-3 bg-slate-50/50 dark:bg-slate-800/30">
-            <Upload className="w-8 h-8 text-slate-400 mx-auto" />
-            <div className="text-xs text-slate-600 dark:text-slate-300">
-              Selecione um arquivo <code className="font-mono bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded">.xml</code> de dump da MediaWiki
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-xs space-y-5">
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <Upload className="w-5 h-5 text-indigo-600" />
+                <span>Ingestão Avançada de Dump XML (MediaWiki XML Dump)</span>
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                Carregue dumps XML exportados de instalações compatíveis com a MediaWiki para importar páginas, metadados e histórico de revisões.
+              </p>
             </div>
-            <input
-              type="file"
-              accept=".xml"
-              onChange={handleFileImport}
-              className="text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
-            />
+
+            <div className="p-6 border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-lg text-center space-y-3 bg-slate-50/50 dark:bg-slate-800/30">
+              <Upload className="w-8 h-8 text-slate-400 mx-auto" />
+              <div className="text-xs text-slate-600 dark:text-slate-300">
+                Selecione um arquivo <code className="font-mono bg-slate-200 dark:bg-slate-700 px-1 py-0.5 rounded">.xml</code> de dump da MediaWiki
+              </div>
+              <input
+                type="file"
+                accept=".xml"
+                onChange={handleFileImport}
+                className="text-xs text-slate-500 file:mr-4 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer"
+              />
+            </div>
+
+            {importFeedback && (
+              <div className={`p-3 rounded text-xs flex items-center gap-2 ${
+                importFeedback.startsWith('Sucesso')
+                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                  : 'bg-rose-50 text-rose-800 border border-rose-200'
+              }`}>
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{importFeedback}</span>
+              </div>
+            )}
           </div>
-
-          {importFeedback && (
-            <div className={`p-3 rounded text-xs flex items-center gap-2 ${
-              importFeedback.startsWith('Sucesso')
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                : 'bg-rose-50 text-rose-800 border border-rose-200'
-            }`}>
-              <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>{importFeedback}</span>
-            </div>
-          )}
         </div>
       )}
 

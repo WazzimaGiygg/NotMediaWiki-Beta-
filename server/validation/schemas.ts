@@ -221,4 +221,23 @@ export const geoIpCheckSchema = z.object({
   countryCode: z.string().max(16).optional(),
 });
 
+export const trendingInternetImportSchema = z.object({
+  topic: z.string().max(120).optional().default('Geral'),
+  query: z.string().max(200).optional(),
+  language: z.enum(['pt', 'en', 'es']).optional().default('pt'),
+  limit: z.number().int().min(1).max(8).optional().default(5),
+});
+
+export const externalUrlImportSchema = z.object({
+  url: z.string().url().max(2000),
+  customTitle: z.string().max(255).optional(),
+  topic: z.string().max(120).optional(),
+  categories: z.array(z.string().min(1).max(80)).max(10).optional(),
+});
+
+export const batchImportArticlesSchema = z.object({
+  articles: z.array(articleSaveSchema).min(1).max(100),
+});
+
+
 
