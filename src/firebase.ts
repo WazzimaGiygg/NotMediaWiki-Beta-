@@ -1423,7 +1423,10 @@ export async function saveArticleToFirestore(payload: {
       id: authorId,
       name: authorName,
       username: authorName,
-      isBot: false,
+      isBot:
+        payload.authorUser?.role === 'bot' ||
+        Boolean((payload.authorUser as any)?.isBot) ||
+        Boolean((payload.authorUser as any)?.botFlag),
       role: payload.authorUser?.role || 'editor',
       avatar: payload.authorUser?.avatar || authorName.substring(0, 2).toUpperCase(),
     },

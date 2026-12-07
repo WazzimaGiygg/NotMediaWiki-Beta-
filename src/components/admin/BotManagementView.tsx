@@ -83,6 +83,7 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
       'link_checker_bot',
       'lgpd_bot',
     ],
+    autoInsertTopWarnings: true,
   });
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanResults, setScanResults] = useState<BotScanResult[]>([]);
@@ -138,8 +139,28 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
       const results = await botService.runScan(articles, scanConditions);
       setScanResults(results);
       setLogs(botService.getLogs());
+
+      const updatedBySlug = new Map<string, string>();
+      for (const r of results) {
+        if (r.warningInsertedAtTop && typeof r.metadata?.updatedWikitext === 'string') {
+          updatedBySlug.set(r.articleSlug, r.metadata.updatedWikitext);
+        }
+      }
+      if (updatedBySlug.size > 0) {
+        setArticles(prev =>
+          prev.map(a =>
+            updatedBySlug.has(a.slug) ? { ...a, wikitext: updatedBySlug.get(a.slug)! } : a
+          )
+        );
+      }
+
+      const persistedCount = new Set(
+        results.filter(r => r.warningInsertedAtTop).map(r => r.articleSlug)
+      ).size;
       setScanFeedback(
-        `Varredura concluída com sucesso! ${results.length} artigos analisados através dos robôs selecionados.`
+        persistedCount > 0
+          ? `Varredura concluída com sucesso! ${results.length} irregularidade(s) encontrada(s) e aviso(s) de pré-definição inserido(s) automaticamente no topo de ${persistedCount} artigo(s).`
+          : `Varredura concluída com sucesso! ${results.length} ocorrência(s) analisada(s) através dos robôs selecionados.`
       );
     } catch (err: any) {
       setScanFeedback(`Falha na varredura: ${err?.message || 'Erro desconhecido'}`);
@@ -680,6 +701,22 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
               </div>
             </div>
 
+            <div className="pt-2 border-t border-slate-100">
+              <label className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={scanConditions.autoInsertTopWarnings !== false}
+                  onChange={e =>
+                    setScanConditions(c => ({ ...c, autoInsertTopWarnings: e.target.checked }))
+                  }
+                  className="rounded text-indigo-600 focus:ring-indigo-500"
+                />
+                <span className="font-semibold">
+                  Inserir automaticamente aviso de pré-definição no topo do artigo ao detectar irregularidades
+                </span>
+              </label>
+            </div>
+
             {scanFeedback && (
               <div className="p-3 bg-indigo-50 border border-indigo-200 rounded text-xs text-indigo-900 flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-indigo-600 shrink-0" />
@@ -736,6 +773,16 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
                         <span className="font-bold text-slate-800">{res.title}</span>
                       </div>
                       <p className="text-slate-600 text-[11px] leading-relaxed">{res.details}</p>
+
+                      {res.appliedWarningTemplate && (
+                        <div className="text-[11px] text-emerald-800 font-medium bg-emerald-50 p-2 rounded border border-emerald-200 flex flex-wrap items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                          <span>Aviso de pré-definição inserido no topo do artigo:</span>
+                          <code className="font-mono text-[10px] bg-white px-1.5 py-0.5 rounded border border-emerald-200">
+                            {res.appliedWarningTemplate}
+                          </code>
+                        </div>
+                      )}
 
                       {res.suggestion && (
                         <div className="text-[11px] text-indigo-700 font-medium bg-indigo-50/60 p-2 rounded border border-indigo-100">

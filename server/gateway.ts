@@ -921,13 +921,55 @@ gatewayRouter.get('/bots/logs', (_req: Request, res: Response) => {
 // Server-Side Heavy Scan Execution (Cloud Functions simulation)
 gatewayRouter.post('/bots/scan', async (req: Request, res: Response) => {
   try {
-    const { articles, selectedBots = ['antivandal_bot', 'citation_bot', 'lgpd_bot', 'quality_bot', 'category_bot', 'link_checker_bot'] } = req.body || {};
+    const {
+      articles,
+      selectedBots = [
+        'antivandal_bot',
+        'citation_bot',
+        'lgpd_bot',
+        'quality_bot',
+        'category_bot',
+        'link_checker_bot',
+      ],
+      autoInsertTopWarnings = true,
+    } = req.body || {};
     const targetArticles = articles && articles.length > 0 ? articles : contentService.getAllArticles();
-    const findings = await botEngine.executeServerScan(targetArticles, selectedBots);
+    const { findings, updatedArticles } = await botEngine.executeServerScanWithUpdates(
+      targetArticles,
+      selectedBots,
+      { autoInsertTopWarnings: autoInsertTopWarnings !== false }
+    );
+
+    if (
+      autoInsertTopWarnings !== false &&
+      updatedArticles.length > 0 &&
+      req.user &&
+      ['editor', 'moderator', 'sysop', 'bureaucrat', 'bot'].includes(req.user.role)
+    ) {
+      for (const updated of updatedArticles) {
+        const existing = contentService.getArticle(updated.slug);
+        if (!existing) continue;
+        try {
+          contentService.saveArticle({
+            slug: existing.slug,
+            title: existing.title,
+            wikitext: updated.wikitext,
+            summary: existing.summary,
+            comment: `Aviso automático de pré-definição inserido no topo por varredura de bots: ${updated.insertedTemplates.join(' ')}`,
+            isMinor: true,
+            user: req.user,
+          });
+        } catch {
+          // Non-fatal if article is locked/protected for this caller
+        }
+      }
+    }
+
     res.json({
       success: true,
       analyzedCount: targetArticles.length,
       findings,
+      updatedArticles,
       logs: botEngine.getLogs(20),
     });
   } catch (err: any) {

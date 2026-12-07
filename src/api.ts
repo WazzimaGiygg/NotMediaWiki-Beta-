@@ -36,6 +36,7 @@ import {
 import type { AccountLinkEvaluationReport } from './utils/accountLinkEvaluator';
 import { SITE_NOTICES_UPDATED_EVENT } from './utils/siteNotice';
 import { botAgentService } from './services/botAgentService';
+import { botExecutionService } from './services/BotExecutionService';
 import {
   initializeFCM,
   requestWebPushPermissionAndRegister,
@@ -1685,4 +1686,38 @@ export const api = {
     });
   },
 };
+
+const persistBotTopWarningArticle = async (payload: {
+  slug: string;
+  title: string;
+  wikitext: string;
+  summary?: string;
+  comment: string;
+  isMinor?: boolean;
+  categories?: string[];
+  namespace?: number;
+  authorUser?: UserSession | null;
+}) => {
+  const currentUser = await api.getCurrentUser().catch(() => null);
+  const botActor: UserSession | null = currentUser
+    ? {
+        ...currentUser,
+        ...(payload.authorUser
+          ? {
+              username: payload.authorUser.username,
+              avatar: payload.authorUser.avatar,
+            }
+          : {}),
+      }
+    : payload.authorUser || null;
+
+  return api.saveArticle({
+    ...payload,
+    authorUser: botActor,
+  });
+};
+
+botAgentService.setArticleSaver(persistBotTopWarningArticle);
+botExecutionService.setArticleSaver(persistBotTopWarningArticle);
+
 

@@ -647,6 +647,7 @@ export interface BotScanCondition {
   recentHours?: number; // 4.1.1.1IT.1
   limit?: number;
   selectedBots?: BotAgentId[];
+  autoInsertTopWarnings?: boolean;
 }
 
 export interface BotScanResult {
@@ -660,6 +661,8 @@ export interface BotScanResult {
   details: string;
   suggestion?: string;
   suggestedMarkup?: string;
+  appliedWarningTemplate?: string;
+  warningInsertedAtTop?: boolean;
   autoFixAvailable?: boolean;
   actionTaken?: 'none' | 'flagged' | 'reverted' | 'suggested' | 'fixed';
   detectedAt: string;

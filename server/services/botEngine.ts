@@ -2,6 +2,7 @@ import { getGeminiClient } from './geminiClient';
 import { contentService } from './content';
 import { revisionService } from './revisions';
 import { UserRole } from './auth';
+import { prependWarningTemplatesToWikitext } from '../../src/utils/botWarningTemplates';
 
 export interface BotUserAccount {
   id: string;
@@ -45,6 +46,8 @@ export interface BotScanFinding {
   details: string;
   suggestion?: string;
   suggestedMarkup?: string;
+  appliedWarningTemplate?: string;
+  warningInsertedAtTop?: boolean;
   autoFixAvailable?: boolean;
   actionTaken?: 'none' | 'flagged' | 'reverted' | 'suggested' | 'fixed';
   detectedAt: string;
@@ -593,15 +596,44 @@ ${wikitext.substring(0, 12000)}`;
   // ---------------------------------------------------------------------------
   // FULL SCAN EXECUTION ON BACKEND (Cloud Function simulation)
   // ---------------------------------------------------------------------------
-  public async executeServerScan(articles: Array<{ slug: string; title: string; wikitext: string }>, selectedBots: string[]): Promise<BotScanFinding[]> {
+  public async executeServerScan(
+    articles: Array<{ slug: string; title: string; wikitext: string }>,
+    selectedBots: string[],
+    options: { autoInsertTopWarnings?: boolean } = {}
+  ): Promise<BotScanFinding[]> {
+    const { findings } = await this.executeServerScanWithUpdates(articles, selectedBots, options);
+    return findings;
+  }
+
+  public async executeServerScanWithUpdates(
+    articles: Array<{ slug: string; title: string; wikitext: string }>,
+    selectedBots: string[],
+    options: { autoInsertTopWarnings?: boolean } = {}
+  ): Promise<{
+    findings: BotScanFinding[];
+    updatedArticles: Array<{
+      slug: string;
+      title: string;
+      wikitext: string;
+      insertedTemplates: string[];
+    }>;
+  }> {
     const findings: BotScanFinding[] = [];
+    const updatedArticles: Array<{
+      slug: string;
+      title: string;
+      wikitext: string;
+      insertedTemplates: string[];
+    }> = [];
+    const autoInsert = options.autoInsertTopWarnings !== false;
 
     for (const art of articles) {
+      const artFindings: BotScanFinding[] = [];
       // 1. Anti-Vandalism Check
       if (selectedBots.includes('antivandal_bot')) {
         const vResult = this.analyzeVandalism(art.wikitext, art.wikitext, { id: 'sys', name: 'System' });
         if (vResult.isVandalism || vResult.severity === 'warning') {
-          findings.push({
+          artFindings.push({
             id: `find_av_${art.slug}_${Date.now()}`,
             articleSlug: art.slug,
             articleTitle: art.title,
@@ -620,7 +652,7 @@ ${wikitext.substring(0, 12000)}`;
       if (selectedBots.includes('citation_bot')) {
         const cResult = await this.checkCitations(art.title, art.wikitext);
         if (cResult.analysis && cResult.analysis.hasMissingCitations) {
-          findings.push({
+          artFindings.push({
             id: `find_cite_${art.slug}_${Date.now()}`,
             articleSlug: art.slug,
             articleTitle: art.title,
@@ -640,7 +672,7 @@ ${wikitext.substring(0, 12000)}`;
       if (selectedBots.includes('lgpd_bot')) {
         const lgpd = this.checkLgpdCompliance(art.wikitext);
         if (lgpd.hasViolation) {
-          findings.push({
+          artFindings.push({
             id: `find_lgpd_${art.slug}_${Date.now()}`,
             articleSlug: art.slug,
             articleTitle: art.title,
@@ -660,7 +692,7 @@ ${wikitext.substring(0, 12000)}`;
       if (selectedBots.includes('quality_bot')) {
         const q = this.checkQuality(art.wikitext);
         if (q.score < 50) {
-          findings.push({
+          artFindings.push({
             id: `find_qual_${art.slug}_${Date.now()}`,
             articleSlug: art.slug,
             articleTitle: art.title,
@@ -680,7 +712,7 @@ ${wikitext.substring(0, 12000)}`;
       if (selectedBots.includes('category_bot')) {
         const cats = this.suggestCategories(art.title, art.wikitext);
         if (cats.length > 0 && !art.wikitext.includes('[[Categoria:')) {
-          findings.push({
+          artFindings.push({
             id: `find_cat_${art.slug}_${Date.now()}`,
             articleSlug: art.slug,
             articleTitle: art.title,
@@ -702,7 +734,7 @@ ${wikitext.substring(0, 12000)}`;
         const links = this.checkExternalLinks(art.wikitext);
         const insecure = links.filter(l => !l.isSecure);
         if (insecure.length > 0) {
-          findings.push({
+          artFindings.push({
             id: `find_links_${art.slug}_${Date.now()}`,
             articleSlug: art.slug,
             articleTitle: art.title,
@@ -717,6 +749,48 @@ ${wikitext.substring(0, 12000)}`;
           });
         }
       }
+      if (autoInsert && artFindings.length > 0) {
+        const {
+          updatedWikitext,
+          insertedTemplates,
+          findingTemplateMap,
+          modified,
+        } = prependWarningTemplatesToWikitext(art.wikitext || '', artFindings);
+
+        for (const f of artFindings) {
+          f.appliedWarningTemplate = findingTemplateMap[f.id];
+          f.warningInsertedAtTop = true;
+          if (f.actionTaken !== 'reverted') {
+            f.actionTaken = 'flagged';
+          }
+          f.metadata = {
+            ...(f.metadata || {}),
+            appliedWarningTemplate: findingTemplateMap[f.id],
+            warningInsertedAtTop: true,
+            insertedTemplates,
+            ...(modified ? { updatedWikitext } : {}),
+          };
+        }
+
+        if (modified) {
+          updatedArticles.push({
+            slug: art.slug,
+            title: art.title,
+            wikitext: updatedWikitext,
+            insertedTemplates,
+          });
+          this.addLog({
+            botId: artFindings[0].botId,
+            botName: artFindings[0].botName,
+            action: 'AUTO_INSERT_TOP_WARNING',
+            targetArticleSlug: art.slug,
+            severity: artFindings.some(f => f.severity === 'critical') ? 'critical' : 'warning',
+            summary: `Aviso(s) de pré-definição gerado(s) para o topo de "${art.title}": ${insertedTemplates.join(', ')}`,
+          });
+        }
+      }
+
+      findings.push(...artFindings);
     }
 
     this.addLog({
@@ -727,7 +801,7 @@ ${wikitext.substring(0, 12000)}`;
       summary: `Varredura backend concluída: ${articles.length} artigos analisados, ${findings.length} achados reportados.`,
     });
 
-    return findings;
+    return { findings, updatedArticles };
   }
 }
 

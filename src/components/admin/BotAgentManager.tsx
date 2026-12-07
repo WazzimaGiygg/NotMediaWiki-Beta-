@@ -81,6 +81,7 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
       'link_checker_bot',
       'lgpd_bot',
     ],
+    autoInsertTopWarnings: true,
   });
   const [isScanning, setIsScanning] = useState<boolean>(false);
   const [scanResults, setScanResults] = useState<BotScanResult[]>([]);
@@ -154,8 +155,29 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
     try {
       const results = await api.runBotScan(articles, scanConditions);
       setScanResults(results);
+
+      const updatedBySlug = new Map<string, string>();
+      for (const r of results) {
+        if (r.warningInsertedAtTop && typeof r.metadata?.updatedWikitext === 'string') {
+          updatedBySlug.set(r.articleSlug, r.metadata.updatedWikitext);
+        }
+      }
+      if (updatedBySlug.size > 0) {
+        setArticles(prev =>
+          prev.map(a =>
+            updatedBySlug.has(a.slug) ? { ...a, wikitext: updatedBySlug.get(a.slug)! } : a
+          )
+        );
+      }
+
+      const persistedCount = new Set(
+        results.filter(r => r.warningInsertedAtTop).map(r => r.articleSlug)
+      ).size;
+
       setScanFeedback(
-        `Varredura concluída com sucesso! ${results.length} ocorrência(s) detectada(s) em ${articles.length} artigo(s) analisado(s).`
+        persistedCount > 0
+          ? `Varredura concluída com sucesso! ${results.length} ocorrência(s) detectada(s) e aviso(s) de pré-definição inserido(s) automaticamente no topo de ${persistedCount} artigo(s).`
+          : `Varredura concluída com sucesso! ${results.length} ocorrência(s) detectada(s) em ${articles.length} artigo(s) analisado(s).`
       );
       // Reload logs
       const updatedLogs = await api.getBotActivityLogs();
@@ -989,6 +1011,24 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
                   );
                 })}
               </div>
+              <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <label className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={scanConditions.autoInsertTopWarnings !== false}
+                    onChange={e =>
+                      setScanConditions(prev => ({
+                        ...prev,
+                        autoInsertTopWarnings: e.target.checked,
+                      }))
+                    }
+                    className="rounded text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <span className="font-semibold">
+                    Inserir automaticamente aviso de pré-definição no topo do artigo ao detectar irregularidades
+                  </span>
+                </label>
+              </div>
             </div>
 
             {scanFeedback && (
@@ -1093,6 +1133,16 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
                     <p className="text-xs text-slate-600 dark:text-slate-300 pl-8 mb-2">
                       {res.details}
                     </p>
+
+                    {res.appliedWarningTemplate && (
+                      <div className="ml-8 mb-2 p-2 rounded bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-800 text-xs flex flex-wrap items-center gap-1.5 text-emerald-900 dark:text-emerald-200">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span className="font-semibold">Aviso inserido no topo do artigo:</span>
+                        <code className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800">
+                          {res.appliedWarningTemplate}
+                        </code>
+                      </div>
+                    )}
 
                     {res.suggestion && (
                       <div className="ml-8 p-2 rounded bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/80 text-xs">

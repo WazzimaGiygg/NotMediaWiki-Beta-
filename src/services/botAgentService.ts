@@ -19,6 +19,19 @@ import {
   query,
   limit as firestoreLimit,
 } from 'firebase/firestore';
+import { prependWarningTemplatesToWikitext } from '../utils/botWarningTemplates';
+
+export type BotArticleSaver = (payload: {
+  slug: string;
+  title: string;
+  wikitext: string;
+  summary?: string;
+  comment: string;
+  isMinor?: boolean;
+  categories?: string[];
+  namespace?: number;
+  authorUser?: UserSession | null;
+}) => Promise<any>;
 
 // =============================================================================
 // DEFAULT BOT AGENT CONFIGURATIONS (4.1.1.8T.1 - 4.1.1.E0.1)
@@ -331,6 +344,11 @@ class BotAgentService {
   private botUsers: BotUser[] = [];
   private logs: BotActivityLog[] = [];
   private userAudits: Record<string, UserAbuseAudit> = {};
+  private articleSaver: BotArticleSaver | null = null;
+
+  public setArticleSaver(saver: BotArticleSaver | null): void {
+    this.articleSaver = saver;
+  }
 
   constructor() {
     this.initLocal();
@@ -615,17 +633,144 @@ class BotAgentService {
       }
     }
 
+    const autoInsert = conditions.autoInsertTopWarnings !== false;
+    const finalResults = await this.applyAutomaticTopWarnings(targets, results, autoInsert);
+
     // Record scan summary log
     await this.recordActivityLog({
       botId: 'quality_bot',
       botName: 'Varredura Geral',
       action: 'SCAN_COMPLETE',
-      severity: results.some(r => r.severity === 'critical') ? 'warning' : 'info',
-      summary: `Varredura concluída em ${targets.length} artigo(s). ${results.length} apontamento(s) identificado(s).`,
-      metadata: { totalArticles: targets.length, totalIssues: results.length, conditions },
+      severity: finalResults.some(r => r.severity === 'critical') ? 'warning' : 'info',
+      summary: `Varredura concluída em ${targets.length} artigo(s). ${finalResults.length} apontamento(s) identificado(s).`,
+      metadata: {
+        totalArticles: targets.length,
+        totalIssues: finalResults.length,
+        autoInsertedTopWarnings: autoInsert,
+        conditions,
+      },
     });
 
-    return results;
+    return finalResults;
+  }
+
+  private async applyAutomaticTopWarnings(
+    targets: Article[],
+    results: BotScanResult[],
+    autoInsert: boolean
+  ): Promise<BotScanResult[]> {
+    if (!autoInsert || results.length === 0) {
+      return results;
+    }
+
+    const articleMap = new Map<string, Article>();
+    for (const art of targets) {
+      articleMap.set(art.slug, art);
+    }
+
+    const findingsBySlug = new Map<string, BotScanResult[]>();
+    for (const finding of results) {
+      const list = findingsBySlug.get(finding.articleSlug) || [];
+      list.push(finding);
+      findingsBySlug.set(finding.articleSlug, list);
+    }
+
+    const updatedFindingById = new Map<string, BotScanResult>();
+
+    for (const [slug, articleFindings] of findingsBySlug.entries()) {
+      const article = articleMap.get(slug);
+      if (!article) continue;
+
+      const {
+        updatedWikitext,
+        insertedTemplates,
+        findingTemplateMap,
+        modified,
+      } = prependWarningTemplatesToWikitext(article.wikitext || '', articleFindings);
+
+      let persisted = true;
+      let persistError: string | undefined;
+
+      if (modified) {
+        if (this.articleSaver) {
+          const primaryFinding = articleFindings[0];
+          const assignedBotUser = this.botUsers.find(
+            u => u.assignedBotAgentId === primaryFinding?.botId
+          );
+          const botAuthor: UserSession = {
+            id: assignedBotUser?.id || `bot_${primaryFinding?.botId || 'system'}`,
+            username: assignedBotUser?.displayName || primaryFinding?.botName || 'WikiBot',
+            role: 'bot',
+            editCount: assignedBotUser?.totalEdits || 1,
+            avatar: assignedBotUser?.avatar || 'BT',
+          };
+
+          try {
+            await this.articleSaver({
+              slug: article.slug,
+              title: article.title,
+              wikitext: updatedWikitext,
+              summary: article.summary,
+              comment: `Aviso automático de pré-definição inserido no topo por ${primaryFinding?.botName || 'Bot'}: ${insertedTemplates.join(' ')}`,
+              isMinor: true,
+              categories: article.categories,
+              namespace: article.namespace,
+              authorUser: botAuthor,
+            });
+          } catch (err: any) {
+            persisted = false;
+            persistError = err?.message || 'Erro ao persistir aviso automático no artigo.';
+          }
+        }
+
+        if (persisted) {
+          article.wikitext = updatedWikitext;
+          const highestSeverity: 'info' | 'warning' | 'critical' = articleFindings.some(
+            f => f.severity === 'critical'
+          )
+            ? 'critical'
+            : articleFindings.some(f => f.severity === 'warning')
+            ? 'warning'
+            : 'info';
+
+          await this.recordActivityLog({
+            botId: articleFindings[0].botId,
+            botName: articleFindings[0].botName,
+            action: 'AUTO_INSERT_TOP_WARNING',
+            targetArticleSlug: article.slug,
+            severity: highestSeverity,
+            summary: `Aviso(s) de pré-definição inserido(s) no topo de "${article.title}": ${insertedTemplates.join(', ')}`,
+            metadata: {
+              insertedTemplates,
+              findingsCount: articleFindings.length,
+            },
+          });
+        }
+      }
+
+      for (const f of articleFindings) {
+        const tmpl = findingTemplateMap[f.id];
+        updatedFindingById.set(f.id, {
+          ...f,
+          appliedWarningTemplate: persisted ? tmpl : undefined,
+          warningInsertedAtTop: persisted,
+          actionTaken:
+            persisted && f.actionTaken !== 'reverted'
+              ? 'flagged'
+              : f.actionTaken,
+          metadata: {
+            ...(f.metadata || {}),
+            appliedWarningTemplate: tmpl,
+            warningInsertedAtTop: persisted,
+            insertedTemplates,
+            updatedWikitext: persisted ? updatedWikitext : undefined,
+            ...(persistError ? { persistError } : {}),
+          },
+        });
+      }
+    }
+
+    return results.map(r => updatedFindingById.get(r.id) || r);
   }
 
   // ===========================================================================
