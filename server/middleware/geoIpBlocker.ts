@@ -5,8 +5,8 @@ import {
   DEFAULT_GEO_BLOCK_MESSAGE,
   evaluateGeoConnection,
   GeoBlockEvaluationResult,
-} from '../../src/utils/geoIpBlocker';
-import { hashTelemetryToken, extractSubnetPrefix } from '../../src/utils/accountLinkEvaluator';
+} from '../../src/utils/geoIpBlocker.js';
+import { hashTelemetryToken, extractSubnetPrefix } from '../../src/utils/accountLinkEvaluator.js';
 
 export interface ServerGeoIpBlockerPolicy {
   enabled: boolean;
@@ -346,90 +346,97 @@ export async function geoIpBlockerMiddleware(
   res: Response,
   next: NextFunction
 ): Promise<void> {
-  const rawPath = (req.path || '').toLowerCase();
+  try {
+    const rawPath = (req.path || '').toLowerCase();
 
-  // Mantém /health acessível para probes de infraestrutura
-  if (rawPath === '/health') {
-    next();
-    return;
-  }
-
-  if (!currentPolicy.enabled) {
-    next();
-    return;
-  }
-
-  const clientIp = extractClientIpFromGeoRequest(req);
-  let headerCity = extractCityHeaderFromRequest(req);
-  let source: RefusedGeoAttemptLog['source'] = headerCity ? 'header' : 'cidr';
-
-  let evaluation = evaluateGeoConnection(
-    {
-      ip: clientIp,
-      city: headerCity,
-    },
-    currentPolicy
-  );
-
-  // Se não veio cabeçalho de cidade pelo proxy reverso e temos IP público roteável, consulta GeoIP
-  if (!evaluation.blocked && !headerCity && currentPolicy.lookupRemoteIp && isPublicRoutableIp(clientIp)) {
-    const resolved = await resolvePublicIpCity(clientIp);
-    if (resolved?.city) {
-      headerCity = resolved.city;
-      source = 'geoip_lookup';
-      evaluation = evaluateGeoConnection(
-        {
-          ip: clientIp,
-          city: resolved.city,
-          countryCode: resolved.countryCode,
-        },
-        currentPolicy
-      );
-    }
-  }
-
-  if (evaluation.blocked) {
-    const matchedRule = evaluation.matchedCity || evaluation.matchedCidr || "Santa Bárbara d'Oeste";
-    const subnetPrefix = extractSubnetPrefix(clientIp);
-    const ipHash = hashTelemetryToken(`geoip:${clientIp}`);
-
-    recordRefusalLog({
-      timestamp: new Date().toISOString(),
-      source,
-      detectedCity: headerCity || matchedRule,
-      matchedRule,
-      subnetPrefix,
-      ipHash,
-      path: (req.originalUrl || req.path || '/').slice(0, 200),
-    });
-
-    res.setHeader('X-Geo-Block', 'refused');
-    res.setHeader('X-Geo-Matched-City', encodeURIComponent(matchedRule));
-    res.setHeader('Cache-Control', 'no-store');
-
-    const wantsJson =
-      rawPath.startsWith('/api') ||
-      rawPath.startsWith('/w/') ||
-      (req.get('accept') || '').toLowerCase().includes('application/json');
-
-    if (wantsJson) {
-      res.status(currentPolicy.statusCode).json({
-        error: currentPolicy.blockMessage,
-        code: evaluation.code,
-        extension: 'ext-geo-ip-blocker',
-        matchedCity: evaluation.matchedCity,
-        matchedCidr: evaluation.matchedCidr,
-        subnetPrefix,
-      });
+    // Mantém /health acessível para probes de infraestrutura
+    if (rawPath === '/health') {
+      next();
       return;
     }
 
-    res
-      .status(currentPolicy.statusCode)
-      .setHeader('Content-Type', 'text/html; charset=utf-8')
-      .send(buildRefusedHtmlResponse(currentPolicy.blockMessage, matchedRule, subnetPrefix));
-    return;
-  }
+    if (!currentPolicy.enabled) {
+      next();
+      return;
+    }
 
-  next();
+    const clientIp = extractClientIpFromGeoRequest(req);
+    let headerCity = extractCityHeaderFromRequest(req);
+    let source: RefusedGeoAttemptLog['source'] = headerCity ? 'header' : 'cidr';
+
+    let evaluation = evaluateGeoConnection(
+      {
+        ip: clientIp,
+        city: headerCity,
+      },
+      currentPolicy
+    );
+
+    // Se não veio cabeçalho de cidade pelo proxy reverso e temos IP público roteável, consulta GeoIP
+    if (!evaluation.blocked && !headerCity && currentPolicy.lookupRemoteIp && isPublicRoutableIp(clientIp)) {
+      const resolved = await resolvePublicIpCity(clientIp);
+      if (resolved?.city) {
+        headerCity = resolved.city;
+        source = 'geoip_lookup';
+        evaluation = evaluateGeoConnection(
+          {
+            ip: clientIp,
+            city: resolved.city,
+            countryCode: resolved.countryCode,
+          },
+          currentPolicy
+        );
+      }
+    }
+
+    if (evaluation.blocked) {
+      const matchedRule = evaluation.matchedCity || evaluation.matchedCidr || "Santa Bárbara d'Oeste";
+      const subnetPrefix = extractSubnetPrefix(clientIp);
+      const ipHash = hashTelemetryToken(`geoip:${clientIp}`);
+
+      recordRefusalLog({
+        timestamp: new Date().toISOString(),
+        source,
+        detectedCity: headerCity || matchedRule,
+        matchedRule,
+        subnetPrefix,
+        ipHash,
+        path: (req.originalUrl || req.path || '/').slice(0, 200),
+      });
+
+      res.setHeader('X-Geo-Block', 'refused');
+      res.setHeader('X-Geo-Matched-City', encodeURIComponent(matchedRule));
+      res.setHeader('Cache-Control', 'no-store');
+
+      const wantsJson =
+        rawPath.startsWith('/api') ||
+        rawPath.startsWith('/w/') ||
+        (req.get('accept') || '').toLowerCase().includes('application/json');
+
+      if (wantsJson) {
+        res.status(currentPolicy.statusCode).json({
+          error: currentPolicy.blockMessage,
+          code: evaluation.code,
+          extension: 'ext-geo-ip-blocker',
+          matchedCity: evaluation.matchedCity,
+          matchedCidr: evaluation.matchedCidr,
+          subnetPrefix,
+        });
+        return;
+      }
+
+      res
+        .status(currentPolicy.statusCode)
+        .setHeader('Content-Type', 'text/html; charset=utf-8')
+        .send(buildRefusedHtmlResponse(currentPolicy.blockMessage, matchedRule, subnetPrefix));
+      return;
+    }
+
+    next();
+  } catch (err) {
+    console.warn('[GeoIpBlocker] Non-fatal middleware fallback:', err);
+    if (!res.headersSent) {
+      next();
+    }
+  }
 }

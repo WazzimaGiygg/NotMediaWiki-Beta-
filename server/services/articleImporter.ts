@@ -1,6 +1,6 @@
 import dns from 'node:dns/promises';
 import net from 'node:net';
-import { getGeminiClient } from './geminiClient';
+import { getGeminiClient } from './geminiClient.js';
 import {
   ArticleDraftPayload,
   ExternalArticleSource,
@@ -10,7 +10,7 @@ import {
   isExcludedWikipediaHost,
   isExcludedWikipediaTitle,
   slugifyWikiTitle,
-} from '../../src/utils/wikiArticleImporter';
+} from '../../src/utils/wikiArticleImporter.js';
 
 const MAX_EXTERNAL_HTML_BYTES = 1_500_000;
 const FETCH_TIMEOUT_MS = 10_000;
@@ -174,15 +174,27 @@ export async function importExternalUrlToWiki(params: {
   let response: Response | null = null;
 
   for (let hop = 0; hop <= MAX_REDIRECT_HOPS; hop++) {
-    response = await fetcher(currentUrl, {
-      method: 'GET',
-      redirect: 'manual',
-      headers: {
-        'User-Agent': 'NotMediaWiki-ArticleImporter/1.0 (+https://wazzimagiygg.com)',
-        Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9',
-      },
-      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-    });
+    try {
+      response = await fetcher(currentUrl, {
+        method: 'GET',
+        redirect: 'manual',
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (compatible; NotMediaWiki-ArticleImporter/1.0; +https://wazzimagiygg.com)',
+          Accept: 'text/html,application/xhtml+xml,text/plain;q=0.9',
+        },
+        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+      });
+    } catch (err: any) {
+      const isTimeout = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+      throw new ArticleImportError(
+        isTimeout
+          ? 'Tempo limite excedido ao acessar a URL externa.'
+          : 'Não foi possível conectar ao servidor da URL externa informada.',
+        isTimeout ? 504 : 502,
+        isTimeout ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_CONNECTION_FAILED'
+      );
+    }
 
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get('location');
@@ -291,6 +303,184 @@ function parseJsonArrayFromModelText(rawText: string): RawGeminiTrendingItem[] {
   }
 }
 
+async function discoverLivePublicWebTrendingFallback(params: {
+  focusTopic: string;
+  languageLabel: string;
+  limit: number;
+}): Promise<{
+  items: ArticleDraftPayload[];
+  groundingSources: ExternalArticleSource[];
+  searchQueries: string[];
+}> {
+  if (typeof fetch !== 'function') {
+    throw new ArticleImportError(
+      'Serviço de descoberta indisponível no ambiente atual.',
+      503,
+      'GEMINI_UNAVAILABLE'
+    );
+  }
+
+  const collectedCandidates: Array<{
+    title: string;
+    url: string;
+    publisher: string;
+    publishedAt?: string;
+    summary: string;
+    popularity: string;
+    categories: string[];
+  }> = [];
+
+  const topicQuery = params.focusTopic && params.focusTopic.toLowerCase() !== 'geral'
+    ? params.focusTopic
+    : '';
+
+  // 1. Hacker News Algolia live front-page / topic search (non-Wikipedia enforced)
+  try {
+    const hnUrl = topicQuery
+      ? `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(topicQuery)}&tags=story&hitsPerPage=12`
+      : 'https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=12';
+    const hnRes = await fetch(hnUrl, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (hnRes.ok) {
+      const hnJson = (await hnRes.json()) as any;
+      for (const hit of hnJson?.hits || []) {
+        const title = String(hit?.title || '').trim();
+        const url = String(hit?.url || '').trim();
+        if (!title || !url || isExcludedWikipediaHost(url) || isExcludedWikipediaTitle(title)) continue;
+        let publisher = 'Portal Externo';
+        try {
+          publisher = new URL(url).hostname.replace(/^www\./, '');
+        } catch {
+          continue;
+        }
+        collectedCandidates.push({
+          title,
+          url,
+          publisher,
+          publishedAt: typeof hit?.created_at === 'string' ? hit.created_at.slice(0, 10) : '2026',
+          summary: `Publicação de destaque em ${publisher} com ${Number(hit?.points || 0)} pontos e ${Number(hit?.num_comments || 0)} comentários na comunidade internacional.`,
+          popularity: `${Number(hit?.points || 0)} pontos / ${Number(hit?.num_comments || 0)} comentários`,
+          categories: [params.focusTopic || 'Geral', 'Tendências Web'],
+        });
+      }
+    }
+  } catch {
+    // Try secondary public web source below
+  }
+
+  // 2. Dev.to public top articles API (non-Wikipedia enforced)
+  if (collectedCandidates.length < params.limit) {
+    try {
+      const devUrl = topicQuery
+        ? `https://dev.to/api/articles?tag=${encodeURIComponent(topicQuery.toLowerCase().replace(/[^a-z0-9]/g, ''))}&top=7&per_page=8`
+        : 'https://dev.to/api/articles?top=7&per_page=8';
+      const devRes = await fetch(devUrl, {
+        headers: { Accept: 'application/json' },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (devRes.ok) {
+        const devJson = (await devRes.json()) as any[];
+        if (Array.isArray(devJson)) {
+          for (const art of devJson) {
+            const title = String(art?.title || '').trim();
+            const url = String(art?.url || '').trim();
+            if (!title || !url || isExcludedWikipediaHost(url) || isExcludedWikipediaTitle(title)) continue;
+            collectedCandidates.push({
+              title,
+              url,
+              publisher: 'DEV Community',
+              publishedAt: typeof art?.published_at === 'string' ? art.published_at.slice(0, 10) : '2026',
+              summary:
+                String(art?.description || '').trim() ||
+                `Artigo popular publicado em DEV Community com ${Number(art?.public_reactions_count || 0)} reações.`,
+              popularity: `${Number(art?.public_reactions_count || 0)} reações / ${Number(art?.comments_count || 0)} comentários`,
+              categories: Array.isArray(art?.tag_list) && art.tag_list.length > 0
+                ? art.tag_list.slice(0, 3).map((t: unknown) => String(t))
+                : [params.focusTopic || 'Tecnologia'],
+            });
+          }
+        }
+      }
+    } catch {
+      // Ignore secondary feed error
+    }
+  }
+
+  const seenUrls = new Set<string>();
+  const uniqueCandidates = collectedCandidates.filter(item => {
+    const key = item.url.toLowerCase();
+    if (seenUrls.has(key)) return false;
+    seenUrls.add(key);
+    return true;
+  }).slice(0, params.limit);
+
+  if (uniqueCandidates.length === 0) {
+    throw new ArticleImportError(
+      'Serviço de descoberta dos artigos mais lidos da internet indisponível no momento (GEMINI_API_KEY não configurada no servidor). Utilize a importação direta por URL externa (exceto Wikipédia) ou a conversão de texto/configurações.',
+      503,
+      'GEMINI_UNAVAILABLE'
+    );
+  }
+
+  const groundingSources = filterNonWikipediaSources(
+    uniqueCandidates.map(c => ({
+      title: c.title,
+      url: c.url,
+      publisher: c.publisher,
+      publishedAt: c.publishedAt,
+    }))
+  );
+
+  const items: ArticleDraftPayload[] = [];
+  for (const c of uniqueCandidates) {
+    const validSources = filterNonWikipediaSources([
+      {
+        title: c.title,
+        url: c.url,
+        publisher: c.publisher,
+        publishedAt: c.publishedAt,
+      },
+    ]);
+    if (validSources.length === 0) continue;
+
+    try {
+      items.push(
+        formatExternalArticleAsWikitext({
+          title: c.title,
+          slug: slugifyWikiTitle(c.title),
+          summary: c.summary,
+          sections: [
+            {
+              heading: 'Contexto e Repercussão',
+              body: `${c.summary} Fonte original publicada por ${c.publisher}.`,
+            },
+            {
+              heading: 'Métricas de Alcance e Referência',
+              body: `Indicador de popularidade na rede: ${c.popularity}. Consulte a nota de rodapé para acessar o documento original.`,
+            },
+          ],
+          sources: validSources,
+          publishedAt: c.publishedAt,
+          estimatedPopularity: c.popularity,
+          topic: params.focusTopic,
+          language: params.languageLabel,
+          categories: c.categories,
+        })
+      );
+    } catch {
+      // Skip invalid entries
+    }
+  }
+
+  return {
+    items,
+    groundingSources,
+    searchQueries: topicQuery ? [topicQuery] : ['front_page_trending'],
+  };
+}
+
 export async function discoverTrendingInternetArticlesForWiki(params: {
   topic?: string;
   query?: string;
@@ -302,19 +492,19 @@ export async function discoverTrendingInternetArticlesForWiki(params: {
   groundingSources: ExternalArticleSource[];
   searchQueries: string[];
 }> {
-  const ai = params.aiClient !== undefined ? params.aiClient : getGeminiClient();
-  if (!ai) {
-    throw new ArticleImportError(
-      'Serviço de descoberta dos artigos mais lidos da internet indisponível no momento (GEMINI_API_KEY não configurada no servidor). Utilize a importação direta por URL externa (exceto Wikipédia) ou a conversão de texto/configurações.',
-      503,
-      'GEMINI_UNAVAILABLE'
-    );
-  }
-
   const limit = Math.min(Math.max(params.limit || 5, 1), 8);
   const languageLabel =
     params.language === 'en' ? 'inglês' : params.language === 'es' ? 'espanhol' : 'português';
   const focusTopic = (params.query || params.topic || 'Geral').trim();
+
+  const ai = params.aiClient !== undefined ? params.aiClient : getGeminiClient();
+  if (!ai) {
+    return discoverLivePublicWebTrendingFallback({
+      focusTopic,
+      languageLabel,
+      limit,
+    });
+  }
 
   const prompt = `Pesquise na web e identifique ${limit} artigos, reportagens ou publicações entre os mais lidos e comentados atualmente na internet sobre o tema "${focusTopic}".
 
@@ -338,13 +528,23 @@ REGRAS ESTRITAS:
   }
 ]`;
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
-    contents: prompt,
-    config: {
-      tools: [{ googleSearch: {} }],
-    },
-  });
+  let response: any;
+  try {
+    response = await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: prompt,
+      config: {
+        tools: [{ googleSearch: {} }],
+      },
+    });
+  } catch (err: any) {
+    console.warn('[ArticleImporter Gemini fallback notice]:', err?.message || err);
+    return discoverLivePublicWebTrendingFallback({
+      focusTopic,
+      languageLabel,
+      limit,
+    });
+  }
 
   const groundingMetadata = response.candidates?.[0]?.groundingMetadata as any;
   const rawChunks: any[] = Array.isArray(groundingMetadata?.groundingChunks)

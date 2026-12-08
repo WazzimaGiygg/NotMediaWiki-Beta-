@@ -1,4 +1,4 @@
-import { Article } from '../data/seedData';
+import type { Article } from '../data/seedData.js';
 
 export interface SearchMatch {
   slug: string;

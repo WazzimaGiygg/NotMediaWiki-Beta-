@@ -1,10 +1,10 @@
-import { INITIAL_ARTICLES, Article, UserSession } from '../data/seedData';
-import { parsoidService } from './parsoid';
-import { revisionService } from './revisions';
-import { searchService } from './search';
-import { eventStreamService } from './events';
-import { centralAuthService } from './auth';
-import { getFirebaseAdmin } from '../firebaseAdmin';
+import { INITIAL_ARTICLES, Article, UserSession } from '../data/seedData.js';
+import { parsoidService } from './parsoid.js';
+import { revisionService } from './revisions.js';
+import { searchService } from './search.js';
+import { eventStreamService } from './events.js';
+import { centralAuthService } from './auth.js';
+import { getFirebaseAdmin } from '../firebaseAdmin.js';
 
 export class ContentService {
   private articles: Map<string, Article> = new Map();

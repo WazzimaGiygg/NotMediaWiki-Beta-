@@ -9,7 +9,7 @@ import {
   SlidingWindowAntiSpamTracker,
   SpamAnalysisResult,
   SpamCheckContext,
-} from '../../src/utils/antiSpamEngine';
+} from '../../src/utils/antiSpamEngine.js';
 
 export interface BlockedSpamAttemptLog {
   timestamp: string;

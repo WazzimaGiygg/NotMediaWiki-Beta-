@@ -1,4 +1,4 @@
-import { Article } from '../types';
+import type { Article } from '../types.js';
 
 export const LGPD_INVESTIGATION_SLUG = 'Investigacao_LGPD_e_Marco_Civil_WMF_e_Wikipedia';
 

@@ -3,8 +3,8 @@ import {
   buildAntiChatbotRobotsTxt,
   ChatbotBlockMode,
   detectChatbotAccess,
-} from '../../src/utils/chatbotSignatures';
-import { DEFAULT_CHATBOT_BLOCK_MESSAGE } from '../../src/extensions/chatbotBlockerExtension';
+} from '../../src/utils/chatbotSignatures.js';
+import { DEFAULT_CHATBOT_BLOCK_MESSAGE } from '../../src/extensions/chatbotBlockerExtension.js';
 
 export interface ServerChatbotBlockerPolicy {
   enabled: boolean;
@@ -141,79 +141,84 @@ function buildBlockedHtmlResponse(message: string, matchedAgent: string): string
  * Express middleware enforcing ChatbotBlocker across HTTP requests.
  */
 export function chatbotBlockerMiddleware(req: Request, res: Response, next: NextFunction): void {
-  const path = (req.path || '').toLowerCase();
+  try {
+    const path = (req.path || '').toLowerCase();
 
-  // Keep /robots.txt and /health accessible so bots read Disallow: / and probes succeed
-  if (path === '/robots.txt' || path === '/health') {
-    return next();
-  }
-
-  if (!currentPolicy.enabled) {
-    return next();
-  }
-
-  const userAgent = req.get('user-agent') || '';
-  const referer = req.get('referer') || req.get('referrer') || '';
-  const origin = req.get('origin') || '';
-
-  const detection = detectChatbotAccess(
-    {
-      userAgent,
-      referer,
-      origin,
-      url: req.originalUrl || req.url || '/',
-      headers: req.headers,
-    },
-    {
-      enabled: currentPolicy.enabled,
-      blockMode: currentPolicy.blockMode,
-      customBlockedAgents: currentPolicy.customBlockedAgents,
-    }
-  );
-
-  if (detection.blocked) {
-    totalBlockedAttempts += 1;
-    const matchedAgent = detection.matchedAgent || 'Chatbot/AI-Agent';
-    recentBlockedAttempts.unshift({
-      timestamp: new Date().toISOString(),
-      source: detection.source || 'user-agent',
-      matchedAgent,
-      path: (req.originalUrl || req.path || '/').slice(0, 200),
-    });
-    if (recentBlockedAttempts.length > MAX_RECENT_LOGS) {
-      recentBlockedAttempts.pop();
+    // Keep /robots.txt and /health accessible so bots read Disallow: / and probes succeed
+    if (path === '/robots.txt' || path === '/health') {
+      return next();
     }
 
-    res.setHeader('X-Robots-Tag', 'noai, noimageai, noindex, nofollow');
-    res.setHeader('X-Chatbot-Blocker', 'blocked');
-    res.setHeader('Cache-Control', 'no-store');
+    if (!currentPolicy.enabled) {
+      return next();
+    }
 
-    const wantsJson =
-      path.startsWith('/api') ||
-      path.startsWith('/w/') ||
-      (req.get('accept') || '').toLowerCase().includes('application/json');
+    const userAgent = req.get('user-agent') || '';
+    const referer = req.get('referer') || req.get('referrer') || '';
+    const origin = req.get('origin') || '';
 
-    if (wantsJson) {
-      res.status(currentPolicy.statusCode).json({
-        error: currentPolicy.blockMessage,
-        code: 'CHATBOT_ACCESS_BLOCKED',
-        extension: 'ext-chatbot-blocker',
+    const detection = detectChatbotAccess(
+      {
+        userAgent,
+        referer,
+        origin,
+        url: req.originalUrl || req.url || '/',
+        headers: req.headers,
+      },
+      {
+        enabled: currentPolicy.enabled,
+        blockMode: currentPolicy.blockMode,
+        customBlockedAgents: currentPolicy.customBlockedAgents,
+      }
+    );
+
+    if (detection.blocked) {
+      totalBlockedAttempts += 1;
+      const matchedAgent = detection.matchedAgent || 'Chatbot/AI-Agent';
+      recentBlockedAttempts.unshift({
+        timestamp: new Date().toISOString(),
+        source: detection.source || 'user-agent',
         matchedAgent,
+        path: (req.originalUrl || req.path || '/').slice(0, 200),
       });
+      if (recentBlockedAttempts.length > MAX_RECENT_LOGS) {
+        recentBlockedAttempts.pop();
+      }
+
+      res.setHeader('X-Robots-Tag', 'noai, noimageai, noindex, nofollow');
+      res.setHeader('X-Chatbot-Blocker', 'blocked');
+      res.setHeader('Cache-Control', 'no-store');
+
+      const wantsJson =
+        path.startsWith('/api') ||
+        path.startsWith('/w/') ||
+        (req.get('accept') || '').toLowerCase().includes('application/json');
+
+      if (wantsJson) {
+        res.status(currentPolicy.statusCode).json({
+          error: currentPolicy.blockMessage,
+          code: 'CHATBOT_ACCESS_BLOCKED',
+          extension: 'ext-chatbot-blocker',
+          matchedAgent,
+        });
+        return;
+      }
+
+      res
+        .status(currentPolicy.statusCode)
+        .setHeader('Content-Type', 'text/html; charset=utf-8')
+        .send(buildBlockedHtmlResponse(currentPolicy.blockMessage, matchedAgent));
       return;
     }
 
-    res
-      .status(currentPolicy.statusCode)
-      .setHeader('Content-Type', 'text/html; charset=utf-8')
-      .send(buildBlockedHtmlResponse(currentPolicy.blockMessage, matchedAgent));
-    return;
-  }
+    // Inject noai directive on normal non-sitemap responses when active
+    if (currentPolicy.injectNoAiMeta && path !== '/sitemap.xml') {
+      res.setHeader('X-Robots-Tag', 'noai, noimageai');
+    }
 
-  // Inject noai directive on normal non-sitemap responses when active
-  if (currentPolicy.injectNoAiMeta && path !== '/sitemap.xml') {
-    res.setHeader('X-Robots-Tag', 'noai, noimageai');
+    next();
+  } catch (err) {
+    console.warn('[ChatbotBlocker] Non-fatal middleware fallback:', err);
+    next();
   }
-
-  next();
 }

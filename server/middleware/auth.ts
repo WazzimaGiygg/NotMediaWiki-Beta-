@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
-import { verifyIdToken, DecodedAuthToken } from '../firebaseAdmin';
-import { centralAuthService, UserRole } from '../services/auth';
-import { UserSession } from '../data/seedData';
+import { verifyIdToken, DecodedAuthToken } from '../firebaseAdmin.js';
+import { centralAuthService, UserRole } from '../services/auth.js';
+import type { UserSession } from '../data/seedData.js';
 
 // Extend Express Request to include authenticated user
 declare global {
@@ -27,18 +27,17 @@ export function isSuperAdmin(email?: string | null): boolean {
 /**
  * Parses Authorization: Bearer <token> and attaches req.user
  */
-export async function authenticateToken(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return next();
-  }
-
-  const token = authHeader.substring(7).trim();
-  if (!token) {
-    return next();
-  }
-
+export async function authenticateToken(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return next();
+    }
+
+    const token = authHeader.substring(7).trim();
+    if (!token) {
+      return next();
+    }
     const decoded = await verifyIdToken(token);
     req.decodedToken = decoded;
 

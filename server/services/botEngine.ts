@@ -1,8 +1,8 @@
-import { getGeminiClient } from './geminiClient';
-import { contentService } from './content';
-import { revisionService } from './revisions';
-import { UserRole } from './auth';
-import { prependWarningTemplatesToWikitext } from '../../src/utils/botWarningTemplates';
+import { getGeminiClient } from './geminiClient.js';
+import { contentService } from './content.js';
+import { revisionService } from './revisions.js';
+import type { UserRole } from './auth.js';
+import { prependWarningTemplatesToWikitext } from '../../src/utils/botWarningTemplates.js';
 
 export interface BotUserAccount {
   id: string;

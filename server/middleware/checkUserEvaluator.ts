@@ -1,8 +1,8 @@
 import { Request } from 'express';
-import { centralAuthService } from '../services/auth';
-import { revisionService } from '../services/revisions';
-import { eventStreamService } from '../services/events';
-import {
+import { centralAuthService } from '../services/auth.js';
+import { revisionService } from '../services/revisions.js';
+import { eventStreamService } from '../services/events.js';
+import type {
   AccountTelemetrySnapshot,
   AccountTrustLevel,
   AccountVerificationRecord,
@@ -16,7 +16,7 @@ import {
   LinkedAccountPairStatus,
   TwoAccountComparisonResult,
   UserSession,
-} from '../../src/types';
+} from '../../src/types.js';
 import {
   AccountLinkEvaluationReport,
   compareTwoAccountsDetailed,
@@ -25,7 +25,7 @@ import {
   extractUserAgentFamily,
   findMatchingRangeBlocks,
   hashTelemetryToken,
-} from '../../src/utils/accountLinkEvaluator';
+} from '../../src/utils/accountLinkEvaluator.js';
 
 const telemetryStore = new Map<string, AccountTelemetrySnapshot>();
 const verificationStore = new Map<string, AccountVerificationRecord>();

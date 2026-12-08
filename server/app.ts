@@ -2,14 +2,14 @@ import express, { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
-import { gatewayRouter } from './gateway';
-import { handleActionApi } from './services/actionApi';
-import { contentService } from './services/content';
+import { gatewayRouter } from './gateway.js';
+import { handleActionApi } from './services/actionApi.js';
+import { contentService } from './services/content.js';
 import {
   chatbotBlockerMiddleware,
   getServerRobotsTxtContent,
-} from './middleware/chatbotBlocker';
-import { geoIpBlockerMiddleware } from './middleware/geoIpBlocker';
+} from './middleware/chatbotBlocker.js';
+import { geoIpBlockerMiddleware } from './middleware/geoIpBlocker.js';
 
 export function createExpressApp() {
   const app = express();

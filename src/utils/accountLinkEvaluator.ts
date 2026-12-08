@@ -1,4 +1,4 @@
-import {
+import type {
   AccountLinkSignal,
   AccountLinkSignalCategory,
   AccountTelemetrySnapshot,
@@ -19,7 +19,7 @@ import {
   UserSession,
   VpnDetectionLog,
   WikiEvent,
-} from '../types';
+} from '../types.js';
 
 export interface AccountLinkEvaluationInput {
   users: UserSession[];

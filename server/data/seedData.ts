@@ -1,8 +1,8 @@
-import { LGPD_INVESTIGATION_ARTICLE } from '../../src/data/lgpdInvestigationArticle';
+import { LGPD_INVESTIGATION_ARTICLE } from '../../src/data/lgpdInvestigationArticle.js';
 import {
   TEMPLATE_EXAMPLE_ARTICLE,
   TEMPLATE_EXAMPLE_CUSTOM_TEMPLATE,
-} from '../../src/data/templateExampleArticle';
+} from '../../src/data/templateExampleArticle.js';
 
 export interface Article {
   id: string;

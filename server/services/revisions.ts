@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { INITIAL_REVISIONS, Revision } from '../data/seedData';
+import { INITIAL_REVISIONS, Revision } from '../data/seedData.js';
 
 export interface DiffLine {
   type: 'added' | 'removed' | 'unchanged';

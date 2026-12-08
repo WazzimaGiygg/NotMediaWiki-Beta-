@@ -1,5 +1,5 @@
-import { WikiExtension } from '../types';
-import { ChatbotBlockMode } from '../utils/chatbotSignatures';
+import type { WikiExtension } from '../types.js';
+import { ChatbotBlockMode } from '../utils/chatbotSignatures.js';
 
 export const EXTENSION_CHATBOT_BLOCKER_ENABLED = true;
 

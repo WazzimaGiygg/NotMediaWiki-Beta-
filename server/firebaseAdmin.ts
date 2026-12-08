@@ -10,6 +10,9 @@ let firestoreDb: any = null;
 let authInstance: Auth | null = null;
 let messagingInstance: Messaging | null = null;
 
+const DEFAULT_PROJECT_ID = 'wzzm-ce3fc';
+const DEFAULT_DATABASE_ID = 'ai-studio-88ce2285-e77c-419a-ac56-39b2ade858c5';
+
 export function getFirebaseAdmin(): { app: any; auth: any; db: any; messaging: Messaging | null } {
   if (!adminApp) {
     let projectId = process.env.FIREBASE_PROJECT_ID;
@@ -27,12 +30,15 @@ export function getFirebaseAdmin(): { app: any; auth: any; db: any; messaging: M
       console.warn('[FirebaseAdmin] Failed to read firebase-applet-config.json:', err);
     }
 
+    projectId = projectId || DEFAULT_PROJECT_ID;
+    databaseId = databaseId || DEFAULT_DATABASE_ID;
+
     const existingApps = getApps();
     if (existingApps.length > 0) {
       adminApp = existingApps[0];
     } else {
       adminApp = initializeApp({
-        projectId: projectId || 'wzzm-ce3fc',
+        projectId,
       });
     }
 
@@ -43,18 +49,28 @@ export function getFirebaseAdmin(): { app: any; auth: any; db: any; messaging: M
       authInstance = null;
     }
 
-    try {
-      firestoreDb = databaseId ? getFirestore(adminApp, databaseId) : getFirestore(adminApp);
-    } catch (e: any) {
-      console.warn('[FirebaseAdmin] Firestore instance init notice:', e.message);
-      firestoreDb = null;
-    }
+    // On external serverless platforms (e.g., Vercel) without GCP IAM / service account credentials,
+    // Firestore Admin & FCM Admin SDK calls hang probing unreachable GCE metadata servers (169.254.169.254).
+    const isExternalServerlessWithoutCreds =
+      Boolean(process.env.VERCEL) && !process.env.GOOGLE_APPLICATION_CREDENTIALS;
 
-    try {
-      messagingInstance = getMessaging(adminApp);
-    } catch (e: any) {
-      console.warn('[FirebaseAdmin] Messaging instance init notice:', e.message);
+    if (isExternalServerlessWithoutCreds) {
+      firestoreDb = null;
       messagingInstance = null;
+    } else {
+      try {
+        firestoreDb = databaseId ? getFirestore(adminApp, databaseId) : getFirestore(adminApp);
+      } catch (e: any) {
+        console.warn('[FirebaseAdmin] Firestore instance init notice:', e.message);
+        firestoreDb = null;
+      }
+
+      try {
+        messagingInstance = getMessaging(adminApp);
+      } catch (e: any) {
+        console.warn('[FirebaseAdmin] Messaging instance init notice:', e.message);
+        messagingInstance = null;
+      }
     }
   }
 

@@ -142,25 +142,37 @@ async function safeFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { ...init, headers });
   const text = await res.text();
   const contentType = res.headers.get('content-type') || '';
+  const trimmed = text.trim();
 
   // Detect HTML or SPA fallback errors
   if (
-    (!contentType.includes('application/json') && (text.trim().startsWith('<') || text.trim().startsWith('<!'))) ||
+    (!contentType.includes('application/json') && (trimmed.startsWith('<') || trimmed.startsWith('<!'))) ||
     text.includes('<!DOCTYPE html>') ||
     text.includes('<!doctype html>')
   ) {
     throw new Error(`Endpoint returned HTML [Status ${res.status}]: Não foi possível obter JSON.`);
   }
 
+  if (!trimmed) {
+    if (!res.ok) {
+      throw new Error(`Erro na requisição (Status ${res.status})`);
+    }
+    return {} as T;
+  }
+
   let json: any;
   try {
     json = JSON.parse(text);
   } catch (err: any) {
+    if (!res.ok) {
+      const preview = trimmed.replace(/\s+/g, ' ').slice(0, 140);
+      throw new Error(`Erro na requisição (Status ${res.status}): ${preview}`);
+    }
     throw new Error(`Formato JSON inválido da API: ${err.message}`);
   }
 
   if (!res.ok) {
-    throw new Error(json.error || `Erro na requisição (Status ${res.status})`);
+    throw new Error(json?.error || `Erro na requisição (Status ${res.status})`);
   }
 
   return json;

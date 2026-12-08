@@ -1,4 +1,4 @@
-import { WikiExtension } from '../types';
+import type { WikiExtension } from '../types.js';
 
 export const EXCLUDED_WIKIPEDIA_DOMAINS: readonly string[] = [
   'wikipedia.org',

@@ -1,5 +1,5 @@
 import { Response } from 'express';
-import { INITIAL_EVENTS, WikiEvent } from '../data/seedData';
+import { INITIAL_EVENTS, WikiEvent } from '../data/seedData.js';
 
 export class EventStreamService {
   private events: WikiEvent[] = [...INITIAL_EVENTS];

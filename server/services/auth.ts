@@ -1,5 +1,5 @@
-import { SEED_USERS, UserSession } from '../data/seedData';
-import { getFirebaseAdmin } from '../firebaseAdmin';
+import { SEED_USERS, UserSession } from '../data/seedData.js';
+import { getFirebaseAdmin } from '../firebaseAdmin.js';
 
 export type UserRole = 'sysop' | 'bureaucrat' | 'moderator' | 'editor' | 'reader' | 'bot';
 

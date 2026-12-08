@@ -1,9 +1,9 @@
 import { Request, Response } from 'express';
-import { contentService } from './content';
-import { revisionService } from './revisions';
-import { searchService } from './search';
-import { eventStreamService } from './events';
-import { parsoidService } from './parsoid';
+import { contentService } from './content.js';
+import { revisionService } from './revisions.js';
+import { searchService } from './search.js';
+import { eventStreamService } from './events.js';
+import { parsoidService } from './parsoid.js';
 
 /**
  * Official MediaWiki Action API Handler (/api.php)

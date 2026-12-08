@@ -1,31 +1,31 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { getGeminiClient } from './services/geminiClient';
-import { contentService } from './services/content';
-import { parsoidService } from './services/parsoid';
-import { revisionService } from './services/revisions';
-import { searchService } from './services/search';
-import { eventStreamService } from './services/events';
-import { centralAuthService, UserRole } from './services/auth';
-import { telemetryService } from './services/telemetry';
-import { botEngine } from './services/botEngine';
-import { authenticateToken, requireAuth, requireRole, isSuperAdmin } from './middleware/auth';
-import { getFirebaseAdmin } from './firebaseAdmin';
+import { getGeminiClient } from './services/geminiClient.js';
+import { contentService } from './services/content.js';
+import { parsoidService } from './services/parsoid.js';
+import { revisionService } from './services/revisions.js';
+import { searchService } from './services/search.js';
+import { eventStreamService } from './services/events.js';
+import { centralAuthService, UserRole } from './services/auth.js';
+import { telemetryService } from './services/telemetry.js';
+import { botEngine } from './services/botEngine.js';
+import { authenticateToken, requireAuth, requireRole, isSuperAdmin } from './middleware/auth.js';
+import { getFirebaseAdmin } from './firebaseAdmin.js';
 import {
   getChatbotBlockerStatus,
   updateChatbotBlockerPolicy,
-} from './middleware/chatbotBlocker';
+} from './middleware/chatbotBlocker.js';
 import {
   evaluateSandboxGeoCheck,
   getGeoIpBlockerStatus,
   updateGeoIpBlockerPolicy,
-} from './middleware/geoIpBlocker';
+} from './middleware/geoIpBlocker.js';
 import {
   evaluateServerSpam,
   getAntiSpamStatus,
   resolveRequestActorKey,
   updateAntiSpamPolicy,
   writeMutationLimiter,
-} from './middleware/antiSpam';
+} from './middleware/antiSpam.js';
 import {
   checkRequestAgainstRangeBlocks,
   compareServerAccounts,
@@ -40,7 +40,7 @@ import {
   toggleServerRangeBlock,
   updateServerAccountVerification,
   updateServerLinkedPairStatus,
-} from './middleware/checkUserEvaluator';
+} from './middleware/checkUserEvaluator.js';
 import {
   articleSaveSchema,
   articleRollbackSchema,
@@ -67,12 +67,12 @@ import {
   trendingInternetImportSchema,
   externalUrlImportSchema,
   batchImportArticlesSchema,
-} from './validation/schemas';
+} from './validation/schemas.js';
 import {
   ArticleImportError,
   discoverTrendingInternetArticlesForWiki,
   importExternalUrlToWiki,
-} from './services/articleImporter';
+} from './services/articleImporter.js';
 
 export const gatewayRouter = Router();
 
@@ -176,57 +176,57 @@ gatewayRouter.post(
   writeMutationLimiter,
   requireAuth,
   (req: Request, res: Response) => {
-    const parsed = articleSaveSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return res.status(400).json({
-        error: 'Dados do artigo inválidos',
-        details: parsed.error.issues.map(i => i.message),
-      });
-    }
-
-    if (!['sysop', 'bureaucrat'].includes(req.user?.role || '')) {
-      const rangeHit = checkRequestAgainstRangeBlocks(req, ['editing', 'full_access']);
-      if (rangeHit.blocked && rangeHit.block) {
-        return res.status(403).json({
-          error: `Edição bloqueada por regra CheckUser de faixa ${rangeHit.block.pattern}: ${rangeHit.block.reason}`,
-          code: 'CHECKUSER_RANGE_BLOCKED',
-          pattern: rangeHit.block.pattern,
-          scope: rangeHit.block.scope,
+    try {
+      const parsed = articleSaveSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({
+          error: 'Dados do artigo inválidos',
+          details: parsed.error.issues.map(i => i.message),
         });
       }
-    }
 
-    const existing = contentService.getArticle(parsed.data.slug);
-    const spamCheck = evaluateServerSpam({
-      content: parsed.data.wikitext,
-      title: parsed.data.title,
-      comment: parsed.data.comment,
-      context: existing ? 'article_edit' : 'article_create',
-      actorKey: resolveRequestActorKey(req),
-      userRole: req.user?.role,
-      honeypotValue: parsed.data.website_hp,
-      targetSlug: parsed.data.slug,
-      recordOnAllow: true,
-    });
-
-    if (spamCheck.blocked) {
-      const isRateLimit =
-        spamCheck.code === 'RATE_LIMIT_COOLDOWN' || spamCheck.code === 'RATE_LIMIT_BURST';
-      if (isRateLimit && spamCheck.retryAfterSeconds) {
-        res.setHeader('Retry-After', String(spamCheck.retryAfterSeconds));
+      if (!['sysop', 'bureaucrat'].includes(req.user?.role || '')) {
+        const rangeHit = checkRequestAgainstRangeBlocks(req, ['editing', 'full_access']);
+        if (rangeHit.blocked && rangeHit.block) {
+          return res.status(403).json({
+            error: `Edição bloqueada por regra CheckUser de faixa ${rangeHit.block.pattern}: ${rangeHit.block.reason}`,
+            code: 'CHECKUSER_RANGE_BLOCKED',
+            pattern: rangeHit.block.pattern,
+            scope: rangeHit.block.scope,
+          });
+        }
       }
-      return res.status(isRateLimit ? 429 : 403).json({
-        error: spamCheck.reason,
-        code: spamCheck.code,
-        score: spamCheck.score,
-        threshold: spamCheck.threshold,
-        retryAfterSeconds: spamCheck.retryAfterSeconds,
-        signals: spamCheck.signals,
-        extension: 'ext-spamblacklist',
-      });
-    }
 
-    try {
+      const existing = contentService.getArticle(parsed.data.slug);
+      const spamCheck = evaluateServerSpam({
+        content: parsed.data.wikitext,
+        title: parsed.data.title,
+        comment: parsed.data.comment,
+        context: existing ? 'article_edit' : 'article_create',
+        actorKey: resolveRequestActorKey(req),
+        userRole: req.user?.role,
+        honeypotValue: parsed.data.website_hp,
+        targetSlug: parsed.data.slug,
+        recordOnAllow: true,
+      });
+
+      if (spamCheck.blocked) {
+        const isRateLimit =
+          spamCheck.code === 'RATE_LIMIT_COOLDOWN' || spamCheck.code === 'RATE_LIMIT_BURST';
+        if (isRateLimit && spamCheck.retryAfterSeconds) {
+          res.setHeader('Retry-After', String(spamCheck.retryAfterSeconds));
+        }
+        return res.status(isRateLimit ? 429 : 403).json({
+          error: spamCheck.reason,
+          code: spamCheck.code,
+          score: spamCheck.score,
+          threshold: spamCheck.threshold,
+          retryAfterSeconds: spamCheck.retryAfterSeconds,
+          signals: spamCheck.signals,
+          extension: 'ext-spamblacklist',
+        });
+      }
+
       const traceId = res.getHeader('X-Trace-Id') as string;
       const result = contentService.saveArticle({
         ...parsed.data,
@@ -237,7 +237,7 @@ gatewayRouter.post(
 
       res.status(201).json(result);
     } catch (err: any) {
-      res.status(403).json({ error: err.message || 'Falha ao salvar artigo' });
+      res.status(403).json({ error: err?.message || 'Falha ao salvar artigo' });
     }
   }
 );
@@ -303,6 +303,20 @@ gatewayRouter.post('/parsoid/tokenize', (req: Request, res: Response) => {
 // -----------------------------------------------------------------------------
 // 3. REVISION & DIFF SERVICE ROUTES
 // -----------------------------------------------------------------------------
+gatewayRouter.get('/revisions/recent', (req: Request, res: Response) => {
+  try {
+    const rawLimit = parseInt(String(req.query.limit || '50'), 10);
+    const limit = Number.isNaN(rawLimit) ? 50 : Math.max(1, Math.min(200, rawLimit));
+    const revisions = revisionService
+      .getAllRevisions()
+      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+      .slice(0, limit);
+    res.json({ revisions });
+  } catch {
+    res.status(500).json({ error: 'Erro ao listar revisões recentes' });
+  }
+});
+
 gatewayRouter.get('/revisions/article/:slug', (req: Request, res: Response) => {
   try {
     const slug = req.params.slug;
@@ -1017,10 +1031,20 @@ gatewayRouter.post('/notifications/push-article-edit', requireAuth, async (req: 
       return res.json({ success: true, dispatched: 0, mode: 'client_listener_only' });
     }
 
-    const watchersSnap = await db
-      .collection('watchlist_subscriptions')
-      .where('articleSlug', '==', cleanSlug)
-      .get();
+    const withTimeout = <T,>(promise: Promise<T>, ms = 2500): Promise<T> =>
+      Promise.race([
+        promise,
+        new Promise<never>((_resolve, reject) =>
+          setTimeout(() => reject(new Error('FCM/Firestore timeout')), ms)
+        ),
+      ]);
+
+    const watchersSnap = await withTimeout<any>(
+      db
+        .collection('watchlist_subscriptions')
+        .where('articleSlug', '==', cleanSlug)
+        .get()
+    );
 
     const watcherUserIds = new Set<string>();
     watchersSnap.forEach((docSnap: any) => {
@@ -1254,25 +1278,31 @@ gatewayRouter.post(
 // 12. CHECKUSER ACCOUNT VERIFICATION & LINKED-ACCOUNT CORRELATION ROUTES
 // -----------------------------------------------------------------------------
 gatewayRouter.post('/security/checkuser/telemetry', requireAuth, (req: Request, res: Response) => {
-  const parsed = accountTelemetrySchema.safeParse(req.body || {});
-  if (!parsed.success) {
-    return res.status(400).json({
-      error: 'Dados de telemetria de sessão inválidos',
-      details: parsed.error.issues.map(i => i.message),
+  try {
+    const parsed = accountTelemetrySchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Dados de telemetria de sessão inválidos',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const snapshot = recordServerAccountTelemetry(req, req.user!, parsed.data);
+    return res.json({
+      success: true,
+      snapshot: {
+        userId: snapshot.userId,
+        subnetPrefix: snapshot.subnetPrefix,
+        userAgentFamily: snapshot.userAgentFamily,
+        hasCanvasVector: Boolean(snapshot.canvasSignatureHash),
+        hasWebglVector: Boolean(snapshot.webglSignatureHash),
+        lastSeenAt: snapshot.lastSeenAt,
+      },
+    });
+  } catch (err: any) {
+    return res.status(500).json({
+      error: err?.message || 'Falha ao registrar telemetria CheckUser',
     });
   }
-  const snapshot = recordServerAccountTelemetry(req, req.user!, parsed.data);
-  return res.json({
-    success: true,
-    snapshot: {
-      userId: snapshot.userId,
-      subnetPrefix: snapshot.subnetPrefix,
-      userAgentFamily: snapshot.userAgentFamily,
-      hasCanvasVector: Boolean(snapshot.canvasSignatureHash),
-      hasWebglVector: Boolean(snapshot.webglSignatureHash),
-      lastSeenAt: snapshot.lastSeenAt,
-    },
-  });
 });
 
 gatewayRouter.post(

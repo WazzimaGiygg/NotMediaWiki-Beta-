@@ -1,4 +1,4 @@
-import { Article } from '../types';
+import type { Article } from '../types.js';
 
 export const TEMPLATE_EXAMPLE_SLUG = 'Exemplo_de_Predefinicoes';
 export const TEMPLATE_EXAMPLE_CUSTOM_TEMPLATE_SLUG = 'Predefinição:CartaoModulo';
