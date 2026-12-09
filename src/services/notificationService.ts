@@ -13,6 +13,7 @@ import {
 import { getMessaging, getToken, onMessage, isSupported } from 'firebase/messaging';
 import { app, db, auth, handleFirestoreError, OperationType } from '../firebase';
 import { Article, WatchlistSubscription, ArticleNotification, FcmTokenRegistration, FcmTopicDefinition } from '../types';
+import { notifyArticleAuthorChangeWarning } from './authorTalkWarningService';
 
 const PATH_WATCHLIST = 'watchlist_subscriptions';
 const PATH_NOTIFICATIONS = 'article_notifications';
@@ -936,6 +937,15 @@ export async function notifyArticleWatchers(params: {
 }): Promise<number> {
   const cleanSlug = params.articleSlug.trim().replace(/\s+/g, '_');
   const q = query(collection(db, PATH_WATCHLIST), where('articleSlug', '==', cleanSlug));
+
+  notifyArticleAuthorChangeWarning({
+    articleSlug: cleanSlug,
+    articleTitle: params.articleTitle,
+    editorName: params.editorName,
+    editorId: params.editorId,
+    changeSummary: params.changeSummary,
+    revisionId: params.revisionId,
+  }).catch(() => {});
 
   try {
     const snap = await getDocs(q);

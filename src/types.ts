@@ -11,6 +11,11 @@ export interface Article {
   categories: string[];
   views: number;
   isProtected?: boolean;
+  authorUid?: string;
+  createdBy?: string;
+  createdByUid?: string;
+  lastEditedBy?: string;
+  lastEditedByUid?: string;
 }
 
 export type TemplateDiagnosticType =
@@ -172,6 +177,12 @@ export interface UserPageTalkPost {
   authorRole?: string;
   text: string;
   timestamp: string;
+  noticeType?: 'article_change' | 'bot_alert' | 'manual';
+  articleSlug?: string;
+  articleTitle?: string;
+  templateName?: string;
+  revisionId?: string;
+  botId?: string;
 }
 
 export interface UserPage {

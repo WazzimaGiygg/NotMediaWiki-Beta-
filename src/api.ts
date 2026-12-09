@@ -54,6 +54,10 @@ import {
   deleteNotification,
   playNotificationChime,
 } from './services/notificationService';
+import {
+  notifyArticleAuthorBotWarning,
+  notifyArticleAuthorChangeWarning,
+} from './services/authorTalkWarningService';
 import { clientParsoid } from './services/parsoid';
 import { templateService, SaveTemplateInput, TemplateExpansionOptions } from './services/templateService';
 import { parseTitle } from './utils/namespaces';
@@ -431,7 +435,8 @@ export const api = {
     namespace?: number;
     authorUser?: UserSession | null;
     honeypotValue?: string;
-  }): Promise<{ article: Article; revision: Revision; event: WikiEvent }> {
+    skipAuthorChangeTalkNotice?: boolean;
+  }): Promise<{ article: Article; revision: Revision; event: WikiEvent; isNew?: boolean }> {
     const actorKey =
       auth.currentUser?.uid || payload.authorUser?.id || payload.authorUser?.username || 'anon-editor';
     const spamCheck = evaluateClientSpam({
@@ -479,6 +484,25 @@ export const api = {
       console.warn('Erro ao notificar seguidores do artigo:', err)
     );
 
+    if (
+      !payload.skipAuthorChangeTalkNotice &&
+      payload.authorUser?.role !== 'bot' &&
+      !result.isNew
+    ) {
+      notifyArticleAuthorChangeWarning({
+        article: result.article,
+        articleSlug: result.article.slug,
+        articleTitle: result.article.title,
+        editorName: pushPayload.editorName,
+        editorId: pushPayload.editorId,
+        changeSummary: pushPayload.changeSummary,
+        revisionId: pushPayload.revisionId,
+        timestamp: result.revision.timestamp,
+      }).catch(err =>
+        console.warn('Erro ao inserir aviso de alteração na discussão do autor:', err)
+      );
+    }
+
     safeFetch(`${BASE_URL}/notifications/push-article-edit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -509,15 +533,37 @@ export const api = {
       if (targetRev) {
         const art = await this.getArticle(cleanSlug);
         const user = await this.getCurrentUser();
+        const rollbackComment = `Revertido para a revisão ${targetRevId} de ${targetRev.author.name}`;
         const saveRes = await saveArticleToFirestore({
           slug: cleanSlug,
           title: art.title,
           wikitext: targetRev.wikitext,
-          comment: `Revertido para a revisão ${targetRevId} de ${targetRev.author.name}`,
+          comment: rollbackComment,
           isMinor: true,
           namespace: art.namespace,
           authorUser: user,
         });
+
+        notifyArticleWatchers({
+          articleSlug: saveRes.article.slug,
+          articleTitle: saveRes.article.title,
+          changeSummary: rollbackComment,
+          editorName: saveRes.revision.author.name || user?.username || 'Editor',
+          editorId: saveRes.revision.author.id,
+          revisionId: saveRes.revision.id,
+        }).catch(() => {});
+
+        notifyArticleAuthorChangeWarning({
+          article: saveRes.article,
+          articleSlug: saveRes.article.slug,
+          articleTitle: saveRes.article.title,
+          editorName: saveRes.revision.author.name || user?.username || 'Editor',
+          editorId: saveRes.revision.author.id,
+          changeSummary: rollbackComment,
+          revisionId: saveRes.revision.id,
+          isRollback: true,
+          timestamp: saveRes.revision.timestamp,
+        }).catch(() => {});
 
         safeFetch(`${BASE_URL}/content/articles/${encodeURIComponent(slug)}/rollback`, {
           method: 'POST',
@@ -1394,11 +1440,29 @@ export const api = {
 
   async autoRevertWithBot(articleSlug: string, targetRevId?: string, reason?: string): Promise<any> {
     try {
-      return await safeFetch(`${BASE_URL}/bots/auto-revert`, {
+      const res = await safeFetch<any>(`${BASE_URL}/bots/auto-revert`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ articleSlug, targetRevId, reason }),
       });
+      if (res?.success) {
+        notifyArticleAuthorBotWarning({
+          articleSlug,
+          findings: [
+            {
+              id: `bot_revert_${articleSlug}_${Date.now()}`,
+              botId: 'antivandal_bot',
+              botName: 'AntiVandalBot',
+              severity: 'critical',
+              title: 'Reversão automática executada pelo AntiVandalBot',
+              details:
+                reason ||
+                'O AntiVandalBot reverteu alterações recentes por indício de vandalismo ou perda massiva de conteúdo.',
+            },
+          ],
+        }).catch(() => {});
+      }
+      return res;
     } catch (err: any) {
       console.warn('Auto-revert gateway error, executing local fallback:', err);
       return { success: false, error: err.message };
@@ -1726,6 +1790,7 @@ const persistBotTopWarningArticle = async (payload: {
   return api.saveArticle({
     ...payload,
     authorUser: botActor,
+    skipAuthorChangeTalkNotice: true,
   });
 };
 

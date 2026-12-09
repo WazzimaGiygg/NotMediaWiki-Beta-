@@ -279,3 +279,154 @@ export function prependWarningTemplatesToWikitext(
     modified: updatedWikitext !== original,
   };
 }
+
+export interface ArticleChangeTalkWarningInput {
+  articleSlug: string;
+  articleTitle: string;
+  editorName: string;
+  changeSummary?: string;
+  revisionId?: string;
+  isRollback?: boolean;
+  timestamp?: string;
+}
+
+export interface BuiltArticleChangeTalkWarning {
+  templateMarkup: string;
+  templateName: string;
+  text: string;
+}
+
+function formatTalkTimestamp(timestamp?: string): string {
+  const date = timestamp ? new Date(timestamp) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    return new Date().toLocaleString('pt-BR');
+  }
+  return date.toLocaleString('pt-BR');
+}
+
+/**
+ * Constrói um aviso com pré-definição {{Aviso|...}} para a página de discussão
+ * do autor sempre que ocorrer uma notificação de alteração em artigo.
+ */
+export function buildArticleChangeTalkWarning(
+  input: ArticleChangeTalkWarningInput
+): BuiltArticleChangeTalkWarning {
+  const cleanSlug = (input.articleSlug || '').trim().replace(/\s+/g, '_');
+  const safeTitle = sanitizeTemplateArg(input.articleTitle || cleanSlug.replace(/_/g, ' '), 100);
+  const safeEditor = sanitizeTemplateArg(input.editorName || 'Editor', 60);
+  const safeSummary = sanitizeTemplateArg(
+    input.changeSummary || 'Atualização no conteúdo do artigo',
+    180
+  );
+  const safeRev = sanitizeTemplateArg(input.revisionId || '', 64);
+  const dateText = sanitizeTemplateArg(formatTalkTimestamp(input.timestamp), 40);
+  const actionVerb = input.isRollback ? 'revertido' : 'alterado';
+  const articleLink = cleanSlug ? `[[${cleanSlug}|${safeTitle}]]` : `'''${safeTitle}'''`;
+  const diffSnippet =
+    cleanSlug && safeRev ? ` [[Especial:Diff/${cleanSlug}/${safeRev}|Ver diferenças (Diff)]].` : '';
+
+  const tipo = input.isRollback ? 'aviso' : 'info';
+  const titulo = input.isRollback
+    ? `Notificação de Reversão em ${safeTitle}`
+    : `Notificação de Alteração em ${safeTitle}`;
+  const texto = `O artigo ${articleLink} foi ${actionVerb} por '''${safeEditor}''' em ${dateText}. Resumo da edição: "${safeSummary}".${diffSnippet}`;
+
+  const templateMarkup = `{{Aviso|tipo=${tipo}|título=${titulo}|texto=${texto}}}`;
+
+  return {
+    templateMarkup,
+    templateName: 'Aviso',
+    text: templateMarkup,
+  };
+}
+
+export interface BuiltBotFindingsTalkWarning {
+  summaryTemplate: string;
+  irregularityTemplates: string[];
+  templateNames: string[];
+  dedupeSignature: string;
+  text: string;
+}
+
+/**
+ * Constrói um aviso para a página de discussão do autor do artigo combinando
+ * {{Aviso|...}} contextualizado com as pré-definições oficiais das
+ * irregularidades detectadas pelos robôs.
+ */
+export function buildBotFindingsTalkWarning(input: {
+  articleSlug: string;
+  articleTitle: string;
+  findings: BotTopWarningFindingInput[];
+  timestamp?: string;
+  dateLabel?: string;
+}): BuiltBotFindingsTalkWarning {
+  const cleanSlug = (input.articleSlug || '').trim().replace(/\s+/g, '_');
+  const safeTitle = sanitizeTemplateArg(input.articleTitle || cleanSlug.replace(/_/g, ' '), 100);
+  const findings = input.findings || [];
+  const dateLabel = input.dateLabel || formatBotWarningDate();
+  const dateText = sanitizeTemplateArg(formatTalkTimestamp(input.timestamp), 40);
+
+  const ordered = [...findings].sort((a, b) => {
+    const sevDiff = SEVERITY_PRIORITY[a.severity] - SEVERITY_PRIORITY[b.severity];
+    if (sevDiff !== 0) return sevDiff;
+    return (BOT_PRIORITY[a.botId] ?? 99) - (BOT_PRIORITY[b.botId] ?? 99);
+  });
+
+  const botNames: string[] = [];
+  const dedupeKeys: string[] = [];
+  const templateNames: string[] = ['Aviso'];
+  const irregularityTemplates: string[] = [];
+  const seenKeys = new Set<string>();
+  const findingSummaries: string[] = [];
+
+  for (const f of ordered) {
+    if (f.botName && !botNames.includes(f.botName)) {
+      botNames.push(sanitizeTemplateArg(f.botName, 40));
+    }
+    const built = buildBotIrregularityTemplate(f, dateLabel);
+    if (!seenKeys.has(built.dedupeKey)) {
+      seenKeys.add(built.dedupeKey);
+      dedupeKeys.push(built.dedupeKey);
+      irregularityTemplates.push(built.templateMarkup);
+      if (!templateNames.includes(built.templateName)) {
+        templateNames.push(built.templateName);
+      }
+    }
+    const safeFindingTitle = sanitizeTemplateArg(f.title, 90);
+    if (safeFindingTitle && !findingSummaries.includes(safeFindingTitle) && findingSummaries.length < 4) {
+      findingSummaries.push(safeFindingTitle);
+    }
+  }
+
+  const hasCritical = ordered.some(f => f.severity === 'critical');
+  const hasWarning = ordered.some(f => f.severity === 'warning');
+  const tipo = hasCritical ? 'erro' : hasWarning ? 'aviso' : 'info';
+  const articleLink = cleanSlug ? `[[${cleanSlug}|${safeTitle}]]` : `'''${safeTitle}'''`;
+  const botsLabel = botNames.length > 0 ? botNames.join(', ') : 'Sistema de Bots';
+  const findingsText =
+    findingSummaries.length > 0
+      ? ` Apontamentos: ${findingSummaries.join('; ')}.`
+      : '';
+
+  const summaryTemplate = `{{Aviso|tipo=${tipo}|título=Notificação de Bot em ${safeTitle}|texto=Os robôs ('''${botsLabel}''') detectaram '''${ordered.length}''' ocorrência(s) no artigo ${articleLink} em ${dateText} e aplicaram os avisos de pré-definição abaixo.${findingsText}}}`;
+
+  const nonAvisoTemplates = irregularityTemplates.filter(
+    tpl => !/^\{\{\s*aviso\b/i.test(tpl.trim())
+  );
+  const extraAvisoTemplates = irregularityTemplates.filter(
+    tpl => /^\{\{\s*aviso\b/i.test(tpl.trim())
+  );
+
+  // Mantém o {{Aviso}} contextual do artigo + as pré-definições específicas da irregularidade
+  const blocks = [summaryTemplate, ...nonAvisoTemplates, ...extraAvisoTemplates].slice(0, 5);
+  const dedupeSignature = dedupeKeys.sort().join('|') || 'bot-alert';
+
+  return {
+    summaryTemplate,
+    irregularityTemplates,
+    templateNames,
+    dedupeSignature,
+    text: blocks.join('\n\n'),
+  };
+}
+

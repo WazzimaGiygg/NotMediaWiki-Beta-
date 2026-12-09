@@ -44,6 +44,7 @@ import {
 } from '../../types';
 import { api } from '../../api';
 import { botAgentService } from '../../services/botAgentService';
+import { notifyArticleAuthorBotWarning } from '../../services/authorTalkWarningService';
 
 interface BotAgentManagerProps {
   currentUser?: UserSession | null;
@@ -253,7 +254,15 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
         summary: `Correção automática aplicada por ${result.botName}`,
         comment: `Correção automática aplicada por ${result.botName}: ${result.title}`,
         isMinor: true,
+        skipAuthorChangeTalkNotice: true,
       });
+
+      await notifyArticleAuthorBotWarning({
+        article: target,
+        articleSlug: target.slug,
+        articleTitle: target.title,
+        findings: [result],
+      }).catch(() => {});
 
       // Update scan results UI
       setScanResults(prev =>

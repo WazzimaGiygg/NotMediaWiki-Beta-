@@ -57,7 +57,8 @@ import {
 } from '../firebase';
 import { evaluateClientSpam, recordClientSpamSuccess } from '../extensions/antiSpamExtension';
 
-import { buildArticleDiffHash } from '../utils/diffLinks';
+import { buildArticleDiffHash, parseArticleDiffHash } from '../utils/diffLinks';
+import { hasTalkWikiMarkup, renderTalkPostToSafeHtml } from '../utils/talkPostRenderer';
 
 export type UserPageTab = 'pagina' | 'contribuicoes' | 'tutorial' | 'userboxes' | 'discussao' | 'checklist' | 'karma';
 
@@ -1309,34 +1310,82 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
             </div>
 
             {/* Posts List */}
-            <div className="space-y-3">
+            <div
+              className="space-y-3"
+              onClick={e => {
+                const target = e.target as HTMLElement;
+                const anchor = target.closest('a');
+                if (!anchor) return;
+                const href = anchor.getAttribute('href');
+                if (!href) return;
+                if (href.startsWith('#/wiki/')) {
+                  e.preventDefault();
+                  navigateToArticle(decodeURIComponent(href.replace('#/wiki/', '')));
+                } else if (href.startsWith('#/history/') || href.startsWith('#/diff/')) {
+                  e.preventDefault();
+                  const parsed = parseArticleDiffHash(href);
+                  if (parsed?.diffRevId) {
+                    navigateToDiff(parsed.slug, parsed.diffRevId, parsed.oldRevId);
+                  } else if (parsed) {
+                    navigateToHistory(parsed.slug);
+                  } else {
+                    window.location.hash = href;
+                  }
+                }
+              }}
+            >
               {(!userPage?.talkPosts || userPage.talkPosts.length === 0) ? (
                 <div className="p-6 text-center text-slate-400 text-xs bg-slate-50 dark:bg-slate-800 rounded-lg">
                   Nenhuma mensagem registrada nesta página de discussão ainda.
                 </div>
               ) : (
-                userPage.talkPosts.map(post => (
-                  <div
-                    key={post.id}
-                    className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2 text-xs"
-                  >
-                    <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-1.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-slate-800 dark:text-slate-100">{post.authorUsername}</span>
-                        {post.authorTag && (
-                          <span className="font-mono text-purple-600 dark:text-purple-400 text-[11px] font-semibold">
-                            {post.authorTag}
-                          </span>
-                        )}
-                        <span className="text-[10px] text-slate-400 uppercase">({post.authorRole || 'editor'})</span>
+                userPage.talkPosts.map(post => {
+                  const hasMarkup = hasTalkWikiMarkup(post.text);
+                  const renderedTalkHtml = hasMarkup
+                    ? renderTalkPostToSafeHtml(post.text, userPage?.slug || 'Discussão_Usuário')
+                    : '';
+
+                  return (
+                    <div
+                      key={post.id}
+                      data-testid={`talk-post-${post.id}`}
+                      className="p-3.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 space-y-2 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-700 pb-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-bold text-slate-800 dark:text-slate-100">{post.authorUsername}</span>
+                          {post.authorTag && (
+                            <span className="font-mono text-purple-600 dark:text-purple-400 text-[11px] font-semibold">
+                              {post.authorTag}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-slate-400 uppercase">({post.authorRole || 'editor'})</span>
+                          {post.noticeType === 'bot_alert' && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10px] font-semibold">
+                              Aviso de Bot
+                            </span>
+                          )}
+                          {post.noticeType === 'article_change' && (
+                            <span className="px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-blue-300 border border-blue-200 dark:border-blue-800 text-[10px] font-semibold">
+                              Alteração em Artigo
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400">
+                          {new Date(post.timestamp).toLocaleString('pt-BR')}
+                        </span>
                       </div>
-                      <span className="text-[10px] font-mono text-slate-400">
-                        {new Date(post.timestamp).toLocaleString('pt-BR')}
-                      </span>
+                      {hasMarkup ? (
+                        <div
+                          className="wiki-content max-w-none text-xs text-slate-700 dark:text-slate-200 space-y-2"
+                          dangerouslySetInnerHTML={{ __html: renderedTalkHtml }}
+                        />
+                      ) : (
+                        <p className="text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{post.text}</p>
+                      )}
                     </div>
-                    <p className="text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{post.text}</p>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
 

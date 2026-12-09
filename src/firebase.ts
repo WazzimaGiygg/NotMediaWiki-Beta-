@@ -1381,7 +1381,7 @@ export async function saveArticleToFirestore(payload: {
   categories?: string[];
   namespace?: number;
   authorUser?: UserSession | null;
-}): Promise<{ article: Article; revision: Revision; event: WikiEvent }> {
+}): Promise<{ article: Article; revision: Revision; event: WikiEvent; isNew: boolean }> {
   const pathArticles = 'articles';
   const pathRevisions = 'revisions';
   const pathEvents = 'wiki_events';
@@ -1610,7 +1610,7 @@ export async function saveArticleToFirestore(payload: {
     },
   });
 
-  return { article, revision, event };
+  return { article, revision, event, isNew };
 }
 
 /**

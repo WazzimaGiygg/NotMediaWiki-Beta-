@@ -15,6 +15,7 @@ import { categorizationBot } from '../extensions/bots/bots/CategorizationBot';
 import { brokenLinksBot } from '../extensions/bots/bots/BrokenLinksBot';
 import { lgpdModerationBot } from '../extensions/bots/bots/LgpdModerationBot';
 import { prependWarningTemplatesToWikitext } from '../utils/botWarningTemplates';
+import { notifyArticleAuthorBotWarning } from './authorTalkWarningService';
 import type { BotArticleSaver } from './botAgentService';
 
 const STORAGE_LOGS_KEY = 'notmediawiki_bot_execution_logs';
@@ -167,6 +168,28 @@ export class BotExecutionService {
     }
 
     const finalResults = await this.applyAutomaticTopWarnings(targets, rawResults, autoInsert);
+
+    if (finalResults.length > 0) {
+      const targetBySlug = new Map<string, Article>();
+      for (const t of targets) targetBySlug.set(t.slug, t);
+      const findingsBySlug = new Map<string, BotScanResult[]>();
+      for (const r of finalResults) {
+        const list = findingsBySlug.get(r.articleSlug) || [];
+        list.push(r);
+        findingsBySlug.set(r.articleSlug, list);
+      }
+      for (const [slug, articleFindings] of findingsBySlug.entries()) {
+        const art = targetBySlug.get(slug);
+        await notifyArticleAuthorBotWarning({
+          article: art || null,
+          articleSlug: slug,
+          articleTitle: art?.title || articleFindings[0]?.articleTitle,
+          findings: articleFindings,
+        }).catch(err =>
+          console.warn('Notice: Could not post bot execution alert to author talk page:', err)
+        );
+      }
+    }
 
     await this.logActivity({
       botId: 'quality_bot',
