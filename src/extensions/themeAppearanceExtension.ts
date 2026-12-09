@@ -21,7 +21,7 @@ export const themeAppearanceExtension: WikiExtension = {
   category: 'ui',
   author: 'NotMediaWiki UI & Design Architecture',
   description:
-    'Permite alterar a aparência visual do Wiki-site entre os temas disponíveis cadastrados no sistema (Vector Claro, Vector Noturno, Pergaminho Editorial, Monobook Clássico, Alto Contraste, Wikidiota [Paródia], Windows 3.1, Windows 95 e futuros temas inseridos gradualmente). O burocrata define o tema padrão e se leitores podem escolher temas pessoais.',
+    'Permite alterar a aparência visual do Wiki-site entre os temas disponíveis cadastrados no sistema (Vector Claro, Vector Noturno, Pergaminho Editorial, Monobook Clássico, Alto Contraste, Wikidiota [Paródia] e toda a coleção de sistemas operacionais Windows: Windows 1.0, 2.0, 3.1, NT, 95, 98, 2000, Me, XP, Vista, 7, 8, 8.1, 10 e 11). O burocrata define o tema padrão e se leitores podem escolher temas pessoais.',
   enabled: true,
   type: 'skin',
   url: 'https://www.mediawiki.org/wiki/Manual:Skins',
@@ -45,7 +45,7 @@ export const themeAppearanceExtension: WikiExtension = {
       value: DEFAULT_WIKI_THEME_ID,
       defaultValue: DEFAULT_WIKI_THEME_ID,
       description:
-        'ID do tema padrão aplicado na abertura do Wiki-site (ex.: vector-light, vector-dark, archival-sepia, monobook-classic, high-contrast-dark, wikidiota, windows-31, windows-95).',
+        'ID do tema padrão aplicado na abertura do Wiki-site (ex.: vector-light, vector-dark, archival-sepia, monobook-classic, high-contrast-dark, wikidiota, windows-1, windows-2, windows-31, windows-nt, windows-95, windows-98, windows-2000, windows-me, windows-xp, windows-vista, windows-7, windows-8, windows-81, windows-10, windows-10-dark, windows-11, windows-11-dark).',
     },
     {
       key: '$wgAllowUserThemeSwitch',

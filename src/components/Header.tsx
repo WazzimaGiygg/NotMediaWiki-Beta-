@@ -779,45 +779,133 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       )}
 
-      {/* Windows 3.1 Program Manager Classic Navy Titlebar (only active in windows-31 theme) */}
-      {activeTheme.id === 'windows-31' && (
-        <div
-          data-testid="win31-program-manager-bar"
-          className="bg-[#000080] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-black"
-        >
-          <span className="font-bold tracking-tight truncate">
-            Program Manager — {siteTitleConfig.siteTitle} (Windows 3.1)
-          </span>
-          <button
-            type="button"
-            onClick={openThemeSelector}
-            className="px-2 py-0.5 bg-[#c0c0c0] text-black border border-t-white border-l-white border-r-[#808080] border-b-[#808080] hover:bg-[#d4d0c8] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
-            title="Abrir seletor de Aparência & Temas"
-          >
-            Trocar Tema
-          </button>
-        </div>
-      )}
+      {/* Authentic Windows OS Titlebar (active across all Windows operating system themes) */}
+      {(() => {
+        const winTitlebars: Record<
+          string,
+          { testId: string; title: string; barClass: string; buttonClass: string }
+        > = {
+          'windows-1': {
+            testId: 'win1-title-bar',
+            title: `MS-DOS Executive — ${siteTitleConfig.siteTitle} (Windows 1.0)`,
+            barClass: 'bg-[#0000aa] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-mono border-b-2 border-black',
+            buttonClass: 'px-2 py-0.5 bg-white text-black border border-black hover:bg-[#00aaaa] hover:text-white text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-2': {
+            testId: 'win2-title-bar',
+            title: `MS-DOS Executive — ${siteTitleConfig.siteTitle} (Windows 2.0)`,
+            barClass: 'bg-[#000080] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b-2 border-black',
+            buttonClass: 'px-2 py-0.5 bg-[#e6e6e6] text-black border border-black hover:bg-white text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-31': {
+            testId: 'win31-program-manager-bar',
+            title: `Program Manager — ${siteTitleConfig.siteTitle} (Windows 3.1)`,
+            barClass: 'bg-[#000080] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-black',
+            buttonClass: 'px-2 py-0.5 bg-[#c0c0c0] text-black border border-t-white border-l-white border-r-[#808080] border-b-[#808080] hover:bg-[#d4d0c8] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-nt': {
+            testId: 'winnt-title-bar',
+            title: `Windows NT Workstation — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-gradient-to-r from-[#003366] to-[#336699] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-black',
+            buttonClass: 'px-2 py-0.5 bg-[#c0c0c0] text-black border border-t-white border-l-white border-r-black border-b-black shadow-[inset_1px_1px_0_#dfdfdf,inset_-1px_-1px_0_#808080] hover:bg-[#d4d0c8] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-95': {
+            testId: 'win95-title-bar',
+            title: `Explorador — ${siteTitleConfig.siteTitle} (Windows 95)`,
+            barClass: 'bg-gradient-to-r from-[#000080] to-[#1084d0] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-black',
+            buttonClass: 'px-2 py-0.5 bg-[#c0c0c0] text-black border border-t-white border-l-white border-r-[#000000] border-b-[#000000] shadow-[inset_1px_1px_0_#dfdfdf,inset_-1px_-1px_0_#808080] hover:bg-[#d4d0c8] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-98': {
+            testId: 'win98-title-bar',
+            title: `Active Desktop — ${siteTitleConfig.siteTitle} (Windows 98)`,
+            barClass: 'bg-gradient-to-r from-[#000080] to-[#1084d0] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#404040]',
+            buttonClass: 'px-2 py-0.5 bg-[#d4d0c8] text-black border border-t-white border-l-white border-r-[#404040] border-b-[#404040] hover:bg-[#e5e2dc] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-2000': {
+            testId: 'win2000-title-bar',
+            title: `Windows 2000 Professional — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-gradient-to-r from-[#0a246a] to-[#a6caf0] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#404040]',
+            buttonClass: 'px-2 py-0.5 bg-[#d4d0c8] text-black border border-t-white border-l-white border-r-[#404040] border-b-[#404040] hover:bg-[#ece9d8] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-me': {
+            testId: 'winme-title-bar',
+            title: `Windows Millennium Edition — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-gradient-to-r from-[#0a246a] to-[#5b9bd5] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#7f7f7f]',
+            buttonClass: 'px-2 py-0.5 bg-[#d4d0c8] text-black border border-t-white border-l-white border-r-[#404040] border-b-[#404040] hover:bg-[#e4e1da] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-xp': {
+            testId: 'winxp-title-bar',
+            title: `Windows XP Luna — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-gradient-to-b from-[#3d95ff] via-[#0054e3] to-[#003ec9] text-white px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#002875]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#3c9d3c] text-white border border-[#1f6b1f] rounded hover:bg-[#46b046] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-vista': {
+            testId: 'winvista-title-bar',
+            title: `Windows Vista Aero Glass — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-gradient-to-r from-[#0a1d2e] via-[#174666] to-[#0a1d2e] text-white px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#4f8cb5]',
+            buttonClass: 'px-2.5 py-0.5 bg-white/15 text-white border border-white/35 rounded hover:bg-white/25 text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-7': {
+            testId: 'win7-title-bar',
+            title: `Windows 7 Aero — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-gradient-to-r from-[#b9d9f7] via-[#dceeff] to-[#b9d9f7] text-[#0f172a] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#7eb4ea]',
+            buttonClass: 'px-2.5 py-0.5 bg-white/85 text-[#0f172a] border border-[#6ea8dc] rounded hover:bg-white text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-8': {
+            testId: 'win8-title-bar',
+            title: `Windows 8 Metro — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#008299] text-white px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#005a6a]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#004050] text-white border border-white/40 hover:bg-[#005a6a] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-81': {
+            testId: 'win81-title-bar',
+            title: `Windows 8.1 Modern UI — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#005a9e] text-white px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#004578]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#0078d7] text-white border border-white/40 hover:bg-[#106ebe] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-10': {
+            testId: 'win10-title-bar',
+            title: `Windows 10 Fluent — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#0078d4] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#005a9e]',
+            buttonClass: 'px-2.5 py-0.5 bg-white text-[#005a9e] hover:bg-[#eff6fc] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-10-dark': {
+            testId: 'win10dark-title-bar',
+            title: `Windows 10 Fluent Escuro — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#1a1a1a] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#333333]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#0078d4] text-white hover:bg-[#1084d8] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-11': {
+            testId: 'win11-title-bar',
+            title: `Windows 11 Mica — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#eef4fb] text-[#1c1f24] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#d6e0eb]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#0067c0] text-white rounded-md hover:bg-[#005a9e] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'windows-11-dark': {
+            testId: 'win11dark-title-bar',
+            title: `Windows 11 Mica Escuro — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#1f242e] text-[#f1f5f9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#363e4d]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#4cc2ff] text-[#0f172a] rounded-md hover:bg-[#70ceff] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+        };
 
-      {/* Windows 95 Explorer Gradient Titlebar (only active in windows-95 theme) */}
-      {activeTheme.id === 'windows-95' && (
-        <div
-          data-testid="win95-title-bar"
-          className="bg-gradient-to-r from-[#000080] to-[#1084d0] text-white px-3 py-1 flex items-center justify-between gap-2 text-xs font-sans border-b border-black"
-        >
-          <span className="font-bold tracking-tight truncate">
-            Explorador — {siteTitleConfig.siteTitle} (Windows 95)
-          </span>
-          <button
-            type="button"
-            onClick={openThemeSelector}
-            className="px-2 py-0.5 bg-[#c0c0c0] text-black border border-t-white border-l-white border-r-[#000000] border-b-[#000000] shadow-[inset_1px_1px_0_#dfdfdf,inset_-1px_-1px_0_#808080] hover:bg-[#d4d0c8] text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
-            title="Abrir seletor de Aparência & Temas"
-          >
-            Trocar Tema
-          </button>
-        </div>
-      )}
+        const cfg = winTitlebars[activeTheme.id];
+        if (!cfg) return null;
+
+        return (
+          <div data-testid={cfg.testId} className={cfg.barClass}>
+            <span className="font-bold tracking-tight truncate">{cfg.title}</span>
+            <button
+              type="button"
+              onClick={openThemeSelector}
+              className={cfg.buttonClass}
+              title="Abrir seletor de Aparência & Temas"
+            >
+              Trocar Tema
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Top Identity & Global Controls */}
       <div className="max-w-7xl mx-auto px-3 sm:px-5 py-1.5 sm:py-0 min-h-11 sm:h-11 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">

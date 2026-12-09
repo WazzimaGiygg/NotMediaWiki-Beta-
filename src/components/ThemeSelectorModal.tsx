@@ -1,6 +1,8 @@
-import React from 'react';
-import { Palette, X, Check, Lock, RotateCcw, Sparkles, Sun, Moon } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Palette, X, Check, Lock, RotateCcw, Sparkles, Sun, Moon, Monitor } from 'lucide-react';
 import { useExtensions } from '../context/ExtensionsContext';
+
+type ThemeFilterCategory = 'all' | 'wiki' | 'windows';
 
 export const ThemeSelectorModal: React.FC = () => {
   const {
@@ -12,6 +14,28 @@ export const ThemeSelectorModal: React.FC = () => {
     closeThemeSelector,
     siteTitleConfig,
   } = useExtensions();
+
+  const [categoryFilter, setCategoryFilter] = useState<ThemeFilterCategory>('all');
+
+  const isWindowsTheme = (theme: { id: string; category?: string }) =>
+    theme.category === 'windows' || theme.id.startsWith('windows-');
+
+  const counts = useMemo(() => {
+    const all = themeAppearanceConfig.availableThemes.length;
+    const windows = themeAppearanceConfig.availableThemes.filter(isWindowsTheme).length;
+    const wiki = all - windows;
+    return { all, wiki, windows };
+  }, [themeAppearanceConfig.availableThemes]);
+
+  const filteredThemes = useMemo(() => {
+    if (categoryFilter === 'windows') {
+      return themeAppearanceConfig.availableThemes.filter(isWindowsTheme);
+    }
+    if (categoryFilter === 'wiki') {
+      return themeAppearanceConfig.availableThemes.filter(t => !isWindowsTheme(t));
+    }
+    return themeAppearanceConfig.availableThemes;
+  }, [themeAppearanceConfig.availableThemes, categoryFilter]);
 
   if (!isThemeSelectorOpen) return null;
 
@@ -26,7 +50,7 @@ export const ThemeSelectorModal: React.FC = () => {
       aria-labelledby="theme-selector-modal-title"
       data-testid="theme-selector-modal"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-3xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl max-w-4xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 bg-slate-50/80 dark:bg-slate-900/90">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -41,7 +65,7 @@ export const ThemeSelectorModal: React.FC = () => {
                 Aparência &amp; Temas do {siteTitleConfig.siteTitle}
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
-                Ativo: <strong>{activeTheme.name}</strong> • Padrão do burocrata:{' '}
+                Ativo: <strong>{activeTheme.name}</strong> · Padrão do burocrata:{' '}
                 <span className="font-mono">{themeAppearanceConfig.defaultTheme.shortLabel}</span>
               </p>
             </div>
@@ -67,7 +91,7 @@ export const ThemeSelectorModal: React.FC = () => {
                 Catálogo evolutivo de temas do Wiki-site
               </p>
               <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                Escolha uma das aparências disponíveis abaixo. Novos temas e skins são adicionados gradualmente conforme este Wiki-site é aprimorado.
+                Escolha uma das aparências disponíveis abaixo, incluindo toda a linha histórica de sistemas operacionais Windows. Novos temas e skins são adicionados gradualmente conforme este Wiki-site é aprimorado.
               </p>
             </div>
           </div>
@@ -88,9 +112,57 @@ export const ThemeSelectorModal: React.FC = () => {
             </div>
           )}
 
+          {/* Category Filter Bar */}
+          <div
+            className="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg border border-slate-200/80 dark:border-slate-700/80"
+            role="tablist"
+            aria-label="Filtrar temas por categoria"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={categoryFilter === 'all'}
+              onClick={() => setCategoryFilter('all')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                categoryFilter === 'all'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              Todos ({counts.all})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={categoryFilter === 'wiki'}
+              onClick={() => setCategoryFilter('wiki')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap shrink-0 tabular-nums ${
+                categoryFilter === 'wiki'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              Wiki &amp; Editoriais ({counts.wiki})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={categoryFilter === 'windows'}
+              onClick={() => setCategoryFilter('windows')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 tabular-nums ${
+                categoryFilter === 'windows'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Monitor className="w-3.5 h-3.5 shrink-0" />
+              <span>Sistemas Windows ({counts.windows})</span>
+            </button>
+          </div>
+
           {/* Themes Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {themeAppearanceConfig.availableThemes.map(theme => {
+            {filteredThemes.map(theme => {
               const isActive = activeTheme.id === theme.id;
               const isDefault = themeAppearanceConfig.defaultThemeId === theme.id;
 
@@ -120,17 +192,17 @@ export const ThemeSelectorModal: React.FC = () => {
                       }}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-1.5">
-                          <span
-                            className="w-2.5 h-2.5 rounded-full inline-block"
-                            style={{ backgroundColor: theme.preview.accent }}
-                          />
-                          <span className="text-[11px] font-bold tracking-tight">
-                            {theme.shortLabel}
-                          </span>
-                        </div>
                         <span
-                          className="text-[10px] font-mono px-1.5 py-0.5 rounded border"
+                          className="text-[11px] font-bold tracking-tight px-1.5 py-0.5 rounded-xs"
+                          style={{
+                            backgroundColor: theme.preview.surface,
+                            color: theme.preview.text,
+                          }}
+                        >
+                          {theme.shortLabel}
+                        </span>
+                        <span
+                          className="text-[10px] font-mono px-1.5 py-0.5 rounded-xs border"
                           style={{
                             backgroundColor: theme.preview.surface,
                             borderColor: theme.preview.border,
@@ -146,8 +218,8 @@ export const ThemeSelectorModal: React.FC = () => {
                           style={{ backgroundColor: theme.preview.accent }}
                         />
                         <span
-                          className="h-1.5 flex-1 rounded-xs opacity-35"
-                          style={{ backgroundColor: theme.preview.text }}
+                          className="h-1.5 flex-1 rounded-xs opacity-40"
+                          style={{ backgroundColor: theme.preview.surface }}
                         />
                       </div>
                     </div>
@@ -178,16 +250,22 @@ export const ThemeSelectorModal: React.FC = () => {
                     </div>
                   </div>
 
-                  {/* Clean Footer Metadata Line (single concise text line, no pill clutter) */}
-                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400 w-full">
+                  {/* Clean Footer Metadata Line */}
+                  <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 dark:text-slate-400 w-full tabular-nums">
                     <span className="flex items-center gap-1 truncate">
                       {theme.colorScheme === 'dark' ? (
                         <Moon className="w-3 h-3 text-indigo-400 shrink-0" />
                       ) : (
                         <Sun className="w-3 h-3 text-amber-500 shrink-0" />
                       )}
+                      {theme.releaseYear ? (
+                        <>
+                          <span>{theme.releaseYear}</span>
+                          <span aria-hidden="true">·</span>
+                        </>
+                      ) : null}
                       <span>v{theme.addedInVersion}</span>
-                      <span>•</span>
+                      <span aria-hidden="true">·</span>
                       <span className="truncate">{theme.author}</span>
                     </span>
                     {isDefault && (
@@ -208,7 +286,7 @@ export const ThemeSelectorModal: React.FC = () => {
             type="button"
             disabled={isLockedByBureaucrat}
             onClick={resetToDefaultTheme}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-50"
+            className="px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Restaurar Padrão ({themeAppearanceConfig.defaultTheme.shortLabel})</span>
@@ -217,7 +295,7 @@ export const ThemeSelectorModal: React.FC = () => {
           <button
             type="button"
             onClick={closeThemeSelector}
-            className="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             Concluir
           </button>

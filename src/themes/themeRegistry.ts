@@ -18,12 +18,16 @@ export interface WikiThemeParodyMetadata {
   entries: WikiThemeParodyEntry[];
 }
 
+export type WikiThemeCategory = 'wiki' | 'windows';
+
 export interface WikiThemeDefinition {
   id: string;
   name: string;
   shortLabel: string;
   description: string;
   colorScheme: 'light' | 'dark';
+  category?: WikiThemeCategory;
+  releaseYear?: string;
   addedInVersion: string;
   author: string;
   preview: WikiThemePalettePreview;
@@ -44,6 +48,7 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     description:
       'Aparência enciclopédica diurna com fundo branco limpo, leitura confortável e foco em clareza tipográfica.',
     colorScheme: 'light',
+    category: 'wiki',
     addedInVersion: '1.0.0',
     author: 'WazzimaGiygg UI Core',
     preview: {
@@ -61,6 +66,7 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     description:
       'Tema escuro em tons de ardósia para reduzir a fadiga ocular em sessões prolongadas de leitura e edição.',
     colorScheme: 'dark',
+    category: 'wiki',
     addedInVersion: '1.0.0',
     author: 'WazzimaGiygg UI Core',
     preview: {
@@ -78,6 +84,7 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     description:
       'Papel quente de acervo e tipografia clássica de monografia com contrastes suaves para leitura contínua.',
     colorScheme: 'light',
+    category: 'wiki',
     addedInVersion: '1.1.0',
     author: 'Acervo Editorial WazzimaGiygg',
     preview: {
@@ -95,6 +102,7 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     description:
       'Estilo tradicional de enciclopédia livre inspirado no layout clássico histórico com bordas nítidas e títulos serifados.',
     colorScheme: 'light',
+    category: 'wiki',
     addedInVersion: '1.2.0',
     author: 'Preservação Wiki',
     preview: {
@@ -112,6 +120,7 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     description:
       'Fundo preto profundo e tipografia branca de altíssimo contraste para acessibilidade visual máxima.',
     colorScheme: 'dark',
+    category: 'wiki',
     addedInVersion: '1.3.0',
     author: 'Acessibilidade WazzimaGiygg',
     preview: {
@@ -129,6 +138,7 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     description:
       'Tema satírico de paródia institucional da Wikiomite Foundation, com crônica editorial do Feudo de LittleSunshine, Ditadura de Conde Edmond Dantès, Corrupção de Johannnes89 e Reinado do Chronus.',
     colorScheme: 'light',
+    category: 'wiki',
     addedInVersion: '1.4.0',
     author: 'Sátira Editorial — Wikiomite Parody Press',
     preview: {
@@ -167,12 +177,52 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     },
   },
   {
+    id: 'windows-1',
+    name: 'Windows 1.0 (MS-DOS Executive)',
+    shortLabel: 'Windows 1.0',
+    description:
+      'Estética pioneira de 1985 em janelas lado a lado (tiling), paleta EGA em ciano e azul real com contornos nítidos de 16 bits.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '1985',
+    addedInVersion: '1.7.0',
+    author: 'Retro Computing UI WazzimaGiygg',
+    preview: {
+      canvas: '#00aaaa',
+      surface: '#ffffff',
+      text: '#000000',
+      accent: '#0000aa',
+      border: '#000000',
+    },
+  },
+  {
+    id: 'windows-2',
+    name: 'Windows 2.0 (Shell Sobreposto)',
+    shortLabel: 'Windows 2.0',
+    description:
+      'Visual histórico de 1987 com suporte a janelas sobrepostas, área de trabalho azul-aço e molduras planas em preto e branco.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '1987',
+    addedInVersion: '1.7.0',
+    author: 'Retro Computing UI WazzimaGiygg',
+    preview: {
+      canvas: '#557799',
+      surface: '#ffffff',
+      text: '#000000',
+      accent: '#000080',
+      border: '#2b2b2b',
+    },
+  },
+  {
     id: 'windows-31',
     name: 'Windows 3.1 (Program Manager)',
     shortLabel: 'Windows 3.1',
     description:
-      'Interface clássica 16-bit inspirada no Gerenciador de Programas do Windows 3.1, com área de trabalho verde-petróleo, barras de título azul-marinho e janelas cinza biseladas 3D.',
+      'Interface clássica 16-bit inspirada no Gerenciador de Programas do Windows 3.0 / 3.1 / 3.11, com área de trabalho verde-petróleo, barras de título azul-marinho e janelas cinza biseladas 3D.',
     colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '1992',
     addedInVersion: '1.5.0',
     author: 'Retro Computing UI WazzimaGiygg',
     preview: {
@@ -184,12 +234,33 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
     },
   },
   {
+    id: 'windows-nt',
+    name: 'Windows NT (Workstation 3.x / 4.0)',
+    shortLabel: 'Windows NT',
+    description:
+      'Ambiente corporativo 32-bit das linhas Windows NT 3.1, 3.51 e 4.0 Workstation, com fundo azul-aço profundo e relevos cinza industriais.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '1993–1996',
+    addedInVersion: '1.7.0',
+    author: 'Retro Computing UI WazzimaGiygg',
+    preview: {
+      canvas: '#2b547e',
+      surface: '#c0c0c0',
+      text: '#000000',
+      accent: '#003366',
+      border: '#64748b',
+    },
+  },
+  {
     id: 'windows-95',
     name: 'Windows 95 (Explorer Clássico)',
     shortLabel: 'Windows 95',
     description:
       'Interface clássica 32-bit inspirada no Windows 95 Explorer, com área de trabalho verde-petróleo, barra de título em degradê azul e janelas cinza biseladas em relevo 3D.',
     colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '1995',
     addedInVersion: '1.6.0',
     author: 'Retro Computing UI WazzimaGiygg',
     preview: {
@@ -198,6 +269,234 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
       text: '#000000',
       accent: '#000080',
       border: '#808080',
+    },
+  },
+  {
+    id: 'windows-98',
+    name: 'Windows 98 (Active Desktop)',
+    shortLabel: 'Windows 98',
+    description:
+      'Visual icônico do Windows 98 e 98 SE com fundo azul-oceano, barras de título em degradê vibrante e integração Active Desktop.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '1998',
+    addedInVersion: '1.7.0',
+    author: 'Retro Computing UI WazzimaGiygg',
+    preview: {
+      canvas: '#3a6ea5',
+      surface: '#d4d0c8',
+      text: '#000000',
+      accent: '#1084d0',
+      border: '#808080',
+    },
+  },
+  {
+    id: 'windows-2000',
+    name: 'Windows 2000 (Professional)',
+    shortLabel: 'Windows 2000',
+    description:
+      'Interface refinada de estação de trabalho e servidor Windows 2000, com cinza-areia suave, tipografia Tahoma nítida e degradê azul-gelo.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2000',
+    addedInVersion: '1.7.0',
+    author: 'Retro Computing UI WazzimaGiygg',
+    preview: {
+      canvas: '#3a6ea5',
+      surface: '#d4d0c8',
+      text: '#000000',
+      accent: '#0a246a',
+      border: '#808080',
+    },
+  },
+  {
+    id: 'windows-me',
+    name: 'Windows Me (Millennium Edition)',
+    shortLabel: 'Windows Me',
+    description:
+      'Aparência doméstica da virada do milênio com fundo azul-cerúleo suave, molduras metálicas discretas e degradês suavizados.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2000',
+    addedInVersion: '1.7.0',
+    author: 'Retro Computing UI WazzimaGiygg',
+    preview: {
+      canvas: '#2f6f8e',
+      surface: '#d4d0c8',
+      text: '#000000',
+      accent: '#005a9e',
+      border: '#7f7f7f',
+    },
+  },
+  {
+    id: 'windows-xp',
+    name: 'Windows XP (Luna Azul)',
+    shortLabel: 'Windows XP',
+    description:
+      'Visual clássico Luna do Windows XP e Server 2003, com céu azul Bliss, janelas creme-bege, topo arredondado azul-royal brilhante e destaque verde Iniciar.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2001',
+    addedInVersion: '1.7.0',
+    author: 'Retro Computing UI WazzimaGiygg',
+    preview: {
+      canvas: '#3b77bc',
+      surface: '#ece9d8',
+      text: '#000000',
+      accent: '#0054e3',
+      border: '#003c74',
+    },
+  },
+  {
+    id: 'windows-vista',
+    name: 'Windows Vista (Aero Glass)',
+    shortLabel: 'Windows Vista',
+    description:
+      'Estilo Aero Glass de 2007 com plano de fundo Aurora azul-petróleo escuro, barra superior de vidro translúcido e painéis cristalinos arredondados.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2007',
+    addedInVersion: '1.7.0',
+    author: 'Windows Aero UI WazzimaGiygg',
+    preview: {
+      canvas: '#0e324a',
+      surface: '#eef6fc',
+      text: '#0f172a',
+      accent: '#1e88e5',
+      border: '#6ba8d1',
+    },
+  },
+  {
+    id: 'windows-7',
+    name: 'Windows 7 (Aero Frutiger)',
+    shortLabel: 'Windows 7',
+    description:
+      'Visual clássico Frutiger Aero com céu azul luminoso, barras de vidro translúcidas brilhantes, bordas suaves de 8px e tipografia Segoe UI.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2009',
+    addedInVersion: '1.7.0',
+    author: 'Windows Aero UI WazzimaGiygg',
+    preview: {
+      canvas: '#2b82d6',
+      surface: '#eaf4ff',
+      text: '#0f172a',
+      accent: '#0066cc',
+      border: '#7eb4ea',
+    },
+  },
+  {
+    id: 'windows-8',
+    name: 'Windows 8 (Metro UI)',
+    shortLabel: 'Windows 8',
+    description:
+      'Design plano Metro de 2012 com ângulos retos de 0px, blocos sólidos sem sombras, ciano-petróleo geométrico e tipografia Segoe UI limpa.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2012',
+    addedInVersion: '1.7.0',
+    author: 'Modern Metro UI WazzimaGiygg',
+    preview: {
+      canvas: '#004050',
+      surface: '#ffffff',
+      text: '#111827',
+      accent: '#008299',
+      border: '#008299',
+    },
+  },
+  {
+    id: 'windows-81',
+    name: 'Windows 8.1 (Modern Desktop)',
+    shortLabel: 'Windows 8.1',
+    description:
+      'Evolução do Modern UI com fundo azul-cobalto vibrante, cartões planos de borda nítida e retorno do botão Iniciar em destaque.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2013',
+    addedInVersion: '1.7.0',
+    author: 'Modern Metro UI WazzimaGiygg',
+    preview: {
+      canvas: '#005a9e',
+      surface: '#f4f8fb',
+      text: '#0f172a',
+      accent: '#0078d7',
+      border: '#94b8d7',
+    },
+  },
+  {
+    id: 'windows-10',
+    name: 'Windows 10 (Fluent Claro)',
+    shortLabel: 'Windows 10',
+    description:
+      'Fluent Design clássico do Windows 10 no modo claro, com transparência acrílica no cabeçalho, cantos discretos de 2px e azul #0078D4.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2015',
+    addedInVersion: '1.7.0',
+    author: 'Fluent Design UI WazzimaGiygg',
+    preview: {
+      canvas: '#e5eef8',
+      surface: '#ffffff',
+      text: '#111827',
+      accent: '#0078d4',
+      border: '#cbd5e1',
+    },
+  },
+  {
+    id: 'windows-10-dark',
+    name: 'Windows 10 (Fluent Escuro)',
+    shortLabel: 'Win 10 Escuro',
+    description:
+      'Modo escuro oficial do Windows 10 com superfícies grafite acrílicas, texto branco de alta legibilidade e acentos azul-cobalto.',
+    colorScheme: 'dark',
+    category: 'windows',
+    releaseYear: '2016',
+    addedInVersion: '1.7.0',
+    author: 'Fluent Design UI WazzimaGiygg',
+    preview: {
+      canvas: '#121212',
+      surface: '#1f1f1f',
+      text: '#f8fafc',
+      accent: '#3b9eff',
+      border: '#333333',
+    },
+  },
+  {
+    id: 'windows-11',
+    name: 'Windows 11 (Mica Claro)',
+    shortLabel: 'Windows 11',
+    description:
+      'Estética Sun Valley do Windows 11 com material Mica azul-gelo translúcido, janelas arredondadas de 12px e azul Win11 #0067C0.',
+    colorScheme: 'light',
+    category: 'windows',
+    releaseYear: '2021',
+    addedInVersion: '1.7.0',
+    author: 'Sun Valley UI WazzimaGiygg',
+    preview: {
+      canvas: '#eff4f9',
+      surface: '#ffffff',
+      text: '#1c1f24',
+      accent: '#0067c0',
+      border: '#d6e0eb',
+    },
+  },
+  {
+    id: 'windows-11-dark',
+    name: 'Windows 11 (Mica Escuro)',
+    shortLabel: 'Win 11 Escuro',
+    description:
+      'Modo escuro Sun Valley do Windows 11 com camadas Mica em ardósia profunda, cantos suaves de 12px e realce azul celeste #4CC2FF.',
+    colorScheme: 'dark',
+    category: 'windows',
+    releaseYear: '2021',
+    addedInVersion: '1.7.0',
+    author: 'Sun Valley UI WazzimaGiygg',
+    preview: {
+      canvas: '#191d24',
+      surface: '#232832',
+      text: '#f1f5f9',
+      accent: '#4cc2ff',
+      border: '#363e4d',
     },
   },
 ];
@@ -223,6 +522,11 @@ export function getAvailableWikiThemes(extraThemesJson?: string): WikiThemeDefin
               shortLabel: String(item.shortLabel || item.name).trim(),
               description: String(item.description || 'Tema personalizado registrado no Wiki-site.'),
               colorScheme: item.colorScheme === 'dark' ? 'dark' : 'light',
+              category:
+                item.category === 'windows' || String(item.id).startsWith('windows-')
+                  ? 'windows'
+                  : 'wiki',
+              releaseYear: typeof item.releaseYear === 'string' ? item.releaseYear : undefined,
               addedInVersion: String(item.addedInVersion || 'Custom'),
               author: String(item.author || 'Burocrata'),
               preview: {

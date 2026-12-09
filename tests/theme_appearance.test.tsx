@@ -111,8 +111,23 @@ describe('ThemeAppearance Extension ($wgDefaultTheme & Incremental Themes Regist
       'monobook-classic',
       'high-contrast-dark',
       'wikidiota',
+      'windows-1',
+      'windows-2',
       'windows-31',
+      'windows-nt',
       'windows-95',
+      'windows-98',
+      'windows-2000',
+      'windows-me',
+      'windows-xp',
+      'windows-vista',
+      'windows-7',
+      'windows-8',
+      'windows-81',
+      'windows-10',
+      'windows-10-dark',
+      'windows-11',
+      'windows-11-dark',
     ]);
 
     const extraJson = JSON.stringify([
@@ -232,8 +247,24 @@ describe('ThemeAppearance Extension ($wgDefaultTheme & Incremental Themes Regist
     expect(html).toContain('Monobook Clássico');
     expect(html).toContain('Alto Contraste (OLED)');
     expect(html).toContain('Wikidiota (Edição Paródia)');
+    expect(html).toContain('Windows 1.0 (MS-DOS Executive)');
+    expect(html).toContain('Windows 2.0 (Shell Sobreposto)');
     expect(html).toContain('Windows 3.1 (Program Manager)');
+    expect(html).toContain('Windows NT (Workstation 3.x / 4.0)');
     expect(html).toContain('Windows 95 (Explorer Clássico)');
+    expect(html).toContain('Windows 98 (Active Desktop)');
+    expect(html).toContain('Windows 2000 (Professional)');
+    expect(html).toContain('Windows Me (Millennium Edition)');
+    expect(html).toContain('Windows XP (Luna Azul)');
+    expect(html).toContain('Windows Vista (Aero Glass)');
+    expect(html).toContain('Windows 7 (Aero Frutiger)');
+    expect(html).toContain('Windows 8 (Metro UI)');
+    expect(html).toContain('Windows 8.1 (Modern Desktop)');
+    expect(html).toContain('Windows 10 (Fluent Claro)');
+    expect(html).toContain('Windows 10 (Fluent Escuro)');
+    expect(html).toContain('Windows 11 (Mica Claro)');
+    expect(html).toContain('Windows 11 (Mica Escuro)');
+    expect(html).toContain('Sistemas Windows (17)');
     expect(html).toContain('Padrão do Wiki');
 
     const win31 = resolveWikiTheme('windows-31', unlockedCfg.availableThemes);
@@ -247,6 +278,16 @@ describe('ThemeAppearance Extension ($wgDefaultTheme & Incremental Themes Regist
     expect(win95.preview.canvas).toBe('#008080');
     expect(win95.preview.surface).toBe('#c0c0c0');
     expect(win95.preview.accent).toBe('#000080');
+
+    const winXp = resolveWikiTheme('windows-xp', unlockedCfg.availableThemes);
+    expect(winXp.id).toBe('windows-xp');
+    expect(winXp.releaseYear).toBe('2001');
+    expect(winXp.colorScheme).toBe('light');
+
+    const win11Dark = resolveWikiTheme('windows-11-dark', unlockedCfg.availableThemes);
+    expect(win11Dark.id).toBe('windows-11-dark');
+    expect(win11Dark.colorScheme).toBe('dark');
+    expect(win11Dark.releaseYear).toBe('2021');
   });
 
   it('renders Wikidiota parody theme banner with satirical foundation and regime chronicles only when active', () => {
