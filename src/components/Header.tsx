@@ -887,6 +887,96 @@ export const Header: React.FC<HeaderProps> = ({
             barClass: 'bg-[#1f242e] text-[#f1f5f9] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#363e4d]',
             buttonClass: 'px-2.5 py-0.5 bg-[#4cc2ff] text-[#0f172a] rounded-md hover:bg-[#70ceff] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
           },
+          'chrome-1': {
+            testId: 'chrome1-title-bar',
+            title: `Google Chrome 1–10 (Clássico 2008) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-gradient-to-b from-[#d8e6f8] to-[#b8d0ef] text-[#111827] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#8ca9d3]',
+            buttonClass: 'px-2.5 py-0.5 bg-white text-[#1d4ed8] border border-[#8ca9d3] rounded hover:bg-[#eff6ff] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-11': {
+            testId: 'chrome11-title-bar',
+            title: `Google Chrome 11–28 (Plano 2011) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#dde3ec] text-[#1f2937] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#b8c4d4]',
+            buttonClass: 'px-2.5 py-0.5 bg-white text-[#1d4ed8] border border-[#b8c4d4] rounded hover:bg-[#f8fafc] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-29': {
+            testId: 'chrome29-title-bar',
+            title: `Google Chrome 29–49 (Aura & Apps) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#e5e7eb] text-[#202124] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#d1d5db]',
+            buttonClass: 'px-2.5 py-0.5 bg-white text-[#4285f4] border border-[#d1d5db] rounded hover:bg-[#f9fafb] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-50': {
+            testId: 'chrome50-title-bar',
+            title: `Google Chrome 50–68 (Material Design 1.0) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#e4e6eb] text-[#202124] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#cacdd3]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#1a73e8] text-white rounded-xs hover:bg-[#1558b8] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-69': {
+            testId: 'chrome69-title-bar',
+            title: `Google Chrome 69–72 (Material Theme 2018) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#dee1e6] text-[#202124] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#dadce0]',
+            buttonClass: 'px-2.5 py-0.5 bg-white text-[#1a73e8] border border-[#dadce0] rounded-full hover:bg-[#f8f9fa] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-73': {
+            testId: 'chrome73-title-bar',
+            title: `Google Chrome 73–89 (Clássico Claro) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#f1f3f4] text-[#202124] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#dadce0]',
+            buttonClass: 'px-2.5 py-0.5 bg-white text-[#1967d2] border border-[#dadce0] rounded-full hover:bg-[#e8f0fe] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-73-dark': {
+            testId: 'chrome73dark-title-bar',
+            title: `Google Chrome 73–89 (Modo Escuro Nativo) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#202124] text-[#e8eaed] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#3c4043]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#35363a] text-[#8ab4f8] border border-[#5f6368] rounded-full hover:bg-[#3c4043] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-90': {
+            testId: 'chrome90-title-bar',
+            title: `Google Chrome 90–116 (Material Refresh) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#edf2fa] text-[#1f1f1f] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#d3e3fd]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#0b57d0] text-white rounded-full hover:bg-[#0842a0] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-117': {
+            testId: 'chrome117-title-bar',
+            title: `Google Chrome 117–125 (Chrome Refresh 2023) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#d3e3fd] text-[#041e49] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#a8c7fa]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#0b57d0] text-white rounded-full hover:bg-[#0842a0] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-117-dark': {
+            testId: 'chrome117dark-title-bar',
+            title: `Google Chrome 117–125 (Chrome Refresh Escuro) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#1f2023] text-[#e3e3e3] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#3c4043]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#a8c7fa] text-[#041e49] rounded-full hover:bg-[#c2d7fa] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-126': {
+            testId: 'chrome126-title-bar',
+            title: `Google Chrome 126+ (Material You Expressivo) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#e4ecfc] text-[#1b1c1d] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#c7d6f5]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#1b6ef3] text-white rounded-full hover:bg-[#0b57d0] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-126-dark': {
+            testId: 'chrome126dark-title-bar',
+            title: `Google Chrome 126+ (Material You Escuro) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#131722] text-[#eef2ff] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#313b52]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#8ab4f8] text-[#0e111a] rounded-full hover:bg-[#a8c7fa] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-incognito': {
+            testId: 'chromeincognito-title-bar',
+            title: `Google Chrome — Navegação Anônima (Incognito) · ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#1e1f22] text-[#e8eaed] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#43464b]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#323639] text-[#e8eaed] border border-[#5f6368] rounded-full hover:bg-[#3c4043] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-canary': {
+            testId: 'chromecanary-title-bar',
+            title: `Google Chrome Canary (Experimental) — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#fde68a] text-[#451a03] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#f59e0b]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#d97706] text-white rounded-full hover:bg-[#b45309] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
+          'chrome-chromium': {
+            testId: 'chromechromium-title-bar',
+            title: `Chromium Open Source — ${siteTitleConfig.siteTitle}`,
+            barClass: 'bg-[#dbeafe] text-[#172554] px-3 py-1.5 flex items-center justify-between gap-2 text-xs font-sans border-b border-[#93c5fd]',
+            buttonClass: 'px-2.5 py-0.5 bg-[#1967d2] text-white rounded-full hover:bg-[#174ea6] text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0',
+          },
         };
 
         const cfg = winTitlebars[activeTheme.id];

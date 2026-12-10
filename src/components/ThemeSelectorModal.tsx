@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Palette, X, Check, Lock, RotateCcw, Sparkles, Sun, Moon, Monitor } from 'lucide-react';
+import { Palette, X, Check, Lock, RotateCcw, Sparkles, Sun, Moon, Monitor, Globe } from 'lucide-react';
 import { useExtensions } from '../context/ExtensionsContext';
 
-type ThemeFilterCategory = 'all' | 'wiki' | 'windows';
+type ThemeFilterCategory = 'all' | 'wiki' | 'windows' | 'chrome';
 
 export const ThemeSelectorModal: React.FC = () => {
   const {
@@ -20,19 +20,28 @@ export const ThemeSelectorModal: React.FC = () => {
   const isWindowsTheme = (theme: { id: string; category?: string }) =>
     theme.category === 'windows' || theme.id.startsWith('windows-');
 
+  const isChromeTheme = (theme: { id: string; category?: string }) =>
+    theme.category === 'chrome' || theme.id.startsWith('chrome-');
+
   const counts = useMemo(() => {
     const all = themeAppearanceConfig.availableThemes.length;
     const windows = themeAppearanceConfig.availableThemes.filter(isWindowsTheme).length;
-    const wiki = all - windows;
-    return { all, wiki, windows };
+    const chrome = themeAppearanceConfig.availableThemes.filter(isChromeTheme).length;
+    const wiki = all - windows - chrome;
+    return { all, wiki, windows, chrome };
   }, [themeAppearanceConfig.availableThemes]);
 
   const filteredThemes = useMemo(() => {
     if (categoryFilter === 'windows') {
       return themeAppearanceConfig.availableThemes.filter(isWindowsTheme);
     }
+    if (categoryFilter === 'chrome') {
+      return themeAppearanceConfig.availableThemes.filter(isChromeTheme);
+    }
     if (categoryFilter === 'wiki') {
-      return themeAppearanceConfig.availableThemes.filter(t => !isWindowsTheme(t));
+      return themeAppearanceConfig.availableThemes.filter(
+        t => !isWindowsTheme(t) && !isChromeTheme(t)
+      );
     }
     return themeAppearanceConfig.availableThemes;
   }, [themeAppearanceConfig.availableThemes, categoryFilter]);
@@ -91,7 +100,7 @@ export const ThemeSelectorModal: React.FC = () => {
                 Catálogo evolutivo de temas do Wiki-site
               </p>
               <p className="text-slate-600 dark:text-slate-400 leading-relaxed">
-                Escolha uma das aparências disponíveis abaixo, incluindo toda a linha histórica de sistemas operacionais Windows. Novos temas e skins são adicionados gradualmente conforme este Wiki-site é aprimorado.
+                Escolha uma das aparências disponíveis abaixo, incluindo toda a linha histórica de sistemas operacionais Windows e todas as gerações do navegador Google Chrome. Novos temas e skins são adicionados gradualmente conforme este Wiki-site é aprimorado.
               </p>
             </div>
           </div>
@@ -157,6 +166,20 @@ export const ThemeSelectorModal: React.FC = () => {
             >
               <Monitor className="w-3.5 h-3.5 shrink-0" />
               <span>Sistemas Windows ({counts.windows})</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={categoryFilter === 'chrome'}
+              onClick={() => setCategoryFilter('chrome')}
+              className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors cursor-pointer flex items-center gap-1.5 whitespace-nowrap shrink-0 tabular-nums ${
+                categoryFilter === 'chrome'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+              }`}
+            >
+              <Globe className="w-3.5 h-3.5 shrink-0" />
+              <span>Versões Chrome ({counts.chrome})</span>
             </button>
           </div>
 

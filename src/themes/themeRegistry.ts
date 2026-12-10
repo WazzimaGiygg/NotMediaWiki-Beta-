@@ -18,7 +18,7 @@ export interface WikiThemeParodyMetadata {
   entries: WikiThemeParodyEntry[];
 }
 
-export type WikiThemeCategory = 'wiki' | 'windows';
+export type WikiThemeCategory = 'wiki' | 'windows' | 'chrome';
 
 export interface WikiThemeDefinition {
   id: string;
@@ -499,6 +499,291 @@ export const WIKI_THEMES_REGISTRY: WikiThemeDefinition[] = [
       border: '#363e4d',
     },
   },
+  {
+    id: 'chrome-1',
+    name: 'Chrome 1–10 (Clássico 2008)',
+    shortLabel: 'Chrome 1–10',
+    description:
+      'Visual pioneiro do lançamento em 2008 com moldura azul-celeste Aero brilhante, abas trapezoidais clássicas e barra de endereços Omnibox arredondada.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2008–2011',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#d7e4f5',
+      surface: '#ffffff',
+      text: '#111827',
+      accent: '#3b78e7',
+      border: '#99b8e6',
+    },
+  },
+  {
+    id: 'chrome-11',
+    name: 'Chrome 11–28 (Plano 2011)',
+    shortLabel: 'Chrome 11–28',
+    description:
+      'Era do logotipo 2D simplificado com faixa de abas prata-azulada, contornos finos de 1px e integração limpa da barra unificada.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2011–2013',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#dde3ec',
+      surface: '#f8fafc',
+      text: '#1f2937',
+      accent: '#4285f4',
+      border: '#b8c4d4',
+    },
+  },
+  {
+    id: 'chrome-29',
+    name: 'Chrome 29–49 (Aura & Apps)',
+    shortLabel: 'Chrome 29–49',
+    description:
+      'Transição para o motor gráfico Aura, cartões Google Now em fundo cinza neutro e realce azul #4285F4.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2013–2016',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#e5e7eb',
+      surface: '#ffffff',
+      text: '#202124',
+      accent: '#4285f4',
+      border: '#d1d5db',
+    },
+  },
+  {
+    id: 'chrome-50',
+    name: 'Chrome 50–68 (Material Design 1.0)',
+    shortLabel: 'Chrome 50–68',
+    description:
+      'Estreia do Material Design no desktop com abas angulares geométricas, superfícies foscas #F2F2F2 e sombras de elevação nítidas.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2016–2018',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#e4e6eb',
+      surface: '#ffffff',
+      text: '#202124',
+      accent: '#1a73e8',
+      border: '#cacdd3',
+    },
+  },
+  {
+    id: 'chrome-69',
+    name: 'Chrome 69–72 (Material Theme 2018)',
+    shortLabel: 'Chrome 69–72',
+    description:
+      'Redesign do 10º aniversário do Chrome com abas superiores arredondadas, Omnibox em pílula #F1F3F4 e contraste branco cristalino.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2018–2019',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#dee1e6',
+      surface: '#ffffff',
+      text: '#202124',
+      accent: '#1a73e8',
+      border: '#dadce0',
+    },
+  },
+  {
+    id: 'chrome-73',
+    name: 'Chrome 73–89 (Clássico Claro 2019)',
+    shortLabel: 'Chrome 73–89',
+    description:
+      'Refinamento da linha Material Theme com cartões limpos, bordas #DADCE0 e foco absoluto em legibilidade de leitura.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2019–2021',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#f1f3f4',
+      surface: '#ffffff',
+      text: '#202124',
+      accent: '#1967d2',
+      border: '#dadce0',
+    },
+  },
+  {
+    id: 'chrome-73-dark',
+    name: 'Chrome 73–89 (Modo Escuro Nativo)',
+    shortLabel: 'Chrome 73 Escuro',
+    description:
+      'Estreia do Modo Escuro nativo no Google Chrome com grafite #202124, painéis #292A2D e links azul-suave #8AB4F8.',
+    colorScheme: 'dark',
+    category: 'chrome',
+    releaseYear: '2019–2021',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#202124',
+      surface: '#292a2d',
+      text: '#e8eaed',
+      accent: '#8ab4f8',
+      border: '#3c4043',
+    },
+  },
+  {
+    id: 'chrome-90',
+    name: 'Chrome 90–116 (Material Refresh)',
+    shortLabel: 'Chrome 90–116',
+    description:
+      'Era dos perfis coloridos e cartões tonais suaves com superfícies azul-neve #F8FAFD, ícones renovados e acento #0B57D0.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2021–2023',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#edf2fa',
+      surface: '#ffffff',
+      text: '#1f1f1f',
+      accent: '#0b57d0',
+      border: '#d3e3fd',
+    },
+  },
+  {
+    id: 'chrome-117',
+    name: 'Chrome 117–125 (Chrome Refresh 2023 Claro)',
+    shortLabel: 'Chrome 117–125',
+    description:
+      'Visual do 15º aniversário com linguagem Material You, faixa tonal #D3E3FD, cantos de 16px e tipografia Google Sans.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2023–2024',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#e9eef6',
+      surface: '#ffffff',
+      text: '#1f1f1f',
+      accent: '#0b57d0',
+      border: '#c2d7fa',
+    },
+  },
+  {
+    id: 'chrome-117-dark',
+    name: 'Chrome 117–125 (Chrome Refresh 2023 Escuro)',
+    shortLabel: 'Chrome 117 Escuro',
+    description:
+      'Versão noturna Material You do Chrome Refresh 2023 com camadas tonais #1F2023 / #282A2E e destaque azul #A8C7FA.',
+    colorScheme: 'dark',
+    category: 'chrome',
+    releaseYear: '2023–2024',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#1f2023',
+      surface: '#282a2e',
+      text: '#e3e3e3',
+      accent: '#a8c7fa',
+      border: '#3c4043',
+    },
+  },
+  {
+    id: 'chrome-126',
+    name: 'Chrome 126+ (Material You Expressivo Claro)',
+    shortLabel: 'Chrome 126+',
+    description:
+      'Geração atual do Google Chrome com tonalidades azul-índigo suaves, cartões elevados arredondados e barra Omnibox moderna.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2024–2026',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#eff3fc',
+      surface: '#ffffff',
+      text: '#1b1c1d',
+      accent: '#1b6ef3',
+      border: '#c7d6f5',
+    },
+  },
+  {
+    id: 'chrome-126-dark',
+    name: 'Chrome 126+ (Material You Expressivo Escuro)',
+    shortLabel: 'Chrome 126+ Escuro',
+    description:
+      'Modo escuro contemporâneo do Chrome 126+ em ardósia azul-noturna #131722 com superfícies #1D2332 e acento #8AB4F8.',
+    colorScheme: 'dark',
+    category: 'chrome',
+    releaseYear: '2024–2026',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#131722',
+      surface: '#1d2332',
+      text: '#eef2ff',
+      accent: '#8ab4f8',
+      border: '#313b52',
+    },
+  },
+  {
+    id: 'chrome-incognito',
+    name: 'Chrome Modo Anônimo (Incognito)',
+    shortLabel: 'Chrome Anônimo',
+    description:
+      'Aparência clássica da Navegação Anônima em todas as versões do Chrome, com carvão escuro #1E1F22, contrastes discretos e barra privada.',
+    colorScheme: 'dark',
+    category: 'chrome',
+    releaseYear: '2008–2026',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#1e1f22',
+      surface: '#2b2d30',
+      text: '#e8eaed',
+      accent: '#9aa0a6',
+      border: '#43464b',
+    },
+  },
+  {
+    id: 'chrome-canary',
+    name: 'Chrome Canary (Canal Experimental)',
+    shortLabel: 'Chrome Canary',
+    description:
+      'Visual exclusivo do canal experimental Canary em tons dourado-âmbar vibrantes com barra superior amarela de alto destaque.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2010–2026',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#fff8e1',
+      surface: '#ffffff',
+      text: '#1f2937',
+      accent: '#d97706',
+      border: '#fcd34d',
+    },
+  },
+  {
+    id: 'chrome-chromium',
+    name: 'Chromium (Open Source)',
+    shortLabel: 'Chromium',
+    description:
+      'Identidade azul-cobalto de três tons do projeto de código aberto Chromium que serve de base para todas as versões do Chrome.',
+    colorScheme: 'light',
+    category: 'chrome',
+    releaseYear: '2008–2026',
+    addedInVersion: '1.8.0',
+    author: 'Browser History UI WazzimaGiygg',
+    preview: {
+      canvas: '#e8f0fe',
+      surface: '#ffffff',
+      text: '#172554',
+      accent: '#1967d2',
+      border: '#a8c7fa',
+    },
+  },
 ];
 
 export const USER_THEME_STORAGE_KEY = 'notmediawiki_wiki_theme';
@@ -525,7 +810,9 @@ export function getAvailableWikiThemes(extraThemesJson?: string): WikiThemeDefin
               category:
                 item.category === 'windows' || String(item.id).startsWith('windows-')
                   ? 'windows'
-                  : 'wiki',
+                  : item.category === 'chrome' || String(item.id).startsWith('chrome-')
+                    ? 'chrome'
+                    : 'wiki',
               releaseYear: typeof item.releaseYear === 'string' ? item.releaseYear : undefined,
               addedInVersion: String(item.addedInVersion || 'Custom'),
               author: String(item.author || 'Burocrata'),

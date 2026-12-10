@@ -128,6 +128,21 @@ describe('ThemeAppearance Extension ($wgDefaultTheme & Incremental Themes Regist
       'windows-10-dark',
       'windows-11',
       'windows-11-dark',
+      'chrome-1',
+      'chrome-11',
+      'chrome-29',
+      'chrome-50',
+      'chrome-69',
+      'chrome-73',
+      'chrome-73-dark',
+      'chrome-90',
+      'chrome-117',
+      'chrome-117-dark',
+      'chrome-126',
+      'chrome-126-dark',
+      'chrome-incognito',
+      'chrome-canary',
+      'chrome-chromium',
     ]);
 
     const extraJson = JSON.stringify([
@@ -264,7 +279,23 @@ describe('ThemeAppearance Extension ($wgDefaultTheme & Incremental Themes Regist
     expect(html).toContain('Windows 10 (Fluent Escuro)');
     expect(html).toContain('Windows 11 (Mica Claro)');
     expect(html).toContain('Windows 11 (Mica Escuro)');
+    expect(html).toContain('Chrome 1–10 (Clássico 2008)');
+    expect(html).toContain('Chrome 11–28 (Plano 2011)');
+    expect(html).toContain('Chrome 29–49 (Aura &amp; Apps)');
+    expect(html).toContain('Chrome 50–68 (Material Design 1.0)');
+    expect(html).toContain('Chrome 69–72 (Material Theme 2018)');
+    expect(html).toContain('Chrome 73–89 (Clássico Claro 2019)');
+    expect(html).toContain('Chrome 73–89 (Modo Escuro Nativo)');
+    expect(html).toContain('Chrome 90–116 (Material Refresh)');
+    expect(html).toContain('Chrome 117–125 (Chrome Refresh 2023 Claro)');
+    expect(html).toContain('Chrome 117–125 (Chrome Refresh 2023 Escuro)');
+    expect(html).toContain('Chrome 126+ (Material You Expressivo Claro)');
+    expect(html).toContain('Chrome 126+ (Material You Expressivo Escuro)');
+    expect(html).toContain('Chrome Modo Anônimo (Incognito)');
+    expect(html).toContain('Chrome Canary (Canal Experimental)');
+    expect(html).toContain('Chromium (Open Source)');
     expect(html).toContain('Sistemas Windows (17)');
+    expect(html).toContain('Versões Chrome (15)');
     expect(html).toContain('Padrão do Wiki');
 
     const win31 = resolveWikiTheme('windows-31', unlockedCfg.availableThemes);
@@ -288,6 +319,20 @@ describe('ThemeAppearance Extension ($wgDefaultTheme & Incremental Themes Regist
     expect(win11Dark.id).toBe('windows-11-dark');
     expect(win11Dark.colorScheme).toBe('dark');
     expect(win11Dark.releaseYear).toBe('2021');
+
+    const chrome1 = resolveWikiTheme('chrome-1', unlockedCfg.availableThemes);
+    expect(chrome1.id).toBe('chrome-1');
+    expect(chrome1.category).toBe('chrome');
+    expect(chrome1.colorScheme).toBe('light');
+
+    const chrome126Dark = resolveWikiTheme('chrome-126-dark', unlockedCfg.availableThemes);
+    expect(chrome126Dark.id).toBe('chrome-126-dark');
+    expect(chrome126Dark.category).toBe('chrome');
+    expect(chrome126Dark.colorScheme).toBe('dark');
+
+    const chromeIncognito = resolveWikiTheme('chrome-incognito', unlockedCfg.availableThemes);
+    expect(chromeIncognito.id).toBe('chrome-incognito');
+    expect(chromeIncognito.colorScheme).toBe('dark');
   });
 
   it('renders Wikidiota parody theme banner with satirical foundation and regime chronicles only when active', () => {
