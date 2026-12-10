@@ -57,6 +57,11 @@ import {
   ParsedDiffTarget,
 } from './utils/diffLinks';
 import { MarioRecaptchaModal } from './components/MarioRecaptchaModal';
+import {
+  clearAutoBotLoginState,
+  isPrivilegedAdminOrBureaucrat,
+  runAutoBotRoutineOnAdminLogin,
+} from './services/autoBotLoginService';
 
 interface WikiAppShellProps {
   currentUser: UserSession | null;
@@ -85,17 +90,57 @@ export default function App() {
                   : undefined,
               language: typeof navigator !== 'undefined' ? navigator.language : undefined,
             }).catch(() => {});
+
+            if (isPrivilegedAdminOrBureaucrat(user)) {
+              runAutoBotRoutineOnAdminLogin(user).catch(() => {});
+            }
           }
         } catch {
           setCurrentUser(null);
         }
       } else {
+        clearAutoBotLoginState();
         setCurrentUser(null);
       }
     });
 
-    return () => unsubAuth();
+    const handleExplicitAdminLogin = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ user?: UserSession }>).detail;
+      const loggedUser = detail?.user;
+      if (loggedUser && isPrivilegedAdminOrBureaucrat(loggedUser)) {
+        clearAutoBotLoginState(loggedUser.id);
+        runAutoBotRoutineOnAdminLogin(loggedUser).catch(() => {});
+      }
+    };
+
+    const handleExplicitLogout = () => {
+      clearAutoBotLoginState();
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('notmediawiki:admin-login', handleExplicitAdminLogin);
+      window.addEventListener('notmediawiki:admin-logout', handleExplicitLogout);
+    }
+
+    return () => {
+      unsubAuth();
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('notmediawiki:admin-login', handleExplicitAdminLogin);
+        window.removeEventListener('notmediawiki:admin-logout', handleExplicitLogout);
+      }
+    };
   }, []);
+
+  // Also trigger routine if currentUser state transitions to an authenticated admin/bureaucrat
+  useEffect(() => {
+    if (!currentUser) {
+      clearAutoBotLoginState();
+      return;
+    }
+    if (isPrivilegedAdminOrBureaucrat(currentUser)) {
+      runAutoBotRoutineOnAdminLogin(currentUser).catch(() => {});
+    }
+  }, [currentUser?.id, currentUser?.role, currentUser?.email, currentUser?.isBanned]);
 
   return (
     <LgpdRequestsProvider currentUser={currentUser}>

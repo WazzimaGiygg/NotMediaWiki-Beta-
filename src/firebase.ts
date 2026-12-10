@@ -412,6 +412,9 @@ export async function loginWithGoogle(): Promise<UserSession> {
     const cred = await signInWithPopup(auth, googleProvider);
     const session = await syncFirebaseUserToSession(cred.user);
     consumeMarioRecaptchaProof();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('notmediawiki:admin-login', { detail: { user: session } }));
+    }
     return session;
   } catch (err) {
     console.error('Google Sign-In Error:', err);
@@ -427,7 +430,11 @@ export async function loginWithGoogleCredential(idToken: string): Promise<UserSe
   try {
     const credential = GoogleAuthProvider.credential(idToken);
     const cred = await signInWithCredential(auth, credential);
-    return await syncFirebaseUserToSession(cred.user);
+    const session = await syncFirebaseUserToSession(cred.user);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('notmediawiki:admin-login', { detail: { user: session } }));
+    }
+    return session;
   } catch (err) {
     console.error('Google Credential Sign-In Error:', err);
     throw err;
@@ -529,6 +536,9 @@ export async function syncAllUsersWithFirestore(): Promise<{
  */
 export async function logoutGoogle(): Promise<void> {
   clearMarioRecaptchaProof();
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('notmediawiki:admin-logout'));
+  }
   await signOut(auth);
 }
 
