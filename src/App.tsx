@@ -22,7 +22,7 @@ import { MessageSquare } from 'lucide-react';
 import { UserSession } from './types';
 import { api } from './api';
 import { wrapExternalUrl } from './utils/urlHelper';
-import { fetchUsersFromFirestore, auth, onAuthStateChanged } from './firebase';
+import { fetchUsersFromFirestore, auth, onAuthStateChanged, logoutGoogle } from './firebase';
 import { applyDefaultSiteSeo, applyDynamicSeoMeta, PRIMARY_CANONICAL_ORIGIN, SITE_BRAND_NAME } from './utils/seoManager';
 import { LgpdRequestsProvider } from './context/LgpdRequestsContext';
 import { ExtensionsProvider, useExtensions } from './context/ExtensionsContext';
@@ -57,6 +57,8 @@ import {
   ParsedDiffTarget,
 } from './utils/diffLinks';
 import { MarioRecaptchaModal } from './components/MarioRecaptchaModal';
+import { GoogleAuthenticatorModal } from './components/GoogleAuthenticatorModal';
+import { ensureGoogleAuthenticatorVerified } from './services/googleAuthenticator';
 import {
   clearAutoBotLoginState,
   isPrivilegedAdminOrBureaucrat,
@@ -71,12 +73,29 @@ interface WikiAppShellProps {
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserSession | null>(null);
 
-  // Listen to Google Firebase Authentication state
+  // Listen to Google Firebase Authentication state and enforce mandatory Google Authenticator 2FA
   useEffect(() => {
+    let isEffectActive = true;
     const unsubAuth = onAuthStateChanged(auth, async (fbUser: any) => {
       if (fbUser) {
         try {
+          const totpOk = await ensureGoogleAuthenticatorVerified({
+            uid: fbUser.uid,
+            email: fbUser.email,
+            displayName: fbUser.displayName,
+          });
+          if (!isEffectActive) return;
+
+          if (!totpOk) {
+            await logoutGoogle().catch(() => {});
+            if (!isEffectActive) return;
+            clearAutoBotLoginState();
+            setCurrentUser(null);
+            return;
+          }
+
           const user = await api.getCurrentUser();
+          if (!isEffectActive) return;
           setCurrentUser(user);
           if (user) {
             api.recordServerAccountTelemetry({
@@ -96,7 +115,9 @@ export default function App() {
             }
           }
         } catch {
-          setCurrentUser(null);
+          if (isEffectActive) {
+            setCurrentUser(null);
+          }
         }
       } else {
         clearAutoBotLoginState();
@@ -123,6 +144,7 @@ export default function App() {
     }
 
     return () => {
+      isEffectActive = false;
       unsubAuth();
       if (typeof window !== 'undefined') {
         window.removeEventListener('notmediawiki:admin-login', handleExplicitAdminLogin);
@@ -147,6 +169,7 @@ export default function App() {
       <ExtensionsProvider currentUser={currentUser}>
         <WikiAppShell currentUser={currentUser} setCurrentUser={setCurrentUser} />
         <MarioRecaptchaModal />
+        <GoogleAuthenticatorModal />
       </ExtensionsProvider>
     </LgpdRequestsProvider>
   );

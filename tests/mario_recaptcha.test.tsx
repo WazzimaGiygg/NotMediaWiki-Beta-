@@ -68,6 +68,11 @@ import {
   issueMarioRecaptchaProof,
   registerMarioRecaptchaGate,
 } from '../src/services/marioRecaptcha';
+import {
+  clearGoogleAuthenticatorSession,
+  issueGoogleAuthenticatorSessionProof,
+  registerGoogleAuthenticatorGate,
+} from '../src/services/googleAuthenticator';
 import { loginWithGoogle, logoutGoogle } from '../src/firebase';
 import { MarioRecaptchaModal } from '../src/components/MarioRecaptchaModal';
 
@@ -89,6 +94,7 @@ function findFirstTile(
 describe('Super Mario TypeScript Beta pre-login reCAPTCHA (Random Seed Procedural Stages)', () => {
   beforeEach(() => {
     clearMarioRecaptchaProof();
+    clearGoogleAuthenticatorSession();
     signInWithPopupMock.mockClear();
   });
 
@@ -363,12 +369,18 @@ describe('Super Mario TypeScript Beta pre-login reCAPTCHA (Random Seed Procedura
       return true;
     });
 
+    const unregisterTotpApprove = registerGoogleAuthenticatorGate(async user => {
+      issueGoogleAuthenticatorSessionProof({ uid: user.uid, method: 'totp' });
+      return true;
+    });
+
     const user = await loginWithGoogle();
     expect(signInWithPopupMock).toHaveBeenCalledTimes(1);
     expect(user.email).toBe('mario.tester@example.com');
     expect(getValidMarioRecaptchaProof()).toBeNull();
 
     unregisterApprove();
+    unregisterTotpApprove();
 
     issueMarioRecaptchaProof({
       challengeId: 'chal-logout',

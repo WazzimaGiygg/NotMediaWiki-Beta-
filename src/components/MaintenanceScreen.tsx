@@ -43,8 +43,14 @@ export const MaintenanceScreen: React.FC<MaintenanceScreenProps> = ({
     try {
       await loginWithGoogle();
     } catch (err: any) {
-      console.error('Erro no login Google durante manutenção:', err);
-      setLoginError('Falha ao autenticar com o Google. Verifique o popup ou tente novamente.');
+      if (err?.code === 'auth/totp-cancelled') {
+        setLoginError('Verificação obrigatória com o Google Autenticador não concluída.');
+      } else if (err?.code === 'auth/recaptcha-cancelled') {
+        setLoginError('Conclua a verificação Super Mario TypeScript para continuar.');
+      } else {
+        console.error('Erro no login Google durante manutenção:', err);
+        setLoginError('Falha ao autenticar com o Google. Verifique o popup ou tente novamente.');
+      }
     } finally {
       setIsLoggingIn(false);
     }

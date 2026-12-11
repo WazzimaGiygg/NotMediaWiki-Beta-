@@ -89,7 +89,9 @@
         "banReason": { "type": "string", "maxLength": 500 },
         "bannedAt": { "type": "string" },
         "createdAt": { "type": "string" },
-        "lastLoginAt": { "type": "string" }
+        "lastLoginAt": { "type": "string" },
+        "totpEnabled": { "type": "boolean" },
+        "totpEnrolledAt": { "type": "string", "maxLength": 64 }
       },
       "required": ["uid", "displayName", "role"]
     },
@@ -773,9 +775,36 @@
         "actorName",
         "actorRole",
         "target",
+        "createdAt",
         "justification",
-        "resultSummary",
-        "createdAt"
+        "resultSummary"
+      ]
+    },
+    "UserTotpSecret": {
+      "title": "UserTotpSecret",
+      "description": "Private owner-only Google Authenticator TOTP configuration and hashed backup codes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "enabled": { "type": "boolean" },
+        "secretBase32": { "type": "string", "minLength": 16, "maxLength": 64, "pattern": "^[A-Z2-7]{16,64}$" },
+        "issuer": { "type": "string", "maxLength": 64 },
+        "accountLabel": { "type": "string", "maxLength": 255 },
+        "backupCodeHashes": { "type": "array" },
+        "enrolledAt": { "type": "string", "maxLength": 64 },
+        "lastVerifiedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "userId",
+        "enabled",
+        "secretBase32",
+        "issuer",
+        "accountLabel",
+        "backupCodeHashes",
+        "enrolledAt",
+        "lastVerifiedAt",
+        "updatedAt"
       ]
     }
   },
@@ -915,6 +944,10 @@
     "/checkuser_audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/CheckUserAuditLog" },
       "description": "Immutable Special:CheckUserLog oversight records for CheckUser accountability"
+    },
+    "/user_totp_secrets/{userId}": {
+      "schema": { "$ref": "#/entities/UserTotpSecret" },
+      "description": "Private owner-only Google Authenticator TOTP secret and hashed recovery codes"
     }
   }
 }

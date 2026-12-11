@@ -90,6 +90,8 @@ export const GoogleOneTapPopup: React.FC<GoogleOneTapPopupProps> = ({
       console.warn('Google Quick Sign-in error:', err);
       if (err?.code === 'auth/recaptcha-cancelled') {
         setErrorMessage('Conclua uma fase do Super Mario TypeScript para liberar o login com o Google.');
+      } else if (err?.code === 'auth/totp-cancelled') {
+        setErrorMessage('Ative ou informe o código do Google Autenticador para concluir o login.');
       } else if (err?.code === 'auth/popup-closed-by-user') {
         setErrorMessage('A janela de login foi fechada. Clique novamente para entrar.');
       } else {

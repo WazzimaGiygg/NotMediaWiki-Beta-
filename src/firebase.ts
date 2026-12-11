@@ -72,6 +72,7 @@ import {
   CheckUserRangeBlock,
   CheckUserAuditLog,
   CheckUserAuditAction,
+  UserTotpSecretRecord,
 } from './types';
 import {
   extractSubnetPrefix,
@@ -90,6 +91,11 @@ import {
   consumeMarioRecaptchaProof,
   ensureMarioRecaptchaVerified,
 } from './services/marioRecaptcha';
+import {
+  clearGoogleAuthenticatorSession,
+  ensureGoogleAuthenticatorVerified,
+  registerGoogleAuthenticatorPersistence,
+} from './services/googleAuthenticator';
 
 // Initialize Firebase App and Firestore with the unified databaseId
 const app = initializeApp(firebaseConfig);
@@ -159,6 +165,131 @@ export async function testFirestoreConnection(): Promise<boolean> {
 testFirestoreConnection();
 
 /**
+ * Loads the current Google Authenticator (TOTP) enrollment state for a user.
+ * Secret material lives strictly in /user_totp_secrets/{uid}; /users/{uid} holds only non-secret flags.
+ */
+export async function fetchUserTotpStateFromFirestore(uid: string): Promise<{
+  hasExistingUserDoc: boolean;
+  totpEnabled: boolean;
+  secretRecord: UserTotpSecretRecord | null;
+}> {
+  const userPath = `users/${uid}`;
+  const secretPath = `user_totp_secrets/${uid}`;
+
+  let hasExistingUserDoc = false;
+  let totpEnabled = false;
+
+  try {
+    const userSnap = await getDoc(doc(db, 'users', uid));
+    if (userSnap.exists()) {
+      hasExistingUserDoc = true;
+      totpEnabled = Boolean(userSnap.data()?.totpEnabled);
+    }
+  } catch (err) {
+    console.warn(`Notice: Could not read ${userPath} during TOTP check:`, err);
+  }
+
+  try {
+    const secretSnap = await getDoc(doc(db, 'user_totp_secrets', uid));
+    if (secretSnap.exists()) {
+      const data = secretSnap.data() as UserTotpSecretRecord;
+      return {
+        hasExistingUserDoc,
+        totpEnabled: Boolean(data.enabled),
+        secretRecord: data,
+      };
+    }
+    return {
+      hasExistingUserDoc,
+      totpEnabled,
+      secretRecord: null,
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, secretPath);
+  }
+}
+
+/**
+ * Saves a newly enrolled TOTP secret record in /user_totp_secrets/{uid}
+ * and records non-secret totpEnabled metadata on /users/{uid}.
+ */
+export async function saveUserTotpEnrollmentToFirestore(
+  uid: string,
+  record: UserTotpSecretRecord
+): Promise<void> {
+  const secretPath = `user_totp_secrets/${uid}`;
+  try {
+    await setDoc(doc(db, 'user_totp_secrets', uid), record);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, secretPath);
+  }
+
+  try {
+    await setDoc(
+      doc(db, 'users', uid),
+      {
+        uid,
+        totpEnabled: true,
+        totpEnrolledAt: record.enrolledAt,
+        syncedToCloudAt: record.updatedAt,
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn(`Notice: Could not update non-secret totpEnabled flag on users/${uid}:`, err);
+  }
+}
+
+/**
+ * Updates lastVerifiedAt / remaining single-use backupCodeHashes in /user_totp_secrets/{uid}.
+ */
+export async function updateUserTotpVerificationInFirestore(
+  uid: string,
+  record: UserTotpSecretRecord
+): Promise<void> {
+  const secretPath = `user_totp_secrets/${uid}`;
+  try {
+    await setDoc(doc(db, 'user_totp_secrets', uid), record);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, secretPath);
+  }
+}
+
+/**
+ * Deletes TOTP secret record from /user_totp_secrets/{uid} (owner or admin reset)
+ * and clears non-secret totpEnabled flag on /users/{uid}.
+ */
+export async function deleteUserTotpEnrollmentFromFirestore(uid: string): Promise<void> {
+  const secretPath = `user_totp_secrets/${uid}`;
+  try {
+    await deleteDoc(doc(db, 'user_totp_secrets', uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, secretPath);
+  }
+
+  try {
+    await setDoc(
+      doc(db, 'users', uid),
+      {
+        uid,
+        totpEnabled: false,
+        syncedToCloudAt: new Date().toISOString(),
+      },
+      { merge: true }
+    );
+  } catch (err) {
+    console.warn(`Notice: Could not clear totpEnabled flag on users/${uid}:`, err);
+  }
+}
+
+registerGoogleAuthenticatorPersistence({
+  loadTotpState: fetchUserTotpStateFromFirestore,
+  saveTotpEnrollment: saveUserTotpEnrollmentToFirestore,
+  updateTotpVerification: updateUserTotpVerificationInFirestore,
+  deleteTotpEnrollment: deleteUserTotpEnrollmentFromFirestore,
+});
+
+/**
  * Synchronizes an authenticated Firebase Google user to a NotMediaWiki UserSession
  * and persists the profile in Firestore /users/{uid}
  */
@@ -174,6 +305,8 @@ export async function syncFirebaseUserToSession(fbUser: FirebaseUser): Promise<U
   let userTag = '';
   let discriminator = '';
   let userPageSlug = '';
+  let totpEnabled = false;
+  let totpEnrolledAt = '';
 
   const userEmailLower = (fbUser.email || '').toLowerCase().trim();
   const isBureaucrat =
@@ -195,12 +328,26 @@ export async function syncFirebaseUserToSession(fbUser: FirebaseUser): Promise<U
       userTag = existingData.userTag || '';
       discriminator = existingData.discriminator || '';
       userPageSlug = existingData.userPageSlug || '';
+      totpEnabled = Boolean(existingData.totpEnabled);
+      totpEnrolledAt = existingData.totpEnrolledAt || '';
     } else {
       role = isBureaucrat ? 'bureaucrat' : 'editor';
     }
   } catch (e) {
     console.warn('Could not read existing user doc from Firestore:', e);
     role = isBureaucrat ? 'bureaucrat' : 'editor';
+  }
+
+  if (!totpEnabled && auth.currentUser?.uid === fbUser.uid) {
+    try {
+      const totpSnap = await getDoc(doc(db, 'user_totp_secrets', fbUser.uid));
+      if (totpSnap.exists() && Boolean(totpSnap.data()?.enabled)) {
+        totpEnabled = true;
+        totpEnrolledAt = totpSnap.data()?.enrolledAt || totpEnrolledAt || '';
+      }
+    } catch {
+      // Non-fatal fallback
+    }
   }
 
   // Determine deterministic tag if not yet assigned
@@ -240,6 +387,8 @@ export async function syncFirebaseUserToSession(fbUser: FirebaseUser): Promise<U
     provider: 'google.com',
     lastLoginAt: new Date().toISOString(),
     syncedToCloudAt: new Date().toISOString(),
+    totpEnabled,
+    totpEnrolledAt: totpEnrolledAt || undefined,
   };
 
   // Sync/persist user profile to Firestore /users/{uid}.
@@ -258,6 +407,8 @@ export async function syncFirebaseUserToSession(fbUser: FirebaseUser): Promise<U
       isGoogleUser: true,
       lastLoginAt: userProfile.lastLoginAt,
       syncedToCloudAt: userProfile.syncedToCloudAt,
+      ...(totpEnabled ? { totpEnabled: true } : !hasExistingDoc ? { totpEnabled: false } : {}),
+      ...(totpEnrolledAt ? { totpEnrolledAt } : {}),
     };
     if (!hasExistingDoc || isBureaucrat) {
       profilePayload.role = userProfile.role;
@@ -353,6 +504,8 @@ export async function resolveCurrentFirestoreUser(fbUser: FirebaseUser): Promise
         provider: data.provider || 'google.com',
         lastLoginAt: data.lastLoginAt || undefined,
         syncedToCloudAt: data.syncedToCloudAt || undefined,
+        totpEnabled: Boolean(data.totpEnabled),
+        totpEnrolledAt: data.totpEnrolledAt || undefined,
       };
 
       // Guarantee personal user page and welcome talk post exist on login
@@ -410,6 +563,22 @@ export async function loginWithGoogle(): Promise<UserSession> {
 
   try {
     const cred = await signInWithPopup(auth, googleProvider);
+    const totpOk = await ensureGoogleAuthenticatorVerified({
+      uid: cred.user.uid,
+      email: cred.user.email,
+      displayName: cred.user.displayName,
+    });
+    if (!totpOk) {
+      clearGoogleAuthenticatorSession();
+      clearMarioRecaptchaProof();
+      await signOut(auth).catch(() => {});
+      const totpErr = new Error(
+        'Autenticação em duas etapas com o Google Autenticador obrigatória para entrar no site.'
+      ) as Error & { code?: string };
+      totpErr.code = 'auth/totp-cancelled';
+      throw totpErr;
+    }
+
     const session = await syncFirebaseUserToSession(cred.user);
     consumeMarioRecaptchaProof();
     if (typeof window !== 'undefined') {
@@ -417,7 +586,9 @@ export async function loginWithGoogle(): Promise<UserSession> {
     }
     return session;
   } catch (err) {
-    console.error('Google Sign-In Error:', err);
+    if ((err as any)?.code !== 'auth/totp-cancelled') {
+      console.error('Google Sign-In Error:', err);
+    }
     throw err;
   }
 }
@@ -430,13 +601,30 @@ export async function loginWithGoogleCredential(idToken: string): Promise<UserSe
   try {
     const credential = GoogleAuthProvider.credential(idToken);
     const cred = await signInWithCredential(auth, credential);
+    const totpOk = await ensureGoogleAuthenticatorVerified({
+      uid: cred.user.uid,
+      email: cred.user.email,
+      displayName: cred.user.displayName,
+    });
+    if (!totpOk) {
+      clearGoogleAuthenticatorSession();
+      await signOut(auth).catch(() => {});
+      const totpErr = new Error(
+        'Autenticação em duas etapas com o Google Autenticador obrigatória para entrar no site.'
+      ) as Error & { code?: string };
+      totpErr.code = 'auth/totp-cancelled';
+      throw totpErr;
+    }
+
     const session = await syncFirebaseUserToSession(cred.user);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('notmediawiki:admin-login', { detail: { user: session } }));
     }
     return session;
   } catch (err) {
-    console.error('Google Credential Sign-In Error:', err);
+    if ((err as any)?.code !== 'auth/totp-cancelled') {
+      console.error('Google Credential Sign-In Error:', err);
+    }
     throw err;
   }
 }
@@ -478,6 +666,8 @@ export async function fetchUsersFromFirestore(): Promise<UserSession[]> {
         provider: data.provider || (isGoogle ? 'google.com' : undefined),
         lastLoginAt: data.lastLoginAt || undefined,
         syncedToCloudAt: data.syncedToCloudAt || undefined,
+        totpEnabled: Boolean(data.totpEnabled),
+        totpEnrolledAt: data.totpEnrolledAt || undefined,
       });
     });
     return users;
@@ -536,6 +726,7 @@ export async function syncAllUsersWithFirestore(): Promise<{
  */
 export async function logoutGoogle(): Promise<void> {
   clearMarioRecaptchaProof();
+  clearGoogleAuthenticatorSession();
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('notmediawiki:admin-logout'));
   }

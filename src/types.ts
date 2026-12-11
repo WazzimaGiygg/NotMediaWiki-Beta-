@@ -158,6 +158,20 @@ export interface UserSession {
   negativeVotesReceived?: number;
   lastLoginAt?: string;
   syncedToCloudAt?: string;
+  totpEnabled?: boolean;
+  totpEnrolledAt?: string;
+}
+
+export interface UserTotpSecretRecord {
+  userId: string;
+  enabled: boolean;
+  secretBase32: string;
+  issuer: string;
+  accountLabel: string;
+  backupCodeHashes: string[];
+  enrolledAt: string;
+  lastVerifiedAt: string;
+  updatedAt: string;
 }
 
 export interface UserBoxItem {

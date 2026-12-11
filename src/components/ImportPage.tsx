@@ -60,7 +60,9 @@ export const ImportPage: React.FC<ImportPageProps> = ({
       await api.switchUser(serverUser.id).catch(() => {});
       onUserChanged?.(serverUser);
     } catch (err: any) {
-      if (err?.code !== 'auth/recaptcha-cancelled') {
+      if (err?.code === 'auth/totp-cancelled') {
+        setLoginError('Conclua a verificação com o Google Autenticador para entrar no site.');
+      } else if (err?.code !== 'auth/recaptcha-cancelled') {
         setLoginError(err?.message || 'Não foi possível autenticar via Google.');
       }
     } finally {

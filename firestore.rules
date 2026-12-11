@@ -1004,6 +1004,43 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidCheckUserEntityId(logId);
     }
 
+    function isValidUserTotpSecret(data, userId) {
+      return data.keys().hasOnly([
+          'userId', 'enabled', 'secretBase32', 'issuer', 'accountLabel',
+          'backupCodeHashes', 'enrolledAt', 'lastVerifiedAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'userId', 'enabled', 'secretBase32', 'issuer', 'accountLabel',
+          'backupCodeHashes', 'enrolledAt', 'lastVerifiedAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.enabled is bool
+        && data.secretBase32 is string && data.secretBase32.size() >= 16 && data.secretBase32.size() <= 64 && data.secretBase32.matches('^[A-Z2-7]{16,64}$')
+        && data.issuer is string && data.issuer.size() > 0 && data.issuer.size() <= 64
+        && data.accountLabel is string && data.accountLabel.size() > 0 && data.accountLabel.size() <= 255
+        && data.backupCodeHashes is list && data.backupCodeHashes.size() <= 10
+        && (data.backupCodeHashes.size() == 0 || (data.backupCodeHashes[0] is string && data.backupCodeHashes[0].size() == 64))
+        && data.enrolledAt is string && data.enrolledAt.size() > 0 && data.enrolledAt.size() <= 64
+        && data.lastVerifiedAt is string && data.lastVerifiedAt.size() > 0 && data.lastVerifiedAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    match /user_totp_secrets/{userId} {
+      allow get: if isAuthenticated() && isValidCheckUserEntityId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isAuthenticated()
+        && isValidCheckUserEntityId(userId)
+        && isOwner(userId)
+        && isValidUserTotpSecret(request.resource.data, userId);
+      allow update: if isAuthenticated()
+        && isValidCheckUserEntityId(userId)
+        && isOwner(userId)
+        && isValidUserTotpSecret(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.enrolledAt == resource.data.enrolledAt;
+      allow delete: if isValidCheckUserEntityId(userId) && (isOwner(userId) || isAdmin());
+    }
+
     // Default Deny
     match /{document=**} {
       allow read, write: if false;
