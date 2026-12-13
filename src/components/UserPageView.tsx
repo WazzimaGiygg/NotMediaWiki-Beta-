@@ -39,6 +39,7 @@ import {
 import { api } from '../api';
 import { clientParsoid } from '../services/parsoid';
 import { buildInfoboxUserWikitext, hasInfoboxInWikitext } from '../utils/infoboxUser';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { InfoboxTutorialPanel } from './InfoboxTutorialPanel';
 import {
   fetchUserPageFromFirestore,
@@ -685,7 +686,7 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
                 <div className="space-y-4">
                   <div
                     className="wiki-content text-justify max-w-none text-sm text-slate-800 dark:text-slate-200 leading-relaxed bg-slate-50/50 dark:bg-slate-800/30 p-5 rounded-lg border border-slate-100 dark:border-slate-800 overflow-hidden"
-                    dangerouslySetInnerHTML={{ __html: parsedHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(parsedHtml) }}
                   />
                   {/* Summary of User Contributions & Recent Changes link directly visible on user profile */}
                   <div

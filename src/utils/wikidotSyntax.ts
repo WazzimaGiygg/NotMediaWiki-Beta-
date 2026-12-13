@@ -43,8 +43,7 @@ function compactHtml(html: string): string {
 }
 
 function formatWikidotBody(rawBody: string): string {
-  return rawBody
-    .trim()
+  return escapeHtmlText(rawBody.trim())
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\n+/g, '<br/>');
 }
@@ -193,7 +192,7 @@ export function expandWikidotSyntax(wikitext: string): string {
       return compactHtml(
         `<details class="wiki-wikidot-collapsible not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/75 dark:bg-slate-900/65 font-sans text-xs overflow-hidden" data-wikidot="collapsible">
           <summary class="px-3.5 py-2 font-semibold text-blue-700 dark:text-blue-400 bg-slate-100/90 dark:bg-slate-800/80 cursor-pointer select-none hover:bg-slate-200/60 dark:hover:bg-slate-700/60 transition-colors">${escapeHtmlText(showLabel)}</summary>
-          <div class="p-3.5 text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-200 dark:border-slate-800">${body.trim().replace(/\n+/g, '<br/>')}</div>
+          <div class="p-3.5 text-slate-700 dark:text-slate-300 leading-relaxed border-t border-slate-200 dark:border-slate-800">${formatWikidotBody(body)}</div>
         </details>`
       );
     });
@@ -208,14 +207,14 @@ export function expandWikidotSyntax(wikitext: string): string {
         tabs.push({ title: rawTitle || `Aba ${tabs.length + 1}`, content: m[2].trim() });
       }
       if (tabs.length === 0) {
-        return `<div class="wiki-wikidot-tabview not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-xs font-sans" data-wikidot="tabview">${inner.trim()}</div>`;
+        return `<div class="wiki-wikidot-tabview not-prose my-4 rounded-lg border border-slate-200 dark:border-slate-800 p-4 text-xs font-sans" data-wikidot="tabview">${escapeHtmlText(inner.trim())}</div>`;
       }
       const sectionsHtml = tabs
         .map(
           (t, idx) =>
             `<details ${idx === 0 ? 'open' : ''} class="border-b border-slate-200 dark:border-slate-800 last:border-0">
               <summary class="px-3.5 py-2 text-xs font-semibold text-slate-800 dark:text-slate-200 bg-slate-100/80 dark:bg-slate-800/80 cursor-pointer select-none hover:bg-slate-200/70 dark:hover:bg-slate-700/70">${escapeHtmlText(t.title)}</summary>
-              <div class="p-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-slate-900/60">${t.content.replace(/\n+/g, '<br/>')}</div>
+              <div class="p-3.5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-slate-900/60">${formatWikidotBody(t.content)}</div>
             </details>`
         )
         .join('');
@@ -304,6 +303,7 @@ export function expandWikidotSyntax(wikitext: string): string {
     // 10. [[size ...]]...[[/size]] and [[span class="..."]]...[[/span]]
     out = out.replace(/\[\[size\s+([^\]]+)\]\]([\s\S]*?)\[\[\/size\]\]/gi, (_, rawSize, body) => {
       const safeSize = rawSize.trim().replace(/[^a-zA-Z0-9.%-]/g, '');
+      const validCssSize = /^\d{1,3}(?:\.\d{1,2})?(?:px|em|rem|%)$/i.test(safeSize) ? safeSize : 'inherit';
       const sizeClass =
         safeSize === 'larger' || safeSize === 'large'
           ? 'text-base'
@@ -311,14 +311,14 @@ export function expandWikidotSyntax(wikitext: string): string {
           ? 'text-xs'
           : '';
       return sizeClass
-        ? `<span class="wiki-wikidot-size ${sizeClass}" data-wikidot="size">${body}</span>`
-        : `<span class="wiki-wikidot-size" style="font-size:${escapeHtmlAttr(safeSize || 'inherit')}" data-wikidot="size">${body}</span>`;
+        ? `<span class="wiki-wikidot-size ${sizeClass}" data-wikidot="size">${escapeHtmlText(body)}</span>`
+        : `<span class="wiki-wikidot-size" style="font-size:${escapeHtmlAttr(validCssSize)}" data-wikidot="size">${escapeHtmlText(body)}</span>`;
     });
 
     out = out.replace(/\[\[span(?:\s+([^\]]*))?\]\]([\s\S]*?)\[\[\/span\]\]/gi, (_, rawAttrs, body) => {
       const attrs = parseWikidotAttrs(rawAttrs || '');
       const safeCls = sanitizeSafeClasses(attrs.class || '');
-      return `<span class="wiki-wikidot-span ${safeCls}" data-wikidot="span">${body}</span>`;
+      return `<span class="wiki-wikidot-span ${safeCls}" data-wikidot="span">${escapeHtmlText(body)}</span>`;
     });
 
     // Restore protected [[code]] blocks

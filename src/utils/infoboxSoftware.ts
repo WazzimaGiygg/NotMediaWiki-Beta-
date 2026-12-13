@@ -200,6 +200,76 @@ export const INFOBOX_LABEL_MAP: Record<string, string> = {
   interesses: 'Interesses',
   github: 'GitHub',
   social: 'Rede Social',
+  // Novos parâmetros de Infocaixas enciclopédicas
+  constelacao: 'Constelação',
+  constelação: 'Constelação',
+  tipo_espectral: 'Tipo espectral',
+  magnitude: 'Magnitude aparente',
+  distancia: 'Distância',
+  distância: 'Distância',
+  massa: 'Massa',
+  diametro: 'Diâmetro',
+  diâmetro: 'Diâmetro',
+  descoberta: 'Descoberta',
+  classe: 'Classe terapêutica',
+  formula: 'Fórmula química',
+  fórmula: 'Fórmula química',
+  vias: 'Vias de administração',
+  meia_vida: 'Meia-vida',
+  atccode: 'Código ATC',
+  jurisdicao: 'Jurisdição',
+  jurisdição: 'Jurisdição',
+  criacao: 'Criação',
+  criação: 'Criação',
+  sede: 'Sede',
+  dirigente: 'Dirigente',
+  assinatura: 'Assinatura',
+  vigor: 'Entrada em vigor',
+  signatarios: 'Signatários',
+  signatários: 'Signatários',
+  numero: 'Número oficial',
+  número: 'Número oficial',
+  aprovacao: 'Promulgação',
+  aprovação: 'Promulgação',
+  vigencia: 'Vigência',
+  vigência: 'Vigência',
+  ementa: 'Ementa',
+  proprietario: 'Proprietário',
+  proprietário: 'Proprietário',
+  nucleo: 'Núcleo (Kernel)',
+  núcleo: 'Núcleo (Kernel)',
+  interface: 'Interface gráfica',
+  apresentador: 'Apresentador(es)',
+  estreia: 'Estreia',
+  distribuicao: 'Distribuição',
+  distribuição: 'Distribuição',
+  personagens: 'Personagens',
+  cultura: 'Cultura',
+  periodo: 'Período / Datação',
+  período: 'Período / Datação',
+  escavacoes: 'Escavações',
+  escavações: 'Escavações',
+  patrimonio: 'Patrimônio',
+  patrimônio: 'Patrimônio',
+  federacao: 'Federação',
+  federação: 'Federação',
+  equipamento: 'Equipamento',
+  olimpico: 'Status olímpico',
+  olímpico: 'Status olímpico',
+  altura: 'Altura',
+  alcance: 'Alcance luminoso',
+  construcao: 'Construção',
+  construção: 'Construção',
+  automatizado: 'Automatizado',
+  estilo: 'Tipologia / Estilo',
+  arquiteto: 'Arquiteto / Escultor',
+  arquitetos: 'Arquitetos',
+  inauguracao: 'Inauguração',
+  inauguração: 'Inauguração',
+  clima: 'Clima',
+  biodiversidade: 'Biodiversidade',
+  ameacas: 'Ameaças',
+  ameaças: 'Ameaças',
 };
 
 export function getInfoboxFieldLabel(rawKey: string): string {
@@ -260,13 +330,14 @@ function escapeHtmlAttr(str: string): string {
   return str
     .replace(/&/g, '&amp;')
     .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 }
 
 /**
  * Formats an Infobox row value, converting wikilinks, bracketed external links,
- * bare URLs, and email addresses into safe clickable HTML links.
+ * bare URLs, and email addresses into safe clickable HTML links while escaping untrusted HTML.
  */
 export function formatInfoboxFieldValue(
   rawKey: string,
@@ -290,20 +361,39 @@ export function formatInfoboxFieldValue(
     return `<a href="${escapeHtmlAttr(targetHref)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline break-all">${escapeHtmlAttr(displayLabel)}</a>`;
   }
 
-  // Inline wikilinks and bracketed external links + inline emails
-  let formatted = trimmed
-    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_: string, target: string, label?: string) => label || target)
-    .replace(/\[(https?:\/\/[^\s\]]+)\s+([^\]]+)\]/g, (_: string, url: string, text: string) => {
+  // Mask safe generated links so remaining arbitrary HTML is escaped safely
+  const safeTokens: string[] = [];
+  const maskToken = (html: string): string => {
+    const idx = safeTokens.length;
+    safeTokens.push(html);
+    return `@@INFOBOX_TOK_${idx}@@`;
+  };
+
+  let working = trimmed
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_: string, target: string, label?: string) =>
+      escapeHtmlAttr((label || target).trim())
+    )
+    .replace(/\[(https?:\/\/[^\s\]"'<>]+)\s+([^\]]+)\]/g, (_: string, url: string, text: string) => {
       const targetHref = wrapExternal ? wrapExternal(url) : url;
-      return `<a href="${escapeHtmlAttr(targetHref)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline">${text}</a>`;
+      return maskToken(
+        `<a href="${escapeHtmlAttr(targetHref)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline">${escapeHtmlAttr(text.trim())}</a>`
+      );
     });
 
   if (['email', 'e-mail', 'contact_email', 'contato'].includes(normalizedKey)) {
-    formatted = formatted.replace(
+    working = working.replace(
       /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g,
-      '<a href="mailto:$1" class="text-blue-600 dark:text-blue-400 underline break-all">$1</a>'
+      (_: string, emailMatch: string) => {
+        const safeEmail = escapeHtmlAttr(emailMatch);
+        return maskToken(
+          `<a href="mailto:${safeEmail}" class="text-blue-600 dark:text-blue-400 underline break-all">${safeEmail}</a>`
+        );
+      }
     );
   }
 
-  return formatted;
+  const escapedRemainder = escapeHtmlAttr(working);
+  return escapedRemainder.replace(/@@INFOBOX_TOK_(\d+)@@/g, (_: string, idxStr: string) => {
+    return safeTokens[Number(idxStr)] ?? '';
+  });
 }

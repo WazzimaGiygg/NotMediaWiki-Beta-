@@ -22,6 +22,14 @@ export const PARSOID_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowedSchemes: ['http', 'https', 'mailto'],
 };
 
+const escapeServerHtml = (str: string): string =>
+  String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export interface TocItem {
   id: string;
   level: number;
@@ -236,14 +244,14 @@ export class ParsoidService {
       const infoboxTitle = titleRow?.value.trim() || pageTitle;
 
       let infoboxHtml = `<aside class="infobox float-right clear-right ml-6 mb-4 w-72 md:w-80 border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 rounded p-4 text-sm shadow-sm">`;
-      infoboxHtml += `<div class="font-bold text-center text-base pb-2 mb-3 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">${infoboxTitle}</div>`;
+      infoboxHtml += `<div class="font-bold text-center text-base pb-2 mb-3 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">${escapeServerHtml(infoboxTitle)}</div>`;
 
       if (logoRow && /^(https?:\/\/|\/assets\/)/i.test(logoRow.value.trim())) {
-        const safeSrc = logoRow.value.trim().replace(/"/g, '&quot;');
+        const safeSrc = escapeServerHtml(logoRow.value.trim());
         infoboxHtml += `<div class="mb-3 flex flex-col items-center gap-1.5 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">`;
-        infoboxHtml += `<img src="${safeSrc}" alt="${infoboxTitle.replace(/"/g, '&quot;')}" class="max-h-24 w-auto object-contain rounded" />`;
+        infoboxHtml += `<img src="${safeSrc}" alt="${escapeServerHtml(infoboxTitle)}" class="max-h-24 w-auto object-contain rounded" />`;
         if (captionRow) {
-          infoboxHtml += `<span class="text-[11px] text-slate-500 dark:text-slate-400 text-center">${captionRow.value.trim()}</span>`;
+          infoboxHtml += `<span class="text-[11px] text-slate-500 dark:text-slate-400 text-center">${escapeServerHtml(captionRow.value.trim())}</span>`;
         }
         infoboxHtml += `</div>`;
       }
@@ -254,19 +262,28 @@ export class ParsoidService {
         if (['name', 'nome', 'logo', 'image', 'imagem', 'caption', 'legenda'].includes(lowerKey)) continue;
         if (!row.value || !row.value.trim()) continue;
 
-        const prettyKey = labelMap[lowerKey] || row.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const prettyKey = escapeServerHtml(labelMap[lowerKey] || row.key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()));
         const trimmedVal = row.value.trim();
         let formattedVal: string;
 
         if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmedVal)) {
-          formattedVal = `<a href="mailto:${trimmedVal}" class="text-blue-600 dark:text-blue-400 underline break-all">${trimmedVal}</a>`;
+          const safeEmail = escapeServerHtml(trimmedVal);
+          formattedVal = `<a href="mailto:${safeEmail}" class="text-blue-600 dark:text-blue-400 underline break-all">${safeEmail}</a>`;
         } else if (/^https?:\/\/[^\s<>"']+$/i.test(trimmedVal)) {
           const display = trimmedVal.replace(/^https?:\/\//i, '').replace(/\/$/, '');
-          formattedVal = `<a href="${trimmedVal}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline break-all">${display}</a>`;
+          formattedVal = `<a href="${escapeServerHtml(trimmedVal)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline break-all">${escapeServerHtml(display)}</a>`;
         } else {
-          formattedVal = trimmedVal
-            .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => label || target)
-            .replace(/\[(https?:\/\/[^\s\]]+)\s+([^\]]+)\]/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline">$2</a>');
+          const linkTokens: string[] = [];
+          const masked = trimmedVal
+            .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, target, label) => escapeServerHtml((label || target).trim()))
+            .replace(/\[(https?:\/\/[^\s\]"'<>]+)\s+([^\]]+)\]/g, (_, url, text) => {
+              const idx = linkTokens.length;
+              linkTokens.push(
+                `<a href="${escapeServerHtml(url)}" target="_blank" rel="noopener noreferrer" class="text-blue-600 dark:text-blue-400 underline">${escapeServerHtml(text)}</a>`
+              );
+              return `@@SRV_INFOBOX_TOK_${idx}@@`;
+            });
+          formattedVal = escapeServerHtml(masked).replace(/@@SRV_INFOBOX_TOK_(\d+)@@/g, (_, idx) => linkTokens[Number(idx)] || '');
         }
 
         infoboxHtml += `<tr class="border-b border-slate-100 dark:border-slate-800/60"><th class="text-left font-semibold py-1.5 pr-2 align-top text-slate-700 dark:text-slate-300 w-2/5">${prettyKey}</th><td class="py-1.5 text-slate-600 dark:text-slate-400 break-words">${formattedVal}</td></tr>`;
@@ -358,15 +375,15 @@ export class ParsoidService {
 
       // If user link
       if (linkTarget.startsWith('User:')) {
-        return `<a href="#/user/${encodeURIComponent(linkTarget.replace('User:', ''))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${displayLabel}</a>`;
+        return `<a href="#/user/${encodeURIComponent(linkTarget.replace('User:', ''))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${escapeServerHtml(displayLabel)}</a>`;
       }
-      return `<a href="#/wiki/${encodeURIComponent(linkTarget.replace(/ /g, '_'))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${displayLabel}</a>`;
+      return `<a href="#/wiki/${encodeURIComponent(linkTarget.replace(/ /g, '_'))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${escapeServerHtml(displayLabel)}</a>`;
     });
 
     // 8. External Links: [http://... Anchor text]
-    processed = processed.replace(/\[(https?:\/\/[^\s]+)\s+([^\]]+)\]/g, (_, url, text) => {
+    processed = processed.replace(/\[(https?:\/\/[^\s"'<>]+)\s+([^\]]+)\]/g, (_, url, text) => {
       externalLinks.push(url);
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="external-link text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5">${text} <span class="text-[10px] text-slate-400">↗</span></a>`;
+      return `<a href="${escapeServerHtml(url)}" target="_blank" rel="noopener noreferrer" class="external-link text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5">${escapeServerHtml(text)} <span class="text-[10px] text-slate-400">↗</span></a>`;
     });
 
     // 9. Unordered & Ordered Lists

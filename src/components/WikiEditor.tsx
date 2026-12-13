@@ -23,6 +23,7 @@ import {
   ExpectedTemplateParamInfo,
 } from '../services/templateService';
 import { enhanceCodeBlocks } from '../utils/syntaxHighlighter';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { INFOBOX_SOFTWARE_FIELDS, buildInfoboxSoftwareWikitext } from '../utils/infoboxSoftware';
 import { InfoboxTutorialPanel } from './InfoboxTutorialPanel';
 import { ArticleFootnotes } from './ArticleFootnotes';
@@ -1882,7 +1883,11 @@ export const WikiEditor: React.FC<WikiEditorProps> = ({
                   <div
                     ref={previewRef}
                     className="wiki-content text-justify prose max-w-none text-slate-800 font-serif text-sm leading-relaxed"
-                    dangerouslySetInnerHTML={{ __html: previewHtml || '<p class="text-slate-400 italic">No content to render</p>' }}
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeWikiHtml(
+                        previewHtml || '<p class="text-slate-400 italic">No content to render</p>'
+                      ),
+                    }}
                   />
                   {isParsoidEnabled && isCiteEnabled && (
                     <ArticleFootnotes

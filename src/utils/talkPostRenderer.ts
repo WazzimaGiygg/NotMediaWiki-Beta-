@@ -1,4 +1,5 @@
 import { clientParsoid } from '../services/parsoid';
+import { sanitizeWikiHtml } from './htmlSanitizer';
 
 /**
  * Sanitiza HTML gerado para mensagens na página de discussão do usuário,
@@ -6,13 +7,7 @@ import { clientParsoid } from '../services/parsoid';
  * sem permitir execução de scripts ou atributos perigosos.
  */
 export function sanitizeTalkHtml(html: string): string {
-  if (!html) return '';
-  return html
-    .replace(/<\s*(script|iframe|object|embed|style|link|meta|form|base)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '')
-    .replace(/<\s*(script|iframe|object|embed|style|link|meta|form|base)\b[^>]*\/?>/gi, '')
-    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
-    .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2')
-    .replace(/(href|src)\s*=\s*(["'])\s*data:text\/html[^"']*\2/gi, '$1=$2#$2');
+  return sanitizeWikiHtml(html);
 }
 
 /**

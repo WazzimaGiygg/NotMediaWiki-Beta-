@@ -59,10 +59,13 @@ export function createExpressApp() {
       'Content-Security-Policy',
       "frame-ancestors 'self' https://aistudio.google.com https://*.aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog https://*.gstatic.com https://*.withgoogle.com https://*.run.app http://localhost:* http://127.0.0.1:*"
     );
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
     next();
   });
 
-  // 3. CORS restricted to APP_URL and local dev
+  // 3. CORS restrito ao APP_URL, domínios oficiais wazzimagiygg.com e previews autorizados
   const allowedOrigins = [
     process.env.APP_URL,
     'http://localhost:3000',
@@ -71,19 +74,40 @@ export function createExpressApp() {
     'https://wazzimagiygg.com',
   ].filter(Boolean) as string[];
 
+  const isOriginAllowed = (origin: string): boolean => {
+    if (allowedOrigins.includes(origin)) return true;
+    try {
+      const parsed = new URL(origin);
+      const hostname = parsed.hostname.toLowerCase();
+      if (
+        (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+        (hostname === 'localhost' || hostname === '127.0.0.1')
+      ) {
+        return true;
+      }
+      if (parsed.protocol === 'https:') {
+        return (
+          hostname === 'wazzimagiygg.com' ||
+          hostname.endsWith('.wazzimagiygg.com') ||
+          hostname.endsWith('.run.app') ||
+          hostname.endsWith('.vercel.app')
+        );
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow requests with no origin (e.g. server-to-server or mobile apps)
+        // Allow requests with no origin (e.g. server-to-server, same-origin or supertest)
         if (!origin) return callback(null, true);
-        const isAllowed =
-          allowedOrigins.some(ao => origin.startsWith(ao) || origin.endsWith('.run.app') || origin.endsWith('.vercel.app')) ||
-          origin.includes('localhost');
-        if (isAllowed) {
-          callback(null, true);
-        } else {
-          callback(null, true); // Fallback gracefully while setting standard headers
+        if (isOriginAllowed(origin)) {
+          return callback(null, true);
         }
+        return callback(null, false);
       },
       credentials: true,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],

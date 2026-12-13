@@ -6,7 +6,7 @@ import {
   UserAbuseAudit,
   UserSession,
 } from '../types';
-import { db } from '../firebase';
+import { auth, db } from '../firebase';
 import { collection, doc, setDoc } from 'firebase/firestore';
 import { antiVandalismBot } from '../extensions/bots/bots/AntiVandalismBot';
 import { citationCheckerBot } from '../extensions/bots/bots/CitationCheckerBot';
@@ -123,9 +123,18 @@ export class BotExecutionService {
 
     // 7. Backend Cloud Functions (Fase 2 / Fase 3) -> Executa lógica pesada no servidor
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (auth?.currentUser && typeof auth.currentUser.getIdToken === 'function') {
+        try {
+          const token = await auth.currentUser.getIdToken();
+          if (token) headers.Authorization = `Bearer ${token}`;
+        } catch {
+          // non-fatal
+        }
+      }
       const res = await fetch('/api/v1/bots/scan', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           articles: targets.map(t => ({ slug: t.slug, title: t.title, wikitext: t.wikitext })),
           selectedBots: selected,
@@ -372,9 +381,18 @@ export class BotExecutionService {
     this.saveAudits();
 
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (auth?.currentUser && typeof auth.currentUser.getIdToken === 'function') {
+        try {
+          const token = await auth.currentUser.getIdToken();
+          if (token) headers.Authorization = `Bearer ${token}`;
+        } catch {
+          // non-fatal
+        }
+      }
       const res = await fetch('/api/v1/bots/audit-user', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify({
           userId: user.id,
           username: user.username,

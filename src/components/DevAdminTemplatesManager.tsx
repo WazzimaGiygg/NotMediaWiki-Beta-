@@ -26,6 +26,7 @@ import { Article, UserSession } from '../types';
 import { api } from '../api';
 import { FIRESTORE_DATABASE_ID } from '../firebaseConfig';
 import { clientParsoid } from '../services/parsoid';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { normalizeTemplateIdentity, templateService } from '../services/templateService';
 import {
   BUILTIN_MEDIAWIKI_TEMPLATES,
@@ -1239,7 +1240,7 @@ ${def.exampleWikitext.replace(def.name, safeName)}
                 <div
                   data-testid="devadmin-tpl-live-preview"
                   className="wiki-content p-4 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-x-auto flow-root min-h-[110px]"
-                  dangerouslySetInnerHTML={{ __html: parsedPreview.html }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(parsedPreview.html) }}
                 />
               </div>
             </div>

@@ -32,6 +32,7 @@ import { computeSideBySideDiff, DiffWordChunk } from '../utils/diffHelper';
 import { buildArticleDiffHash } from '../utils/diffLinks';
 import { WikiReportModal } from './WikiReportModal';
 import { buildHistoryReportData } from '../utils/reportGenerator';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 
 export interface ArticleHistoryProps {
   slug: string;
@@ -527,7 +528,7 @@ export const ArticleHistory: React.FC<ArticleHistoryProps> = ({
             ) : (
               <article
                 className="wiki-content text-justify prose max-w-none text-slate-800 dark:text-slate-200 leading-relaxed font-serif text-sm"
-                dangerouslySetInnerHTML={{ __html: previewHtml }}
+                dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(previewHtml) }}
               />
             )}
           </div>

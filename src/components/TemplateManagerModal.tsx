@@ -23,6 +23,7 @@ import {
   buildTemplateInvocationWikitext,
 } from '../data/defaultTemplates';
 import { clientParsoid } from '../services/parsoid';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { templateService } from '../services/templateService';
 import { parseTitle } from '../utils/namespaces';
 import {
@@ -408,7 +409,7 @@ export const TemplateManagerModal: React.FC<TemplateManagerModalProps> = ({
                 </div>
                 <div
                   className="wiki-content p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flow-root"
-                  dangerouslySetInnerHTML={{ __html: newTemplateLivePreviewHtml }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(newTemplateLivePreviewHtml) }}
                 />
               </div>
             )}
@@ -639,7 +640,7 @@ export const TemplateManagerModal: React.FC<TemplateManagerModalProps> = ({
                       <div
                         className="wiki-content p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-x-auto flow-root"
                         data-testid="template-live-preview"
-                        dangerouslySetInnerHTML={{ __html: livePreviewHtml }}
+                        dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(livePreviewHtml) }}
                       />
                     </div>
 

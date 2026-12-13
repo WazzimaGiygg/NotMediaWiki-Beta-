@@ -12,6 +12,8 @@ import {
   normalizeCategoryName,
 } from '../utils/wikiCategories';
 
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
+
 import { TemplateDiagnostic } from '../types';
 
 export interface ParsoidParseOptions extends ServiceTemplateExpansionOptions {
@@ -371,14 +373,14 @@ export class ClientParsoidService {
       const infoboxTitle = titleRow?.value.trim() || pageTitle;
 
       let infoboxHtml = `<aside class="infobox float-right clear-right ml-6 mb-4 w-72 md:w-80 border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/80 rounded p-4 text-sm shadow-sm">`;
-      infoboxHtml += `<div class="font-bold text-center text-base pb-2 mb-3 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">${infoboxTitle}</div>`;
+      infoboxHtml += `<div class="font-bold text-center text-base pb-2 mb-3 border-b border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100">${escapeAttrAndText(infoboxTitle)}</div>`;
 
       if (logoRow && /^(https?:\/\/|\/assets\/)/i.test(logoRow.value.trim())) {
-        const safeSrc = logoRow.value.trim().replace(/"/g, '&quot;');
+        const safeSrc = escapeAttrAndText(logoRow.value.trim());
         infoboxHtml += `<div class="mb-3 flex flex-col items-center gap-1.5 pb-2 border-b border-slate-200/70 dark:border-slate-800/70">`;
-        infoboxHtml += `<img src="${safeSrc}" alt="${infoboxTitle.replace(/"/g, '&quot;')}" class="max-h-24 w-auto object-contain rounded" />`;
+        infoboxHtml += `<img src="${safeSrc}" alt="${escapeAttrAndText(infoboxTitle)}" class="max-h-24 w-auto object-contain rounded" />`;
         if (captionRow) {
-          infoboxHtml += `<span class="text-[11px] text-slate-500 dark:text-slate-400 text-center">${captionRow.value.trim()}</span>`;
+          infoboxHtml += `<span class="text-[11px] text-slate-500 dark:text-slate-400 text-center">${escapeAttrAndText(captionRow.value.trim())}</span>`;
         }
         infoboxHtml += `</div>`;
       }
@@ -389,7 +391,7 @@ export class ClientParsoidService {
         if (['name', 'nome', 'logo', 'image', 'imagem', 'caption', 'legenda'].includes(lowerKey)) continue;
         if (!row.value || !row.value.trim()) continue;
 
-        const prettyKey = getInfoboxFieldLabel(row.key);
+        const prettyKey = escapeAttrAndText(getInfoboxFieldLabel(row.key));
         const formattedVal = formatInfoboxFieldValue(row.key, row.value, wrapExternalUrl);
 
         infoboxHtml += `<tr class="border-b border-slate-100 dark:border-slate-800/60"><th class="text-left font-semibold py-1.5 pr-2 align-top text-slate-700 dark:text-slate-300 w-2/5">${prettyKey}</th><td class="py-1.5 text-slate-600 dark:text-slate-400 break-words">${formattedVal}</td></tr>`;
@@ -582,22 +584,22 @@ export class ClientParsoidService {
       }
 
       if (linkTarget.startsWith('User:')) {
-        return `<a href="#/user/${encodeURIComponent(linkTarget.replace('User:', ''))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${displayLabel}</a>`;
+        return `<a href="#/user/${encodeURIComponent(linkTarget.replace('User:', ''))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${escapeAttrAndText(displayLabel)}</a>`;
       }
-      return `<a href="#/wiki/${encodeURIComponent(linkTarget.replace(/ /g, '_'))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${displayLabel}</a>`;
+      return `<a href="#/wiki/${encodeURIComponent(linkTarget.replace(/ /g, '_'))}" class="wiki-link text-blue-700 dark:text-blue-400 hover:underline font-medium">${escapeAttrAndText(displayLabel)}</a>`;
     });
 
     // 8. External Links: [http://... Anchor text] and [http://...]
-    processed = processed.replace(/\[(https?:\/\/[^\s]+)\s+([^\]]+)\]/g, (_, url, text) => {
+    processed = processed.replace(/\[(https?:\/\/[^\s"'<>]+)\s+([^\]]+)\]/g, (_, url, text) => {
       externalLinks.push(url);
-      const safeUrl = wrapExternalUrl(url);
-      return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="external-link text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5">${text} <span class="text-[10px] text-slate-400">↗</span></a>`;
+      const safeUrl = escapeAttrAndText(wrapExternalUrl(url));
+      return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="external-link text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5">${escapeAttrAndText(text)} <span class="text-[10px] text-slate-400">↗</span></a>`;
     });
 
-    processed = processed.replace(/\[(https?:\/\/[^\s\]]+)\]/g, (_, url) => {
+    processed = processed.replace(/\[(https?:\/\/[^\s\]"'<>]+)\]/g, (_, url) => {
       externalLinks.push(url);
-      const safeUrl = wrapExternalUrl(url);
-      return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="external-link text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5">${url} <span class="text-[10px] text-slate-400">↗</span></a>`;
+      const safeUrl = escapeAttrAndText(wrapExternalUrl(url));
+      return `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="external-link text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-0.5">${escapeAttrAndText(url)} <span class="text-[10px] text-slate-400">↗</span></a>`;
     });
 
     // 9. Unordered & Ordered Lists
@@ -639,7 +641,9 @@ export class ClientParsoidService {
     // to be rendered as dynamic, accessible numbered footnotes by the ArticleFootnotes component.
     // If the article ended with a standalone '== References ==' or '== Referências ==' heading,
     // we convert it to an anchor target so ArticleFootnotes renders the complete interactive section.
-    finalHtml = finalHtml.replace(/<h2 id="(?:references|referencias)"[^>]*>[\s\S]*?<\/h2>\s*$/i, '');
+    finalHtml = sanitizeWikiHtml(
+      finalHtml.replace(/<h2 id="(?:references|referencias)"[^>]*>[\s\S]*?<\/h2>\s*$/i, '')
+    );
 
     const parseTimeMs = Math.round((performance.now() - startTime) * 100) / 100;
 

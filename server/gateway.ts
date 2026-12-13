@@ -287,13 +287,13 @@ gatewayRouter.post('/parsoid/parse', (req: Request, res: Response) => {
 });
 
 gatewayRouter.post('/parsoid/tokenize', (req: Request, res: Response) => {
-  const { wikitext } = req.body;
-  if (!wikitext || typeof wikitext !== 'string') {
-    return res.status(400).json({ error: 'Campo wikitext é obrigatório' });
+  const parsed = parsoidParseSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ error: 'Campo wikitext é obrigatório e deve ter no máximo 200.000 caracteres' });
   }
 
   try {
-    const tokens = parsoidService.tokenize(wikitext);
+    const tokens = parsoidService.tokenize(parsed.data.wikitext);
     res.json({ tokens });
   } catch {
     res.status(500).json({ error: 'Erro interno ao tokenizar wikitext' });
@@ -402,8 +402,17 @@ gatewayRouter.get('/events/stream', (req: Request, res: Response) => {
 // -----------------------------------------------------------------------------
 // 6. CENTRALAUTH & RBAC ROUTES
 // -----------------------------------------------------------------------------
-gatewayRouter.get('/auth/users', (_req: Request, res: Response) => {
-  res.json({ users: centralAuthService.getUsers() });
+gatewayRouter.get('/auth/users', (req: Request, res: Response) => {
+  const isCallerAdmin = Boolean(
+    req.user &&
+      (isSuperAdmin(req.user.email) || ['sysop', 'bureaucrat', 'moderator'].includes(req.user.role || ''))
+  );
+  const users = centralAuthService.getUsers().map(u =>
+    isCallerAdmin || req.user?.id === u.id
+      ? u
+      : { ...u, email: undefined, banReason: undefined }
+  );
+  res.json({ users });
 });
 
 gatewayRouter.get('/auth/me', requireAuth, (req: Request, res: Response) => {
@@ -500,6 +509,16 @@ gatewayRouter.post('/auth/users/upsert', (req: Request, res: Response) => {
 
     if (req.user && !isCallerAdmin && req.user.id !== rawId) {
       return res.status(403).json({ error: 'Você só pode sincronizar o seu próprio perfil' });
+    }
+
+    const existingUser = centralAuthService.getUser(rawId);
+    if (!req.user) {
+      if (existingUser) {
+        return res.status(401).json({ error: 'Autenticação obrigatória para atualizar perfil existente' });
+      }
+      if (typeof body.email === 'string' && isSuperAdmin(body.email)) {
+        return res.status(403).json({ error: 'Não é permitido registrar e-mail administrativo sem autenticação' });
+      }
     }
 
     const user = centralAuthService.upsertUser(
@@ -744,10 +763,10 @@ gatewayRouter.post('/migration/parity-test', requireAuth, (_req: Request, res: R
 // 10. BOT AGENT ROUTES (4.1.1.8T.1 - 4.1.1.E0.1)
 // -----------------------------------------------------------------------------
 
-gatewayRouter.post('/bots/verify-citations', async (req: Request, res: Response) => {
+gatewayRouter.post('/bots/verify-citations', requireAuth, async (req: Request, res: Response) => {
   const { title, wikitext } = req.body || {};
-  if (!wikitext || typeof wikitext !== 'string') {
-    return res.status(400).json({ error: 'Parâmetro wikitext é obrigatório' });
+  if (!wikitext || typeof wikitext !== 'string' || wikitext.length > 200000) {
+    return res.status(400).json({ error: 'Parâmetro wikitext é obrigatório e deve ter no máximo 200.000 caracteres' });
   }
 
   // 4.1.1.WV.1: Análise com Gemini 4 Hydrogen
@@ -851,7 +870,10 @@ ${wikitext.substring(0, 10000)}`;
   });
 });
 
-gatewayRouter.post('/bots/auto-revert', async (req: Request, res: Response) => {
+gatewayRouter.post(
+  '/bots/auto-revert',
+  requireRole('sysop', 'bureaucrat', 'moderator'),
+  async (req: Request, res: Response) => {
   const { articleSlug, targetRevId, reason } = req.body || {};
   if (!articleSlug) {
     return res.status(400).json({ error: 'articleSlug é obrigatório' });
@@ -913,7 +935,7 @@ gatewayRouter.get('/bots/users', (_req: Request, res: Response) => {
   res.json({ users: botEngine.getBotUsers() });
 });
 
-gatewayRouter.post('/bots/users', (req: Request, res: Response) => {
+gatewayRouter.post('/bots/users', requireRole('sysop', 'bureaucrat'), (req: Request, res: Response) => {
   try {
     const user = botEngine.upsertBotUser(req.body);
     res.json({ success: true, user });
@@ -922,7 +944,7 @@ gatewayRouter.post('/bots/users', (req: Request, res: Response) => {
   }
 });
 
-gatewayRouter.delete('/bots/users/:id', (req: Request, res: Response) => {
+gatewayRouter.delete('/bots/users/:id', requireRole('sysop', 'bureaucrat'), (req: Request, res: Response) => {
   const success = botEngine.deleteBotUser(req.params.id);
   res.json({ success });
 });
@@ -933,7 +955,7 @@ gatewayRouter.get('/bots/logs', (_req: Request, res: Response) => {
 });
 
 // Server-Side Heavy Scan Execution (Cloud Functions simulation)
-gatewayRouter.post('/bots/scan', async (req: Request, res: Response) => {
+gatewayRouter.post('/bots/scan', requireAuth, async (req: Request, res: Response) => {
   try {
     const {
       articles,
@@ -994,24 +1016,31 @@ gatewayRouter.post('/bots/scan', async (req: Request, res: Response) => {
 // LGPD Moderation Check (4.1.1.E0.1)
 gatewayRouter.post('/bots/check-lgpd', (req: Request, res: Response) => {
   const { wikitext } = req.body || {};
-  if (typeof wikitext !== 'string') {
-    return res.status(400).json({ error: 'wikitext é obrigatório' });
+  if (typeof wikitext !== 'string' || wikitext.length > 200000) {
+    return res.status(400).json({ error: 'wikitext é obrigatório e deve ter no máximo 200.000 caracteres' });
   }
   const result = botEngine.checkLgpdCompliance(wikitext);
   res.json(result);
 });
 
 // User Abuse Behavior Audit (4.1.1.18C.1)
-gatewayRouter.post('/bots/audit-user', (req: Request, res: Response) => {
+gatewayRouter.post('/bots/audit-user', requireAuth, (req: Request, res: Response) => {
   const { userId, username, action } = req.body || {};
   if (!userId || !username) {
     return res.status(400).json({ error: 'userId e username são obrigatórios' });
+  }
+  const isStaff = Boolean(
+    req.user &&
+      (isSuperAdmin(req.user.email) || ['sysop', 'bureaucrat', 'moderator'].includes(req.user.role || ''))
+  );
+  if (!isStaff && req.user?.id !== userId) {
+    return res.status(403).json({ error: 'Sem permissão para auditar outro usuário' });
   }
   const report = botEngine.auditUserBehavior(userId, username, action);
   res.json({ success: true, report });
 });
 
-gatewayRouter.get('/bots/user-audits', (_req: Request, res: Response) => {
+gatewayRouter.get('/bots/user-audits', requireRole('sysop', 'bureaucrat', 'moderator'), (_req: Request, res: Response) => {
   res.json({ audits: botEngine.getAllUserAudits() });
 });
 

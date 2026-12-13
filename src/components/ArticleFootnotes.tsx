@@ -8,6 +8,7 @@ import {
   formatCitationByStyle,
   exportCitationsAsBibtex,
 } from '../utils/citationParser';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 
 export interface ArticleFootnotesProps {
   ast?: any[];
@@ -396,7 +397,7 @@ export const ArticleFootnotes: React.FC<ArticleFootnotesProps> = ({
                   <>
                     <span
                       className="citation-content"
-                      dangerouslySetInnerHTML={{ __html: cite.formattedHtml }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(cite.formattedHtml) }}
                     />
                     {cite.domain && (
                       <span className="inline-flex items-center gap-1 ml-2 text-[11px] text-slate-400 dark:text-slate-500 font-mono select-none">

@@ -81,13 +81,30 @@ export function isDomainAllowed(urlOrDomain: string, customAllowedList?: string[
 export function wrapExternalUrl(url: string, forceBypassAllowedDomains: boolean = false): string {
   if (!url) return url;
   const trimmed = url.trim();
+  let normalizedSchemeProbe = '';
+  for (let i = 0; i < trimmed.length; i++) {
+    const code = trimmed.charCodeAt(i);
+    if (code <= 0x20 || (code >= 0x7f && code <= 0x9f)) continue;
+    normalizedSchemeProbe += trimmed[i];
+  }
+  normalizedSchemeProbe = normalizedSchemeProbe.toLowerCase();
+
+  // Bloqueia esquemas potencialmente executáveis/perigosos
+  if (
+    normalizedSchemeProbe.startsWith('javascript:') ||
+    normalizedSchemeProbe.startsWith('vbscript:') ||
+    normalizedSchemeProbe.startsWith('data:') ||
+    normalizedSchemeProbe.startsWith('file:') ||
+    normalizedSchemeProbe.startsWith('blob:')
+  ) {
+    return '#';
+  }
 
   // Keep internal router hashes, relative paths, anchors untouched
   if (
     trimmed.startsWith('#') ||
-    trimmed.startsWith('/') ||
-    trimmed.startsWith('mailto:') ||
-    trimmed.startsWith('javascript:')
+    (trimmed.startsWith('/') && !trimmed.startsWith('//')) ||
+    trimmed.startsWith('mailto:')
   ) {
     return trimmed;
   }
@@ -135,5 +152,6 @@ export function wrapExternalUrl(url: string, forceBypassAllowedDomains: boolean 
  */
 export function openExternalUrl(url: string, target: string = '_blank'): void {
   const finalUrl = wrapExternalUrl(url);
+  if (!finalUrl || finalUrl === '#') return;
   window.open(finalUrl, target, 'noopener,noreferrer');
 }

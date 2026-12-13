@@ -28,6 +28,7 @@ import {
 import { Article, UserSession, HomePageMetadata } from '../types';
 import { api } from '../api';
 import { wrapExternalUrl } from '../utils/urlHelper';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import {
   LGPD_INVESTIGATION_SLUG,
   LGPD_INVESTIGATION_PDF_URL,
@@ -459,7 +460,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         <div className="p-4 sm:p-8">
           <div
             className="prose prose-slate max-w-none text-slate-800 leading-relaxed font-sans"
-            dangerouslySetInnerHTML={{ __html: homeMeta.htmlContent }}
+            dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(homeMeta.htmlContent) }}
           />
         </div>
       </section>
@@ -872,7 +873,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <div className="flex-1 w-full min-h-[200px] border border-slate-200 rounded-lg p-4 sm:p-5 overflow-y-auto bg-white shadow-inner">
                     <div
                       className="prose prose-slate max-w-none text-slate-800 text-xs leading-relaxed"
-                      dangerouslySetInnerHTML={{ __html: editingHtml }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(editingHtml) }}
                     />
                   </div>
                 </div>

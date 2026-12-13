@@ -4,6 +4,7 @@ import { auth } from '../firebase';
 import { clientParsoid } from '../services/parsoid';
 import { templateService } from '../services/templateService';
 import { parseFootnoteTagsInHtml } from '../utils/citationParser';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { parseTitle } from '../utils/namespaces';
 import { ArticleFootnotes } from './ArticleFootnotes';
 import { WikiReader } from './WikiReader';
@@ -293,7 +294,7 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
           !highlightDebugEnabled ? 'hide-template-debug-highlights' : ''
         }`.trim()}
         onClick={handleContentClick}
-        dangerouslySetInnerHTML={{ __html: directParsed?.html || '' }}
+        dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(directParsed?.html || '') }}
       />
       {wikitext && isParsoidEnabled && isCiteEnabled && (
         <ArticleFootnotes

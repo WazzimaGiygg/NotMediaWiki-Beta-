@@ -3,6 +3,7 @@ import { BookOpen, Edit3, Clock, Eye, Shield, List, ArrowRight, RefreshCw, Messa
 import { Article, RenderedArticleResponse, TocItem, Revision, UserSession } from '../types';
 import { api } from '../api';
 import { wrapExternalUrl } from '../utils/urlHelper';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { enhanceCodeBlocks } from '../utils/syntaxHighlighter';
 import { ArticleCategories } from './ArticleCategories';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -1379,7 +1380,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                   : 'text-xl leading-loose'
               }`}
               onClick={handleContentClick}
-              dangerouslySetInnerHTML={{ __html: renderedHtml }}
+              dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(renderedHtml) }}
             />
           )}
 

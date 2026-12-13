@@ -550,8 +550,8 @@ function renderBuiltinTemplate(
   registerMissingRequired?: (templateLabel: string, missingParams: string[]) => string | undefined,
   highlightDiagnostics = true
 ): string | null {
-  // Never intercept {{Infobox <subtype>}} (e.g. {{Infobox software}} / {{Infobox user}}); ClientParsoidService handles those natively.
-  if (/^infobox\s+/i.test(call.name.trim())) {
+  // Preserve unregistered {{Infobox <subtype>}} (e.g. {{Infobox software}} / {{Infobox user}}) for ClientParsoidService native handler.
+  if (/^infobox\s+/i.test(call.name.trim()) && !findBuiltinTemplate(call.name)) {
     return null;
   }
 
@@ -10411,6 +10411,439 @@ function renderBuiltinTemplate(
     });
   }
 
+  // 392. {{Infocaixa monumento}} / {{Info/Monumento}} / {{Infobox monument}} / {{Infobox historic site}}
+  if (['infocaixa monumento', 'info/monumento', 'infobox monument', 'infobox historic site'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa monumento', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Localização', value: getParam(call, ['local', 'localização', 'localizacao', 'location'], '') },
+      { label: 'Inauguração', value: getParam(call, ['inauguração', 'inauguracao', 'data', 'opened'], '') },
+      { label: 'Arquiteto / Escultor', value: getParam(call, ['arquiteto', 'escultor', 'architect', 'designer'], '') },
+      { label: 'Altura', value: getParam(call, ['altura', 'height'], '') },
+      { label: 'Patrimônio', value: getParam(call, ['patrimônio', 'patrimonio', 'heritage'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa monumento}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa monumento',
+      title: nome,
+      subtitle: 'Monumento Histórico',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 393. {{Infocaixa estrela}} / {{Info/Estrela}} / {{Infobox star}}
+  if (['infocaixa estrela', 'info/estrela', 'infobox star'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa estrela', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Constelação', value: getParam(call, ['constelação', 'constelacao', 'constellation'], '') },
+      { label: 'Tipo espectral', value: getParam(call, ['tipo_espectral', 'espectro', 'spectral_type'], '') },
+      { label: 'Magnitude aparente', value: getParam(call, ['magnitude', 'appmag_v'], '') },
+      { label: 'Distância', value: getParam(call, ['distância', 'distancia', 'distance'], '') },
+      { label: 'Massa', value: getParam(call, ['massa', 'mass'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa estrela}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa estrela',
+      title: nome,
+      subtitle: 'Astrofísica Estelar',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 394. {{Infocaixa galáxia}} / {{Info/Galáxia}} / {{Infobox galaxy}}
+  if (['infocaixa galáxia', 'infocaixa galaxia', 'info/galáxia', 'info/galaxia', 'infobox galaxy'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa galáxia', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Tipo morfológico', value: getParam(call, ['tipo', 'type'], '') },
+      { label: 'Constelação', value: getParam(call, ['constelação', 'constelacao', 'constellation'], '') },
+      { label: 'Distância', value: getParam(call, ['distância', 'distancia', 'distance'], '') },
+      { label: 'Diâmetro', value: getParam(call, ['diâmetro', 'diametro', 'size'], '') },
+      { label: 'Descoberta', value: getParam(call, ['descoberta', 'discovery'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa galáxia}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa galáxia',
+      title: nome,
+      subtitle: 'Objeto Extragaláctico',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 395. {{Infocaixa medicamento}} / {{Info/Medicamento}} / {{Info/Fármaco}} / {{Drugbox}} / {{Infobox drug}}
+  if (['infocaixa medicamento', 'info/medicamento', 'info/fármaco', 'info/farmaco', 'drugbox', 'infobox drug'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa medicamento', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Classe terapêutica', value: getParam(call, ['classe', 'class'], '') },
+      { label: 'Fórmula química', value: getParam(call, ['fórmula', 'formula'], '') },
+      { label: 'Vias de administração', value: getParam(call, ['vias', 'via', 'routes_of_administration'], '') },
+      { label: 'Meia-vida', value: getParam(call, ['meia_vida', 'elimination_half-life'], '') },
+      { label: 'Código ATC', value: getParam(call, ['atccode', 'atc'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa medicamento}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa medicamento',
+      title: nome,
+      subtitle: 'Farmacologia',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 396. {{Infocaixa órgão público}} / {{Info/Órgão público}} / {{Infobox government agency}}
+  if (['infocaixa órgão público', 'infocaixa orgao publico', 'info/órgão público', 'info/orgao publico', 'infobox government agency', 'infocaixa agência governamental', 'infocaixa agencia governamental'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'agency_name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa órgão público', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Jurisdição', value: getParam(call, ['jurisdição', 'jurisdicao', 'jurisdiction'], '') },
+      { label: 'Criação', value: getParam(call, ['criação', 'criacao', 'formed'], '') },
+      { label: 'Sede', value: getParam(call, ['sede', 'headquarters'], '') },
+      { label: 'Dirigente', value: getParam(call, ['dirigente', 'chief1_name'], '') },
+      { label: 'Site oficial', value: getParam(call, ['site', 'website'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa órgão público}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa órgão público',
+      title: nome,
+      subtitle: 'Administração Pública',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 397. {{Infocaixa tratado}} / {{Info/Tratado}} / {{Infobox treaty}} / {{Infocaixa acordo}}
+  if (['infocaixa tratado', 'info/tratado', 'info/acordo', 'infobox treaty', 'infocaixa acordo'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa tratado', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Assinatura', value: getParam(call, ['assinatura', 'date_signed'], '') },
+      { label: 'Entrada em vigor', value: getParam(call, ['vigor', 'date_effective'], '') },
+      { label: 'Local', value: getParam(call, ['local', 'location_signed'], '') },
+      { label: 'Signatários', value: getParam(call, ['signatários', 'signatarios', 'signatories'], '') },
+      { label: 'Idiomas', value: getParam(call, ['idioma', 'idiomas', 'languages'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa tratado}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa tratado',
+      title: nome,
+      subtitle: 'Direito Internacional',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 398. {{Infocaixa legislação}} / {{Info/Legislação}} / {{Info/Lei}} / {{Infobox legislation}}
+  if (['infocaixa legislação', 'infocaixa legislacao', 'info/legislação', 'info/legislacao', 'info/lei', 'infobox legislation', 'infocaixa lei'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa legislação', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'País / Jurisdição', value: getParam(call, ['país', 'pais', 'legislature'], '') },
+      { label: 'Número oficial', value: getParam(call, ['número', 'numero', 'citation'], '') },
+      { label: 'Promulgação', value: getParam(call, ['aprovação', 'aprovacao', 'enacted'], '') },
+      { label: 'Vigência', value: getParam(call, ['vigência', 'vigencia', 'status'], '') },
+      { label: 'Ementa', value: getParam(call, ['ementa', 'summary'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa legislação}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa legislação',
+      title: nome,
+      subtitle: 'Legislação e Normas',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 399. {{Infocaixa site}} / {{Info/Site}} / {{Info/Website}} / {{Infobox website}} / {{Infocaixa rede social}}
+  if (['infocaixa site', 'info/site', 'info/website', 'infobox website', 'infocaixa website', 'infocaixa rede social'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa site', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Endereço (URL)', value: getParam(call, ['url', 'site', 'website'], '') },
+      { label: 'Tipo', value: getParam(call, ['tipo', 'type'], '') },
+      { label: 'Proprietário', value: getParam(call, ['proprietário', 'proprietario', 'owner'], '') },
+      { label: 'Lançamento', value: getParam(call, ['lançamento', 'lancamento', 'launch_date'], '') },
+      { label: 'Status', value: getParam(call, ['status', 'current_status'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa site}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa site',
+      title: nome,
+      subtitle: 'Serviço Web',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 400. {{Infocaixa sistema operacional}} / {{Info/Sistema operacional}} / {{Info/SO}} / {{Infobox OS}}
+  if (['infocaixa sistema operacional', 'info/sistema operacional', 'info/so', 'infobox os', 'infocaixa so'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa sistema operacional', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Desenvolvedor', value: getParam(call, ['desenvolvedor', 'developer'], '') },
+      { label: 'Núcleo (Kernel)', value: getParam(call, ['núcleo', 'nucleo', 'kernel_type'], '') },
+      { label: 'Interface', value: getParam(call, ['interface', 'ui'], '') },
+      { label: 'Versão atual', value: getParam(call, ['versão', 'versao', 'latest_release_version'], '') },
+      { label: 'Licença', value: getParam(call, ['licença', 'licenca', 'license'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa sistema operacional}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa sistema operacional',
+      title: nome,
+      subtitle: 'Sistema Operacional',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 401. {{Infocaixa podcast}} / {{Info/Podcast}} / {{Infobox podcast}}
+  if (['infocaixa podcast', 'info/podcast', 'infobox podcast'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa podcast', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Apresentador(es)', value: getParam(call, ['apresentador', 'host', 'anfitrião', 'anfitriao'], '') },
+      { label: 'Gênero', value: getParam(call, ['gênero', 'genero', 'genre'], '') },
+      { label: 'Idioma', value: getParam(call, ['idioma', 'language'], '') },
+      { label: 'Estreia', value: getParam(call, ['início', 'inicio', 'began'], '') },
+      { label: 'Episódios', value: getParam(call, ['episódios', 'episodios', 'num_episodes', 'episodes'], '') },
+      { label: 'Distribuição', value: getParam(call, ['distribuição', 'distribuicao', 'provider'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa podcast}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa podcast',
+      title: nome,
+      subtitle: 'Podcast',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 402. {{Infocaixa peça teatral}} / {{Info/Peça teatral}} / {{Infobox play}} / {{Infocaixa ópera}}
+  if (['infocaixa peça teatral', 'infocaixa peca teatral', 'info/peça teatral', 'info/peca teatral', 'infobox play', 'infocaixa ópera', 'infocaixa opera'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa peça teatral', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Dramaturgo / Autor', value: getParam(call, ['autor', 'writer', 'playwright'], '') },
+      { label: 'Gênero', value: getParam(call, ['gênero', 'genero', 'genre'], '') },
+      { label: 'Estreia', value: getParam(call, ['estreia', 'premiere'], '') },
+      { label: 'Idioma original', value: getParam(call, ['idioma', 'language'], '') },
+      { label: 'Personagens', value: getParam(call, ['personagens', 'characters'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa peça teatral}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa peça teatral',
+      title: nome,
+      subtitle: 'Artes Cênicas',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 403. {{Infocaixa sítio arqueológico}} / {{Info/Sítio arqueológico}} / {{Infobox archaeological site}}
+  if (['infocaixa sítio arqueológico', 'infocaixa sitio arqueologico', 'info/sítio arqueológico', 'info/sitio arqueologico', 'infobox archaeological site'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa sítio arqueológico', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Localização', value: getParam(call, ['local', 'localização', 'localizacao', 'location'], '') },
+      { label: 'Cultura', value: getParam(call, ['cultura', 'cultures'], '') },
+      { label: 'Período / Datação', value: getParam(call, ['período', 'periodo', 'periods'], '') },
+      { label: 'Escavações', value: getParam(call, ['escavações', 'escavacoes', 'excavations'], '') },
+      { label: 'Patrimônio', value: getParam(call, ['patrimônio', 'patrimonio', 'heritage'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa sítio arqueológico}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa sítio arqueológico',
+      title: nome,
+      subtitle: 'Arqueologia',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 404. {{Infocaixa esporte}} / {{Info/Esporte}} / {{Info/Desporto}} / {{Infobox sport}}
+  if (['infocaixa esporte', 'info/esporte', 'info/desporto', 'infobox sport', 'infocaixa desporto'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa esporte', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Categoria', value: getParam(call, ['categoria', 'category'], '') },
+      { label: 'Federação', value: getParam(call, ['federação', 'federacao', 'union'], '') },
+      { label: 'Origem', value: getParam(call, ['origem', 'origin'], '') },
+      { label: 'Equipamento', value: getParam(call, ['equipamento', 'equipment'], '') },
+      { label: 'Status olímpico', value: getParam(call, ['olímpico', 'olimpico', 'olympic'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa esporte}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa esporte',
+      title: nome,
+      subtitle: 'Modalidade Esportiva',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 405. {{Infocaixa farol}} / {{Info/Farol}} / {{Infobox lighthouse}}
+  if (['infocaixa farol', 'info/farol', 'infobox lighthouse'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa farol', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Localização', value: getParam(call, ['local', 'localização', 'localizacao', 'location'], '') },
+      { label: 'Altura da torre', value: getParam(call, ['altura', 'height'], '') },
+      { label: 'Alcance luminoso', value: getParam(call, ['alcance', 'range'], '') },
+      { label: 'Construção', value: getParam(call, ['construção', 'construcao', 'yearbuilt'], '') },
+      { label: 'Automatizado', value: getParam(call, ['automatizado', 'automated'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa farol}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa farol',
+      title: nome,
+      subtitle: 'Sinalização Náutica',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 406. {{Infocaixa castelo}} / {{Info/Castelo}} / {{Infobox castle}} / {{Infobox fortress}}
+  if (['infocaixa castelo', 'info/castelo', 'infobox castle', 'infobox fortress', 'infocaixa fortaleza'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa castelo', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Localização', value: getParam(call, ['local', 'localização', 'localizacao', 'location'], '') },
+      { label: 'Construção', value: getParam(call, ['construção', 'construcao', 'built'], '') },
+      { label: 'Tipologia / Estilo', value: getParam(call, ['tipo', 'estilo', 'type'], '') },
+      { label: 'Arquitetos', value: getParam(call, ['arquitetos', 'arquiteto', 'architect'], '') },
+      { label: 'Estado', value: getParam(call, ['estado', 'condition'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa castelo}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa castelo',
+      title: nome,
+      subtitle: 'Arquitetura Militar',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 407. {{Infocaixa ecossistema}} / {{Info/Ecossistema}} / {{Info/Bioma}} / {{Infobox ecosystem}}
+  if (['infocaixa ecossistema', 'info/ecossistema', 'info/bioma', 'infobox ecosystem', 'infocaixa bioma'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa ecossistema', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Classificação', value: getParam(call, ['tipo', 'type'], '') },
+      { label: 'Clima', value: getParam(call, ['clima', 'climate'], '') },
+      { label: 'Distribuição', value: getParam(call, ['localização', 'localizacao', 'local', 'location'], '') },
+      { label: 'Biodiversidade', value: getParam(call, ['biodiversidade', 'biodiversity'], '') },
+      { label: 'Ameaças', value: getParam(call, ['ameaças', 'ameacas', 'threats'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa ecossistema}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa ecossistema',
+      title: nome,
+      subtitle: 'Ecologia e Bioma',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
   // 382. {{Nota lateral}} / {{Sidenote}} / {{Margem}} / {{Observação lateral}}
   if (['nota lateral', 'sidenote', 'margem', 'observação lateral', 'observacao lateral'].includes(normalizedKey)) {
     const texto = getParam(call, ['1', 'texto', 'conteúdo', 'conteudo'], '');
@@ -10919,8 +11352,8 @@ export function expandWikitextTemplates(
           continue;
         }
 
-        // 2. Preserve {{Infobox <subtype>}} for ClientParsoidService native Infobox handler
-        if (/^infobox\s+/i.test(rawCallName)) {
+        // 2. Preserve multiline {{Infobox <subtype>}} (or unregistered subtypes) for ClientParsoidService native Infobox handler
+        if (/^infobox\s+/i.test(rawCallName) && (rawWhole.includes('\n') || !findBuiltinTemplate(rawCallName))) {
           result += rawWhole;
           i = j;
           continue;

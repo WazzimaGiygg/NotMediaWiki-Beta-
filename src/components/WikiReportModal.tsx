@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { Article, Revision, UserSession, WikiExtension } from '../types';
 import { wrapExternalUrl } from '../utils/urlHelper';
+import { escapeWikiHtml, sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { ReportMetadata } from '../utils/reportGenerator';
 import { FIRESTORE_DATABASE_ID } from '../firebaseConfig';
 
@@ -292,7 +293,11 @@ export const WikiReportModal: React.FC<WikiReportModalProps> = ({
                 {/* Conteúdo Renderizado do Artigo */}
                 <div
                   className="wiki-content text-justify prose prose-slate max-w-none text-slate-800 text-sm leading-relaxed font-serif"
-                  dangerouslySetInnerHTML={{ __html: htmlContent || article.wikitext }}
+                  dangerouslySetInnerHTML={{
+                    __html: htmlContent
+                      ? sanitizeWikiHtml(htmlContent)
+                      : escapeWikiHtml(article.wikitext || ''),
+                  }}
                 />
 
                 {/* Histórico Recente de Revisões do Artigo */}

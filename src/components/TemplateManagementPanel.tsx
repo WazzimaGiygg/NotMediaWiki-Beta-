@@ -19,6 +19,7 @@ import {
   buildTemplateInvocationWikitext,
 } from '../data/defaultTemplates';
 import { clientParsoid } from '../services/parsoid';
+import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
 import { parseTitle } from '../utils/namespaces';
 import {
   applyIncludeDirectives,
@@ -426,7 +427,7 @@ export const TemplateManagementPanel: React.FC<TemplateManagementPanelProps> = (
                   <div
                     data-testid="management-live-preview"
                     className="wiki-content p-3 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-x-auto flow-root min-h-[96px]"
-                    dangerouslySetInnerHTML={{ __html: previewHtml }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(previewHtml) }}
                   />
                 </div>
 
