@@ -11591,6 +11591,674 @@ function renderBuiltinTemplate(
     return `<cite class="wiki-template-citation not-italic text-xs font-sans text-slate-700 dark:text-slate-300" data-template="Citar publicação social">${parts.join(' ')}</cite>`;
   }
 
+  // 432. {{Infocaixa política wiki}} / {{Info/Política}} / {{Infobox policy}} / {{Infocaixa diretriz}}
+  if (['infocaixa política wiki', 'infocaixa politica wiki', 'info/política', 'info/politica', 'infobox policy', 'infocaixa diretriz'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'título', 'titulo', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa política wiki', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Classificação', value: getParam(call, ['tipo', 'type'], 'Política oficial') },
+      { label: 'Escopo', value: getParam(call, ['escopo', 'scope'], '') },
+      { label: 'Status vigente', value: getParam(call, ['status', 'estado'], 'Em vigor') },
+      { label: 'Atalho', value: getParam(call, ['atalho', 'shortcut'], '') },
+      { label: 'Aprovação', value: getParam(call, ['aprovação', 'aprovacao', 'consenso'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa política wiki}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa política wiki',
+      title: nome,
+      subtitle: 'Governança e Política Wiki',
+      imageSrc: getParam(call, ['imagem', 'image'], ''),
+      rows,
+      headerBgClass: 'bg-indigo-50/70 dark:bg-indigo-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 433. {{Infocaixa grupo de usuários}} / {{Info/Grupo de usuários}} / {{Infobox user group}} / {{Infocaixa estatuto}}
+  if (['infocaixa grupo de usuários', 'infocaixa grupo de usuarios', 'info/grupo de usuários', 'info/grupo de usuarios', 'infobox user group', 'infocaixa estatuto'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'grupo', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa grupo de usuários', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Abrangência', value: getParam(call, ['nível', 'nivel', 'level'], '') },
+      { label: 'Concessão', value: getParam(call, ['concessão', 'concessao', 'granted_by'], '') },
+      { label: 'Revogação', value: getParam(call, ['revogação', 'revogacao', 'revoked_by'], '') },
+      { label: 'Permissões', value: getParam(call, ['permissões', 'permissoes', 'rights'], '') },
+      { label: 'Pré-requisitos', value: getParam(call, ['requisitos', 'requirements'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa grupo de usuários}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa grupo de usuários',
+      title: nome,
+      subtitle: 'Estatuto e Permissões',
+      imageSrc: getParam(call, ['imagem', 'image'], ''),
+      rows,
+      headerBgClass: 'bg-slate-100/80 dark:bg-slate-800/70 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 434. {{Infocaixa caso de arbitragem}} / {{Info/Arbitragem}} / {{Infobox arbitration case}}
+  if (['infocaixa caso de arbitragem', 'info/arbitragem', 'infobox arbitration case', 'info/caso arbitral'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa caso de arbitragem', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Código', value: getParam(call, ['código', 'codigo', 'code'], '') },
+      { label: 'Partes', value: getParam(call, ['partes', 'parties'], '') },
+      { label: 'Relator', value: getParam(call, ['relator', 'arbitrator'], '') },
+      { label: 'Status', value: getParam(call, ['status', 'estado'], '') },
+      { label: 'Sanções / Medidas', value: getParam(call, ['sanção', 'sancao', 'remedy'], '') },
+      { label: 'Data', value: getParam(call, ['data', 'date'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa caso de arbitragem}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa caso de arbitragem',
+      title: nome,
+      subtitle: 'Comitê de Arbitragem',
+      rows,
+      headerBgClass: 'bg-amber-50/75 dark:bg-amber-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 435. {{Infocaixa processo de eliminação}} / {{Info/Eliminação}} / {{Infobox deletion}} / {{Info/PE}}
+  if (['infocaixa processo de eliminação', 'infocaixa processo de eliminacao', 'info/eliminação', 'info/eliminacao', 'infobox deletion', 'info/pe'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'página', 'pagina', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa processo de eliminação', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Modalidade', value: getParam(call, ['modalidade', 'tipo'], '') },
+      { label: 'Critério / Regra', value: getParam(call, ['regra', 'critério', 'criterio'], '') },
+      { label: 'Proponente', value: getParam(call, ['proponente', 'nominator'], '') },
+      { label: 'Prazo', value: getParam(call, ['prazo', 'duration'], '') },
+      { label: 'Desfecho', value: getParam(call, ['desfecho', 'resultado', 'outcome'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa processo de eliminação}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa processo de eliminação',
+      title: nome,
+      subtitle: 'Processo de Eliminação',
+      rows,
+      headerBgClass: 'bg-rose-50/75 dark:bg-rose-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 436. {{Infocaixa proteção de página}} / {{Info/Proteção}} / {{Infobox page protection}}
+  if (['infocaixa proteção de página', 'infocaixa protecao de pagina', 'info/proteção', 'info/protecao', 'infobox page protection', 'info/restrição', 'info/restricao'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'página', 'pagina', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa proteção de página', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Nível', value: getParam(call, ['nível', 'nivel', 'level'], '') },
+      { label: 'Escopo', value: getParam(call, ['escopo', 'scope'], '') },
+      { label: 'Justificativa', value: getParam(call, ['motivo', 'reason'], '') },
+      { label: 'Validade', value: getParam(call, ['validade', 'prazo', 'expiry'], '') },
+      { label: 'Administrador', value: getParam(call, ['administrador', 'admin'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa proteção de página}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa proteção de página',
+      title: nome,
+      subtitle: 'Registro de Proteção Editorial',
+      rows,
+      headerBgClass: 'bg-amber-50/75 dark:bg-amber-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 437. {{Infocaixa registro de bloqueio}} / {{Info/Bloqueio}} / {{Infobox block log}}
+  if (['infocaixa registro de bloqueio', 'info/bloqueio', 'infobox block log', 'info/sanção de conta', 'info/sancao de conta'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'id', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa registro de bloqueio', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Conta / Alvo', value: getParam(call, ['alvo', 'usuário', 'usuario', 'target'], '') },
+      { label: 'Duração', value: getParam(call, ['duração', 'duracao', 'duration'], '') },
+      { label: 'Escopo', value: getParam(call, ['escopo', 'scope'], '') },
+      { label: 'Motivo', value: getParam(call, ['motivo', 'reason'], '') },
+      { label: 'Administrador', value: getParam(call, ['administrador', 'admin'], '') },
+      { label: 'Data', value: getParam(call, ['data', 'date'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa registro de bloqueio}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa registro de bloqueio',
+      title: nome,
+      subtitle: 'Registro de Bloqueio Administrativo',
+      rows,
+      headerBgClass: 'bg-rose-50/75 dark:bg-rose-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 438. {{Infocaixa bot wiki}} / {{Info/Bot}} / {{Infobox Wikipedia bot}} / {{Infobox bot}}
+  if (['infocaixa bot wiki', 'info/bot', 'infobox wikipedia bot', 'infobox bot'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'robô', 'robo', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa bot wiki', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Operador', value: getParam(call, ['operador', 'operator'], '') },
+      { label: 'Linguagem / Stack', value: getParam(call, ['linguagem', 'framework', 'language'], '') },
+      { label: 'Tarefa autorizada', value: getParam(call, ['tarefa', 'task'], '') },
+      { label: 'Status', value: getParam(call, ['status', 'estado'], '') },
+      { label: 'Aprovação', value: getParam(call, ['aprovação', 'aprovacao', 'approval'], '') },
+      { label: 'Frequência', value: getParam(call, ['frequência', 'frequencia', 'frequency'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa bot wiki}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa bot wiki',
+      title: nome,
+      subtitle: 'Conta Automatizada (Bot)',
+      rows,
+      headerBgClass: 'bg-emerald-50/70 dark:bg-emerald-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 439. {{Infocaixa filtro de abuso}} / {{Info/Filtro de edições}} / {{Infobox abuse filter}}
+  if (['infocaixa filtro de abuso', 'info/filtro de edições', 'info/filtro de edicoes', 'infobox abuse filter', 'info/filtro de abuso'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa filtro de abuso', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Identificador', value: getParam(call, ['número', 'numero', 'id'], '') },
+      { label: 'Ação configurada', value: getParam(call, ['ação', 'acao', 'action'], '') },
+      { label: 'Escopo', value: getParam(call, ['escopo', 'scope'], '') },
+      { label: 'Mantenedor', value: getParam(call, ['mantenedor', 'maintainer', 'administrador'], '') },
+      { label: 'Estado', value: getParam(call, ['status', 'estado'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa filtro de abuso}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa filtro de abuso',
+      title: nome,
+      subtitle: 'Regra de Filtro Anti-Abuso',
+      rows,
+      headerBgClass: 'bg-sky-50/75 dark:bg-sky-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 440. {{Infocaixa auditoria de checkuser}} / {{Info/CheckUser}} / {{Infobox checkuser}}
+  if (['infocaixa auditoria de checkuser', 'info/checkuser', 'infobox checkuser', 'info/auditoria cu'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa auditoria de checkuser', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Caso', value: getParam(call, ['caso', 'case'], '') },
+      { label: 'Contas avaliadas', value: getParam(call, ['contas', 'accounts'], '') },
+      { label: 'Parecer técnico', value: getParam(call, ['parecer', 'resultado', 'result'], '') },
+      { label: 'Verificador', value: getParam(call, ['verificador', 'checkuser'], '') },
+      { label: 'Data', value: getParam(call, ['data', 'date'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa auditoria de checkuser}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa auditoria de checkuser',
+      title: nome,
+      subtitle: 'Auditoria Técnica CheckUser',
+      rows,
+      headerBgClass: 'bg-slate-100/80 dark:bg-slate-800/70 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 441. {{Infocaixa candidatura administrativa}} / {{Info/Candidatura}} / {{Infobox RfA}}
+  if (['infocaixa candidatura administrativa', 'info/candidatura', 'infobox rfa', 'infocaixa eleição admin', 'infocaixa eleicao admin'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'título', 'titulo', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa candidatura administrativa', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Estatuto pleiteado', value: getParam(call, ['cargo', 'estatuto', 'role'], '') },
+      { label: 'Candidato(a)', value: getParam(call, ['candidato', 'candidate', 'usuário', 'usuario'], '') },
+      { label: 'Quórum / Placar', value: getParam(call, ['quórum', 'quorum', 'votes'], '') },
+      { label: 'Resultado', value: getParam(call, ['resultado', 'status'], '') },
+      { label: 'Burocrata', value: getParam(call, ['burocrata', 'bureaucrat'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa candidatura administrativa}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa candidatura administrativa',
+      title: nome,
+      subtitle: 'Candidatura a Estatuto',
+      rows,
+      headerBgClass: 'bg-indigo-50/70 dark:bg-indigo-950/30 rounded-t',
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 442. {{Infocaixa artista visual}} / {{Info/Artista visual}} / {{Infobox artist}} / {{Infobox painter}}
+  if (['infocaixa artista visual', 'info/artista visual', 'infobox artist', 'infobox painter', 'infocaixa pintor'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa artista visual', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Nascimento', value: getParam(call, ['nascimento', 'birth_date'], '') },
+      { label: 'Nacionalidade', value: getParam(call, ['nacionalidade', 'nationality'], '') },
+      { label: 'Movimento', value: getParam(call, ['movimento', 'movement'], '') },
+      { label: 'Obras notáveis', value: getParam(call, ['obras', 'notable_works'], '') },
+      { label: 'Influências', value: getParam(call, ['influências', 'influencias', 'influences'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa artista visual}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa artista visual',
+      title: nome,
+      subtitle: 'Artes Visuais',
+      imageSrc: getParam(call, ['imagem', 'image'], ''),
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 443. {{Infocaixa personagem}} / {{Info/Personagem}} / {{Infobox character}} / {{Infobox fictional character}}
+  if (['infocaixa personagem', 'info/personagem', 'infobox character', 'infobox fictional character'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa personagem', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Obra / Franquia', value: getParam(call, ['obra', 'franquia', 'series'], '') },
+      { label: 'Criador(es)', value: getParam(call, ['criador', 'creator', 'autor'], '') },
+      { label: 'Primeira aparição', value: getParam(call, ['primeira_aparição', 'primeira_aparicao', 'first'], '') },
+      { label: 'Intérprete / Voz', value: getParam(call, ['intérprete', 'interprete', 'portrayer'], '') },
+      { label: 'Ocupação', value: getParam(call, ['ocupação', 'ocupacao', 'occupation'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa personagem}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa personagem',
+      title: nome,
+      subtitle: 'Personagem Fictício',
+      imageSrc: getParam(call, ['imagem', 'image'], ''),
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 444. {{Infocaixa divisão administrativa}} / {{Info/Estado}} / {{Info/Província}} / {{Infobox settlement}} / {{Infobox state}}
+  if (['infocaixa divisão administrativa', 'infocaixa divisao administrativa', 'info/estado', 'info/província', 'info/provincia', 'infobox settlement', 'infobox state'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa divisão administrativa', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'País', value: getParam(call, ['país', 'pais', 'country'], '') },
+      { label: 'Capital / Sede', value: getParam(call, ['capital', 'sede', 'seat'], '') },
+      { label: 'Área total', value: getParam(call, ['área', 'area'], '') },
+      { label: 'População', value: getParam(call, ['população', 'populacao', 'population'], '') },
+      { label: 'Gentílico', value: getParam(call, ['gentílico', 'gentilico', 'demonym'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa divisão administrativa}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa divisão administrativa',
+      title: nome,
+      subtitle: 'Subdivisão Administrativa',
+      imageSrc: getParam(call, ['imagem', 'image', 'bandeira'], ''),
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 445. {{Infocaixa entidade civil}} / {{Info/Entidade civil}} / {{Infobox non-profit}} / {{Info/ONG}}
+  if (['infocaixa entidade civil', 'info/entidade civil', 'infobox non-profit', 'info/ong', 'infocaixa ong'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa entidade civil', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Natureza jurídica', value: getParam(call, ['tipo', 'type'], '') },
+      { label: 'Fundação', value: getParam(call, ['fundação', 'fundacao', 'founded'], '') },
+      { label: 'Sede', value: getParam(call, ['sede', 'location'], '') },
+      { label: 'Área de atuação', value: getParam(call, ['área_atuação', 'area_atuacao', 'focus'], '') },
+      { label: 'Site oficial', value: getParam(call, ['website', 'site'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa entidade civil}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa entidade civil',
+      title: nome,
+      subtitle: 'Organização Sem Fins Lucrativos',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 446. {{Infocaixa obra de arte}} / {{Info/Obra de arte}} / {{Infobox artwork}} / {{Infobox painting}}
+  if (['infocaixa obra de arte', 'info/obra de arte', 'infobox artwork', 'infobox painting', 'infocaixa pintura'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'título', 'titulo', 'title', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa obra de arte', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Artista', value: getParam(call, ['autor', 'artista', 'artist'], '') },
+      { label: 'Ano', value: getParam(call, ['ano', 'year'], '') },
+      { label: 'Técnica / Material', value: getParam(call, ['técnica', 'tecnica', 'medium'], '') },
+      { label: 'Dimensões', value: getParam(call, ['dimensões', 'dimensoes', 'dimensions'], '') },
+      { label: 'Acervo', value: getParam(call, ['acervo', 'museu', 'museum'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa obra de arte}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa obra de arte',
+      title: nome,
+      subtitle: 'Obra de Arte',
+      imageSrc: getParam(call, ['imagem', 'image'], ''),
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 447. {{Infocaixa instrumento musical}} / {{Info/Instrumento musical}} / {{Infobox musical instrument}}
+  if (['infocaixa instrumento musical', 'info/instrumento musical', 'infobox musical instrument', 'infocaixa instrumento'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa instrumento musical', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Classificação', value: getParam(call, ['classificação', 'classificacao', 'classification'], '') },
+      { label: 'Extensão sonora', value: getParam(call, ['extensão', 'extensao', 'range'], '') },
+      { label: 'Materiais', value: getParam(call, ['materiais', 'material'], '') },
+      { label: 'Origem', value: getParam(call, ['origem', 'origin'], '') },
+      { label: 'Intérpretes', value: getParam(call, ['músicos', 'musicos', 'musicians'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa instrumento musical}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa instrumento musical',
+      title: nome,
+      subtitle: 'Organologia e Música',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 448. {{Infocaixa hardware}} / {{Info/Hardware}} / {{Info/Computador}} / {{Infobox computer}} / {{Infobox hardware}}
+  if (['infocaixa hardware', 'info/hardware', 'info/computador', 'infobox computer', 'infobox hardware'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'modelo', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa hardware', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Fabricante', value: getParam(call, ['fabricante', 'manufacturer'], '') },
+      { label: 'Lançamento', value: getParam(call, ['lançamento', 'lancamento', 'released'], '') },
+      { label: 'Arquitetura', value: getParam(call, ['arquitetura', 'architecture'], '') },
+      { label: 'Processador', value: getParam(call, ['processador', 'cpu'], '') },
+      { label: 'Memória', value: getParam(call, ['memória', 'memoria', 'memory'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa hardware}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa hardware',
+      title: nome,
+      subtitle: 'Arquitetura de Hardware',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 449. {{Infocaixa protocolo}} / {{Info/Protocolo}} / {{Infobox network protocol}}
+  if (['infocaixa protocolo', 'info/protocolo', 'infobox network protocol', 'info/protocolo de rede'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa protocolo', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Camada', value: getParam(call, ['camada', 'layer'], '') },
+      { label: 'Transporte', value: getParam(call, ['transporte', 'transport'], '') },
+      { label: 'Porta padrão', value: getParam(call, ['porta', 'port'], '') },
+      { label: 'Especificação', value: getParam(call, ['especificação', 'especificacao', 'rfc'], '') },
+      { label: 'Introdução', value: getParam(call, ['introdução', 'introducao', 'introduced'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa protocolo}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa protocolo',
+      title: nome,
+      subtitle: 'Protocolo de Comunicação',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 450. {{Infocaixa algoritmo}} / {{Info/Algoritmo}} / {{Infobox algorithm}} / {{Infocaixa estrutura de dados}}
+  if (['infocaixa algoritmo', 'info/algoritmo', 'infobox algorithm', 'infocaixa estrutura de dados'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa algoritmo', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Classe / Problema', value: getParam(call, ['categoria', 'classe', 'class'], '') },
+      { label: 'Autoria', value: getParam(call, ['autor', 'author'], '') },
+      { label: 'Pior caso', value: getParam(call, ['pior_caso', 'worst_case'], '') },
+      { label: 'Caso médio', value: getParam(call, ['caso_médio', 'caso_medio', 'average_case'], '') },
+      { label: 'Complexidade espacial', value: getParam(call, ['complexidade_espacial', 'space'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa algoritmo}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa algoritmo',
+      title: nome,
+      subtitle: 'Ciência da Computação',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 451. {{Infocaixa formato de arquivo}} / {{Info/Formato de arquivo}} / {{Infobox file format}} / {{Info/MIME}}
+  if (['infocaixa formato de arquivo', 'info/formato de arquivo', 'infobox file format', 'info/mime'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa formato de arquivo', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Extensão', value: getParam(call, ['extensão', 'extensao', 'extension'], '') },
+      { label: 'Tipo MIME', value: getParam(call, ['mime', 'media_type'], '') },
+      { label: 'Desenvolvedor', value: getParam(call, ['desenvolvedor', 'developer'], '') },
+      { label: 'Lançamento', value: getParam(call, ['lançamento', 'lancamento', 'released'], '') },
+      { label: 'Especificação', value: getParam(call, ['padrão', 'padrao', 'standard'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa formato de arquivo}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa formato de arquivo',
+      title: nome,
+      subtitle: 'Formato Digital',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 452. {{Infocaixa religião}} / {{Info/Religião}} / {{Infobox religion}}
+  if (['infocaixa religião', 'infocaixa religiao', 'info/religião', 'info/religiao', 'infobox religion'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa religião', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Classificação', value: getParam(call, ['classificação', 'classificacao', 'classification'], '') },
+      { label: 'Fundador(es)', value: getParam(call, ['fundador', 'founder'], '') },
+      { label: 'Textos / Escrituras', value: getParam(call, ['textos', 'scripture'], '') },
+      { label: 'Origem', value: getParam(call, ['origem', 'origin'], '') },
+      { label: 'Adeptos estimados', value: getParam(call, ['adeptos', 'followers'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa religião}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa religião',
+      title: nome,
+      subtitle: 'Tradição Religiosa',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 453. {{Infocaixa filósofo}} / {{Info/Filósofo}} / {{Infobox philosopher}}
+  if (['infocaixa filósofo', 'infocaixa filosofo', 'info/filósofo', 'info/filosofo', 'infobox philosopher'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa filósofo', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Época', value: getParam(call, ['época', 'epoca', 'era'], '') },
+      { label: 'Tradição', value: getParam(call, ['região', 'regiao', 'region'], '') },
+      { label: 'Escola / Corrente', value: getParam(call, ['escola', 'school'], '') },
+      { label: 'Interesses', value: getParam(call, ['interesses', 'interests'], '') },
+      { label: 'Ideias notáveis', value: getParam(call, ['ideias', 'notable_ideas'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa filósofo}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa filósofo',
+      title: nome,
+      subtitle: 'Filosofia e Pensamento',
+      imageSrc: getParam(call, ['imagem', 'image'], ''),
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 454. {{Infocaixa anatomia}} / {{Info/Anatomia}} / {{Infobox anatomy}} / {{Info/Órgão}}
+  if (['infocaixa anatomia', 'info/anatomia', 'infobox anatomy', 'info/órgão', 'info/orgao'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa anatomia', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Sistema', value: getParam(call, ['sistema', 'system'], '') },
+      { label: 'Vascularização', value: getParam(call, ['irrigação', 'irrigacao', 'artery'], '') },
+      { label: 'Inervação', value: getParam(call, ['inervação', 'inervacao', 'nerve'], '') },
+      { label: 'Drenagem', value: getParam(call, ['drenagem', 'vein'], '') },
+      { label: 'Código TA98', value: getParam(call, ['ta98', 'code'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa anatomia}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa anatomia',
+      title: nome,
+      subtitle: 'Anatomia',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
+  // 455. {{Infocaixa período geológico}} / {{Info/Período geológico}} / {{Info/Era geológica}} / {{Infobox geological period}}
+  if (['infocaixa período geológico', 'infocaixa periodo geologico', 'info/período geológico', 'info/periodo geologico', 'info/era geológica', 'info/era geologica', 'infobox geological period'].includes(normalizedKey)) {
+    const rawNome = getParam(call, ['nome', 'name', '1'], '');
+    const missingParams = !rawNome ? ['nome'] : [];
+    const diagId = missingParams.length > 0 ? registerMissingRequired?.('Infocaixa período geológico', missingParams) : undefined;
+    const nome = rawNome || pageTitle;
+    const rows = [
+      { label: 'Divisão superior', value: getParam(call, ['era', 'éon', 'eon'], '') },
+      { label: 'Intervalo (Ma)', value: getParam(call, ['duração', 'duracao', 'intervalo'], '') },
+      { label: 'O₂ atmosférico', value: getParam(call, ['o2', 'oxigênio', 'oxigenio'], '') },
+      { label: 'CO₂ atmosférico', value: getParam(call, ['co2'], '') },
+      { label: 'Marcos principais', value: getParam(call, ['eventos', 'events'], '') },
+    ].filter(r => r.value);
+    const missingWarnHtml =
+      missingParams.length > 0 && highlightDiagnostics
+        ? buildMissingParamHtml('Parâmetro ausente em {{Infocaixa período geológico}}: nome', missingParams, 'missing_required_param', 'Informe nome=...', diagId, false)
+        : '';
+    return renderStructuredInfoboxCard({
+      templateAttr: 'Infocaixa período geológico',
+      title: nome,
+      subtitle: 'Geocronologia',
+      rows,
+      missingParams,
+      missingWarnHtml,
+    });
+  }
+
   return null;
 }
 

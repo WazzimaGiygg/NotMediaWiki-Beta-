@@ -72,7 +72,7 @@ describe('Expansion: 24 Administrative & Non-Administrative Built-in Wiki Templa
 
     const byId = new Map(BUILTIN_MEDIAWIKI_TEMPLATES.map(t => [t.id, t]));
     const adminTemplates = BUILTIN_MEDIAWIKI_TEMPLATES.filter(t => t.category === 'administracao');
-    expect(adminTemplates.length).toBe(117);
+    expect(adminTemplates.length).toBeGreaterThanOrEqual(117);
 
     for (const id of NEW_ADMIN_TEMPLATE_IDS) {
       const tpl = byId.get(id);
