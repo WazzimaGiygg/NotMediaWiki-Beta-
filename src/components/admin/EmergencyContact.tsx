@@ -17,6 +17,7 @@ import {
   Cloud,
   RefreshCw,
   Trash2,
+  FolderOpen,
 } from 'lucide-react';
 import { EmergencyContactReport, UserSession } from '../../types';
 import {
@@ -25,6 +26,7 @@ import {
   deleteEmergencyReportFromFirestore,
   subscribeToEmergencyReportsFromFirestore,
 } from '../../firebase';
+import { AdminRequestsFileExplorer } from './AdminRequestsFileExplorer';
 
 interface EmergencyProps {
   currentUser: UserSession | null;
@@ -64,6 +66,7 @@ export const EmergencyContact: React.FC<EmergencyProps> = ({ currentUser }) => {
   const [isLoadingFirestore, setIsLoadingFirestore] = useState(true);
   const [isAlertModalOpen, setIsAlertModalOpen] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState<'reports' | 'explorer'>('reports');
   const [alertCategory, setAlertCategory] = useState<EmergencyContactReport['category']>('vida_integridade');
   const [alertTitle, setAlertTitle] = useState('');
   const [alertDesc, setAlertDesc] = useState('');
@@ -261,6 +264,68 @@ export const EmergencyContact: React.FC<EmergencyProps> = ({ currentUser }) => {
         </div>
       </div>
 
+      {/* Sub-navigation: Plantão & POP vs Navegador de Arquivos (OS) */}
+      <div className="bg-white px-4 py-2.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('reports')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'reports'
+                ? 'bg-rose-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <PhoneCall className="w-3.5 h-3.5" />
+            <span>Plantão & Chamados ({reports.length})</span>
+          </button>
+          <button
+            type="button"
+            data-testid="emergency-os-explorer-tab"
+            onClick={() => setActiveSubTab('explorer')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'explorer'
+                ? 'bg-rose-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (OS)</span>
+          </button>
+        </div>
+        <div className="text-[11px] font-mono text-slate-500">
+          sistema/administração/contato_emergencia_24h · Pedido em documento (Emergência 24/7) (.sos.doc.json)
+        </div>
+      </div>
+
+      {activeSubTab === 'explorer' ? (
+        <AdminRequestsFileExplorer
+          initialModule="emergency"
+          emergencyReports={reports}
+          currentUser={currentUser}
+          onSaveDocumentJson={async (_collectionId, docId, data) => {
+            const updated: EmergencyContactReport = {
+              ...(data as unknown as EmergencyContactReport),
+              id: docId,
+            };
+            await saveEmergencyReportToFirestore(updated);
+            setReports(prev => {
+              const exists = prev.some(r => r.id === docId);
+              return exists ? prev.map(r => (r.id === docId ? updated : r)) : [updated, ...prev];
+            });
+          }}
+          onDeleteDocument={async (_collectionId, docId) => {
+            await deleteEmergencyReportFromFirestore(docId);
+            setReports(prev => prev.filter(r => r.id !== docId));
+          }}
+          onRefresh={() => {
+            fetchEmergencyReportsFromFirestore()
+              .then(cloudReports => setReports(cloudReports || []))
+              .catch(() => {});
+          }}
+        />
+      ) : (
+        <>
       {/* Procedimento Operacional Padrão (POP) */}
       <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs space-y-3">
         <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
@@ -393,6 +458,8 @@ export const EmergencyContact: React.FC<EmergencyProps> = ({ currentUser }) => {
           )}
         </div>
       </div>
+        </>
+      )}
 
       {/* Modal: Disparo de Alerta de Emergência */}
       {isAlertModalOpen && (

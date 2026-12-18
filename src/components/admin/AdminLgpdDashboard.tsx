@@ -14,10 +14,13 @@ import {
   FileJson,
   FileSpreadsheet,
   ExternalLink,
+  FolderOpen,
 } from 'lucide-react';
 import { DataRemovalRequest, UserSession } from '../../types';
 import { useLgpdRequests } from '../../context/LgpdRequestsContext';
 import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
+import { AdminRequestsFileExplorer } from './AdminRequestsFileExplorer';
+import { saveTextFileDocumentToFirestore } from '../../services/firestoreExplorerService';
 
 export interface AdminLgpdDashboardProps {
   currentUser: UserSession | null;
@@ -74,6 +77,7 @@ export const AdminLgpdDashboard: React.FC<AdminLgpdDashboardProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState<'requests' | 'explorer'>('requests');
 
   // Inline rejection & delete confirmation state (avoids window.prompt / window.confirm)
   const [rejectingId, setRejectingId] = useState<string | null>(null);
@@ -382,6 +386,62 @@ export const AdminLgpdDashboard: React.FC<AdminLgpdDashboardProps> = ({
 
       <RegulatoryDecisionNotice context="data_removal" variant="banner" compact />
 
+      {/* Sub-navigation: Central LGPD vs Navegador de Arquivos (OS) */}
+      <div className="bg-white px-4 py-2.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('requests')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'requests'
+                ? 'bg-rose-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <EyeOff className="w-3.5 h-3.5" />
+            <span>Solicitações de Exclusão ({requests.length})</span>
+          </button>
+          <button
+            type="button"
+            data-testid="lgpd-os-explorer-tab"
+            onClick={() => setActiveSubTab('explorer')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'explorer'
+                ? 'bg-rose-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (OS)</span>
+          </button>
+        </div>
+        <div className="text-[11px] font-mono text-slate-500">
+          sistema/administração/solicitacoes_exclusao_lgpd · Pedido em documento (Exclusão LGPD / Oversight) (.lgpd.doc.json)
+        </div>
+      </div>
+
+      {activeSubTab === 'explorer' ? (
+        <AdminRequestsFileExplorer
+          initialModule="lgpd"
+          lgpdRequests={requests}
+          currentUser={currentUser}
+          onSaveDocumentJson={async (_collectionId, docId, data) => {
+            await saveTextFileDocumentToFirestore(
+              'data_removals',
+              docId,
+              JSON.stringify(data, null, 2)
+            );
+            await refreshRequests();
+          }}
+          onDeleteDocument={async (_collectionId, docId) => {
+            await deleteRequest(docId);
+          }}
+          onRefresh={() => {
+            refreshRequests();
+          }}
+        />
+      ) : (
+        <>
       {/* Filter & Search Toolbar */}
       <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -700,6 +760,8 @@ export const AdminLgpdDashboard: React.FC<AdminLgpdDashboardProps> = ({
           ))
         )}
       </div>
+        </>
+      )}
 
       {/* Modal: Nova Solicitação de Exclusão LGPD */}
       {isModalOpen && (

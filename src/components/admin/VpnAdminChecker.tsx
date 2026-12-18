@@ -14,6 +14,8 @@ import {
   Lock,
   Layers,
   Terminal,
+  Clock,
+  FolderTree,
 } from 'lucide-react';
 import { VpnDetectionLog, UserSession } from '../../types';
 import {
@@ -25,6 +27,10 @@ import {
 import { performVpnAudit } from '../../utils/vpnDetector';
 import { getGeoIpBlockerConfig } from '../../extensions/geoIpBlockerExtension';
 import { useExtensions } from '../../context/ExtensionsContext';
+import {
+  evaluateVpnExecutableScope,
+  VpnTelemetryFileExplorer,
+} from './VpnTelemetryFileExplorer';
 
 interface VpnAdminCheckerProps {
   currentUser?: UserSession | null;
@@ -34,12 +40,26 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
   const [detections, setDetections] = useState<VpnDetectionLog[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAuditing, setIsAuditing] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState<'audits' | 'explorer'>('audits');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'todos' | 'alerta' | 'bloqueado' | 'permitido'>('todos');
   const [selectedLog, setSelectedLog] = useState<VpnDetectionLog | null>(null);
   const [auditNotice, setAuditNotice] = useState<string | null>(null);
+  const [auditError, setAuditError] = useState<string | null>(null);
   const { geoIpBlockerConfig, extensions } = useExtensions();
   const activeGeoPolicy = geoIpBlockerConfig || getGeoIpBlockerConfig(extensions);
+
+  const loadDetections = async () => {
+    setIsLoading(true);
+    try {
+      const list = await fetchVpnDetectionsFromFirestore();
+      setDetections(list || []);
+    } catch (err) {
+      console.warn('Notice: Error loading VPN detections from Firestore:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -68,33 +88,61 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
     };
   }, []);
 
-  const handleRunAuditNow = async () => {
+  const executeLiveVpnAudit = async (): Promise<VpnDetectionLog> => {
     setIsAuditing(true);
     setAuditNotice(null);
+    setAuditError(null);
     try {
       const result = await performVpnAudit(currentUser);
       setAuditNotice(
-        `Auditoria concluída! IP: ${result.ip} • Risco: ${result.riskScore}% (${result.status.toUpperCase()})`
+        `Auditoria concluída! IP: ${result.ip} · Risco: ${result.riskScore}% (${result.status.toUpperCase()})`
       );
-      // Ensure detection is in state
       setDetections(prev => [result, ...prev.filter(d => d.id !== result.id)]);
       setSelectedLog(result);
       setTimeout(() => setAuditNotice(null), 6000);
+      return result;
     } catch (err: any) {
-      alert(`Falha ao executar auditoria de VPN: ${err.message}`);
+      setAuditError(`Falha ao executar auditoria de VPN: ${err?.message || 'erro desconhecido'}`);
+      throw err;
     } finally {
       setIsAuditing(false);
     }
   };
 
+  const handleRunAuditNow = async () => {
+    try {
+      await executeLiveVpnAudit();
+    } catch {
+      // Estado auditError já preenchido
+    }
+  };
+
+  const handleRunScopeVerification = (scope: 'recent' | 'all') => {
+    setAuditError(null);
+    const evaluation = evaluateVpnExecutableScope(
+      'recent_and_all_network_bot',
+      detections,
+      scope,
+      activeGeoPolicy.blockedCities,
+      24
+    );
+    if (evaluation.findings.length > 0) {
+      setSelectedLog(evaluation.findings[0].log);
+    }
+    setAuditNotice(
+      `Bot RecentAndAllNetworkBot.vpn.exe (${scope === 'recent' ? 'Recentes ≤ 24h' : 'Todos'}): ${evaluation.inspectedCount} conexão(ões) verificada(s), ${evaluation.flaggedCount} ocorrência(s) sinalizada(s).`
+    );
+  };
+
   const handleDelete = async (id: string) => {
-    if (!window.confirm('Deseja excluir este registro de auditoria de VPN do Firebase Firestore?')) return;
+    setAuditError(null);
     try {
       await deleteVpnDetectionFromFirestore(id);
       setDetections(prev => prev.filter(d => d.id !== id));
       if (selectedLog?.id === id) setSelectedLog(null);
+      setAuditNotice(`Registro telemático "${id}" removido do Firebase Firestore.`);
     } catch (err: any) {
-      alert(`Erro ao remover: ${err.message}`);
+      setAuditError(`Erro ao remover: ${err?.message || 'erro desconhecido'}`);
     }
   };
 
@@ -183,26 +231,43 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <div className="flex flex-wrap items-center gap-2">
+              <ShieldAlert className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0" />
               <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                 Verificador de VPN, Proxies e Auditoria Telemática
               </h2>
-              <span className="text-[11px] font-mono bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 px-2 py-0.5 rounded font-semibold">
-                Network Guard • Firebase Sincronizado
-              </span>
             </div>
+            <p className="text-[11px] font-mono text-indigo-700 dark:text-indigo-300 mt-0.5">
+              Aplicativo executável (.vpn.exe) · /sistema/Verificador de VPN, Proxies e Auditoria Telemática · Firebase Sincronizado
+            </p>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-3xl">
               Auditoria ativa de conexões anônimas, servidores proxy abertos, instâncias de datacenters comerciais e
               verificação de discrepâncias geográficas (Fuso Horário vs Geolocation IP & candidatos WebRTC ICE).
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <button
+              type="button"
+              onClick={() => handleRunScopeVerification('recent')}
+              className="px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Clock className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Verificar Recentes</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRunScopeVerification('all')}
+              className="px-3 py-2 border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            >
+              <Globe className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+              <span>Verificar Todos</span>
+            </button>
+            <button
+              type="button"
               onClick={handleRunAuditNow}
               disabled={isAuditing}
-              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 transition-all"
+              className="px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold flex items-center gap-2 shadow-xs cursor-pointer disabled:opacity-50 transition-all whitespace-nowrap shrink-0"
             >
               {isAuditing ? (
                 <>
@@ -219,10 +284,46 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
           </div>
         </div>
 
+        {/* View switcher: Auditoria & Dossiês vs Navegador de Arquivos (sistema) */}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('audits')}
+            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+              activeSubTab === 'audits'
+                ? 'bg-indigo-600 text-white'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+            }`}
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Auditoria & Dossiês</span>
+          </button>
+          <button
+            type="button"
+            data-testid="vpn-os-explorer-tab"
+            onClick={() => setActiveSubTab('explorer')}
+            className={`px-3 py-1.5 rounded text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 transition-colors ${
+              activeSubTab === 'explorer'
+                ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+            }`}
+          >
+            <FolderTree className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (sistema / Executáveis)</span>
+          </button>
+        </div>
+
         {auditNotice && (
           <div className="mt-4 p-3 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 rounded text-xs text-indigo-800 dark:text-indigo-300 flex items-center gap-2 animate-fade-in">
             <CheckCircle className="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400" />
             <span>{auditNotice}</span>
+          </div>
+        )}
+
+        {auditError && (
+          <div className="mt-4 p-3 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 rounded text-xs text-rose-800 dark:text-rose-300 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <span>{auditError}</span>
           </div>
         )}
 
@@ -277,6 +378,21 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
         </div>
       </div>
 
+      {activeSubTab === 'explorer' ? (
+        <VpnTelemetryFileExplorer
+          detections={detections}
+          extensions={extensions}
+          currentUser={currentUser}
+          onRunLiveVpnAudit={executeLiveVpnAudit}
+          onInspectDetection={log => {
+            setSelectedLog(log);
+            setActiveSubTab('audits');
+          }}
+          onDeleteDetection={handleDelete}
+          onRefresh={loadDetections}
+        />
+      ) : (
+        <>
       {/* Filter and Search Bar */}
       <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs shadow-2xs">
         <div className="flex items-center gap-2 flex-1 min-w-[240px]">
@@ -532,6 +648,8 @@ export const VpnAdminChecker: React.FC<VpnAdminCheckerProps> = ({ currentUser })
           )}
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

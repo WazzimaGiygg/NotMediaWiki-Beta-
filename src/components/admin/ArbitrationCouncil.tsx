@@ -20,6 +20,7 @@ import {
   Cloud,
   RefreshCw,
   Trash2,
+  FolderOpen,
 } from 'lucide-react';
 import { ArbitrationCase, ArbitrationVote, UserSession } from '../../types';
 import {
@@ -29,6 +30,7 @@ import {
   subscribeToArbitrationCasesFromFirestore,
 } from '../../firebase';
 import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
+import { AdminRequestsFileExplorer } from './AdminRequestsFileExplorer';
 
 interface ArbitrationCouncilProps {
   currentUser: UserSession | null;
@@ -127,6 +129,7 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
   const [expandedCaseId, setExpandedCaseId] = useState<string | null>(null);
   const [isNewCaseModalOpen, setIsNewCaseModalOpen] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState<'cases' | 'explorer'>('cases');
 
   // New Case Form State
   const [newTitle, setNewTitle] = useState('');
@@ -351,6 +354,68 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
 
       <RegulatoryDecisionNotice context="arbitration" variant="banner" compact />
 
+      {/* Sub-navigation: Console de Arbitragem vs Navegador de Arquivos (OS) */}
+      <div className="bg-white px-4 py-2.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('cases')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'cases'
+                ? 'bg-purple-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <Scale className="w-3.5 h-3.5" />
+            <span>Processos Arbitrais ({cases.length})</span>
+          </button>
+          <button
+            type="button"
+            data-testid="arbcom-os-explorer-tab"
+            onClick={() => setActiveSubTab('explorer')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'explorer'
+                ? 'bg-purple-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (OS)</span>
+          </button>
+        </div>
+        <div className="text-[11px] font-mono text-slate-500">
+          sistema/administração/conselho_de_arbitragem · Pedido em documento (Arbitragem) (.arb.doc.json)
+        </div>
+      </div>
+
+      {activeSubTab === 'explorer' ? (
+        <AdminRequestsFileExplorer
+          initialModule="arbitration"
+          arbitrationCases={cases}
+          currentUser={currentUser}
+          onSaveDocumentJson={async (_collectionId, docId, data) => {
+            const updated: ArbitrationCase = {
+              ...(data as unknown as ArbitrationCase),
+              id: docId,
+            };
+            await saveArbitrationCaseToFirestore(updated);
+            setCases(prev => {
+              const exists = prev.some(c => c.id === docId);
+              return exists ? prev.map(c => (c.id === docId ? updated : c)) : [updated, ...prev];
+            });
+          }}
+          onDeleteDocument={async (_collectionId, docId) => {
+            await deleteArbitrationCaseFromFirestore(docId);
+            setCases(prev => prev.filter(c => c.id !== docId));
+          }}
+          onRefresh={() => {
+            fetchArbitrationCasesFromFirestore()
+              .then(cloudCases => setCases(cloudCases || []))
+              .catch(() => {});
+          }}
+        />
+      ) : (
+        <>
       {/* Filter and Search Bar */}
       <div className="bg-white p-3.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -694,6 +759,8 @@ export const ArbitrationCouncil: React.FC<ArbitrationCouncilProps> = ({ currentU
           })
         )}
       </div>
+        </>
+      )}
 
       {/* Modal: Novo Requerimento ao ArbCom */}
       {isNewCaseModalOpen && (

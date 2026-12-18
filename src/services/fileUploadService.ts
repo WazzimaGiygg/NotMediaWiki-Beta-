@@ -29,6 +29,7 @@ import {
   buildWikiMediaMarkup,
   FileUploadExtensionConfig,
   isValidUploadFile,
+  resolveUploadMimeType,
   translateFirebaseStorageBlazeError,
 } from '../extensions/fileUploadExtension';
 
@@ -138,14 +139,17 @@ export async function uploadWikiFileToFirebaseStorage(
   const storage = getWikiFirebaseStorage(config.storageBucket);
   const storageRef = ref(storage, storagePath);
 
+  const resolvedMimeType = resolveUploadMimeType(file.name, file.type);
+
   let downloadUrl = '';
   try {
     await new Promise<void>((resolve, reject) => {
       const task = uploadBytesResumable(storageRef, file, {
-        contentType: file.type || 'application/octet-stream',
+        contentType: resolvedMimeType,
         customMetadata: {
           uploaderUid: fbUser.uid,
           extensionVersion: '5.0.0.XL.1',
+          classification: resolvedMimeType === 'text/plain' ? 'Arquivo texto' : 'Mídia',
         },
       });
 
@@ -183,7 +187,7 @@ export async function uploadWikiFileToFirebaseStorage(
     originalName: file.name,
     storagePath,
     downloadUrl,
-    mimeType: file.type || 'application/octet-stream',
+    mimeType: resolvedMimeType,
     sizeBytes: file.size,
     ...(trimmedCaption ? { caption: trimmedCaption } : {}),
     wikitextSnippet,

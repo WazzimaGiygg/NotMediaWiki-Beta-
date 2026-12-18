@@ -156,6 +156,7 @@ export const BOT_TREE_CONFIGS: BotAgentConfig[] = [
     name: 'UserAuditBot',
     namePt: 'Bot de Auditoria de Usuários & Anti-Abuso',
     enabled: true,
+    executableClassification: 'Aplicativo executável',
     description:
       '4.1.1.18C.1: Extensão auto-carregada por padrão que avalia o comportamento de edições e detecta abusos de usuários.',
     assignedUserId: 'bot_useraudit_0007',
@@ -164,10 +165,36 @@ export const BOT_TREE_CONFIGS: BotAgentConfig[] = [
     settings: {
       sensitivityLevel: 'alto',
       scanRecentHours: 2, // 4.1.1.1IT.1 (Descontinuado para login universal, configurável sob demanda)
+      verificationScope: 'recent',
     },
     stats: {
       totalRuns: 310,
       actionsTaken: 18,
+      flagsRaised: 27,
+      lastRunAt: new Date().toISOString(),
+    },
+  },
+  {
+    id: 'recent_and_all_bot',
+    code: '4.1.1.ALL.1',
+    name: 'RecentAndAllVerifierBot',
+    namePt: 'Bot Verificador Global (Recentes e Todos os Artigos)',
+    enabled: true,
+    executableClassification: 'Aplicativo executável',
+    description:
+      '4.1.1.ALL.1: Aplicativo executável que verifica tanto os artigos recentes quanto todo o acervo da Wiki em citações, qualidade, categorias, links e LGPD.',
+    assignedUserId: 'bot_recent_all_0008',
+    assignedUsername: 'RecentAndAllBot#0008',
+    mode: 'automatic',
+    settings: {
+      sensitivityLevel: 'alto',
+      scanRecentHours: 24,
+      verificationScope: 'recent_and_all',
+      notifyAdminsOnCritical: true,
+    },
+    stats: {
+      totalRuns: 118,
+      actionsTaken: 34,
       flagsRaised: 27,
       lastRunAt: new Date().toISOString(),
     },
@@ -181,12 +208,28 @@ export class BotService {
   public userManager: BotUserManager = botUserManager;
   public executionService: BotExecutionService = botExecutionService;
 
+  private mergeMissingDefaults(stored: BotAgentConfig[]): BotAgentConfig[] {
+    const byId = new Map<string, BotAgentConfig>();
+    for (const item of stored) {
+      byId.set(item.id, { ...item, executableClassification: 'Aplicativo executável' });
+    }
+    for (const def of BOT_TREE_CONFIGS) {
+      if (!byId.has(def.id)) {
+        byId.set(def.id, { ...def, executableClassification: 'Aplicativo executável' });
+      }
+    }
+    return Array.from(byId.values());
+  }
+
   constructor() {
     try {
       const stored = localStorage.getItem(STORAGE_TREE_CONFIGS);
-      this.configs = stored ? JSON.parse(stored) : BOT_TREE_CONFIGS;
+      const parsed = stored ? JSON.parse(stored) : BOT_TREE_CONFIGS;
+      this.configs = Array.isArray(parsed)
+        ? this.mergeMissingDefaults(parsed)
+        : BOT_TREE_CONFIGS.map(c => ({ ...c, executableClassification: 'Aplicativo executável' }));
     } catch {
-      this.configs = BOT_TREE_CONFIGS;
+      this.configs = BOT_TREE_CONFIGS.map(c => ({ ...c, executableClassification: 'Aplicativo executável' }));
     }
     this.syncBotsWithModularClasses();
   }
@@ -256,9 +299,9 @@ export class BotService {
         const cloudConfigs: BotAgentConfig[] = [];
         snap.forEach(d => cloudConfigs.push(d.data() as BotAgentConfig));
         if (cloudConfigs.length >= 7) {
-          this.configs = cloudConfigs;
+          this.configs = this.mergeMissingDefaults(cloudConfigs);
           this.persist();
-          return cloudConfigs;
+          return this.configs;
         }
       }
     } catch {}

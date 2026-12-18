@@ -122,6 +122,23 @@ export const INITIAL_BOT_USERS: BotUser[] = [
     totalEdits: 275,
     lastActiveAt: new Date().toISOString(),
   },
+  {
+    id: 'bot_recent_all_0008',
+    username: 'RecentAndAllBot',
+    userTag: '#0008',
+    displayName: 'RecentAndAllBot#0008',
+    avatar: 'RA',
+    description: 'Aplicativo executável verificador para artigos recentes e verificação completa de todos os artigos.',
+    botFlag: true,
+    isBot: true,
+    role: 'bot',
+    status: 'active',
+    permissions: ['read', 'edit', 'scan_recent', 'scan_all', 'flag_issues'],
+    assignedBotAgentId: 'recent_and_all_bot',
+    createdAt: '2026-04-01T10:00:00.000Z',
+    totalEdits: 118,
+    lastActiveAt: new Date().toISOString(),
+  },
 ];
 
 const STORAGE_KEY = 'notmediawiki_bot_users_tree';

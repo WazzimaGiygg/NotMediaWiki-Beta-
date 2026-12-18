@@ -18,6 +18,7 @@ import {
   Cloud,
   RefreshCw,
   Trash2,
+  FolderOpen,
 } from 'lucide-react';
 import { UnblockRequest, UserSession } from '../../types';
 import {
@@ -30,6 +31,7 @@ import {
 } from '../../firebase';
 import { evaluateClientSpam, recordClientSpamSuccess } from '../../extensions/antiSpamExtension';
 import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
+import { AdminRequestsFileExplorer } from './AdminRequestsFileExplorer';
 
 interface UnblockProps {
   currentUser: UserSession | null;
@@ -92,6 +94,7 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
+  const [activeSubTab, setActiveSubTab] = useState<'requests' | 'explorer'>('requests');
 
   // Form State
   const [formUsername, setFormUsername] = useState('');
@@ -322,6 +325,68 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
 
       <RegulatoryDecisionNotice context="unblock" variant="banner" compact />
 
+      {/* Sub-navigation: Fila de Apelações vs Navegador de Arquivos (OS) */}
+      <div className="bg-white px-4 py-2.5 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setActiveSubTab('requests')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'requests'
+                ? 'bg-emerald-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <Unlock className="w-3.5 h-3.5" />
+            <span>Pedidos de Desbloqueio ({requests.length})</span>
+          </button>
+          <button
+            type="button"
+            data-testid="unblock-os-explorer-tab"
+            onClick={() => setActiveSubTab('explorer')}
+            className={`px-3 py-1.5 rounded text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
+              activeSubTab === 'explorer'
+                ? 'bg-emerald-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (OS)</span>
+          </button>
+        </div>
+        <div className="text-[11px] font-mono text-slate-500">
+          sistema/administração/avaliacao_de_desbloqueio · Pedido em documento (Desbloqueio) (.unb.doc.json)
+        </div>
+      </div>
+
+      {activeSubTab === 'explorer' ? (
+        <AdminRequestsFileExplorer
+          initialModule="unblock"
+          unblockRequests={requests}
+          currentUser={currentUser}
+          onSaveDocumentJson={async (_collectionId, docId, data) => {
+            const updated: UnblockRequest = {
+              ...(data as unknown as UnblockRequest),
+              id: docId,
+            };
+            await saveUnblockRequestToFirestore(updated);
+            setRequests(prev => {
+              const exists = prev.some(r => r.id === docId);
+              return exists ? prev.map(r => (r.id === docId ? updated : r)) : [updated, ...prev];
+            });
+          }}
+          onDeleteDocument={async (_collectionId, docId) => {
+            await deleteUnblockRequestFromFirestore(docId);
+            setRequests(prev => prev.filter(r => r.id !== docId));
+          }}
+          onRefresh={() => {
+            fetchUnblockRequestsFromFirestore()
+              .then(cloudRequests => setRequests(cloudRequests || []))
+              .catch(() => {});
+          }}
+        />
+      ) : (
+        <>
       {/* Filter and search */}
       <div className="bg-white p-3 rounded-lg border border-slate-200 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
         <div className="flex items-center gap-1.5 overflow-x-auto">
@@ -543,6 +608,8 @@ export const UnblockEvaluation: React.FC<UnblockProps> = ({ currentUser }) => {
           ))
         )}
       </div>
+        </>
+      )}
 
       {/* Modal: Novo Pedido */}
       {isModalOpen && (

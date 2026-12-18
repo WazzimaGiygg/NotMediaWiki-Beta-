@@ -28,6 +28,7 @@ import {
   ShieldBan,
   PauseCircle,
   PlayCircle,
+  FolderOpen,
 } from 'lucide-react';
 import {
   AccountTelemetrySnapshot,
@@ -86,6 +87,7 @@ import {
   TargetAccountQueryReport,
 } from '../../utils/accountLinkEvaluator';
 import { RegulatoryDecisionNotice } from './RegulatoryDecisionNotice';
+import { AdminRequestsFileExplorer } from './AdminRequestsFileExplorer';
 
 interface CheckUserProps {
   currentUser: UserSession | null;
@@ -98,7 +100,8 @@ type CheckUserTab =
   | 'faixas_ip'
   | 'investigacoes'
   | 'ferramenta_consulta'
-  | 'auditoria_logs';
+  | 'auditoria_logs'
+  | 'explorer';
 
 const DEFAULT_INVESTIGATIONS: CheckUserInvestigation[] = [
   {
@@ -1727,6 +1730,23 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
             <History className="w-3.5 h-3.5" />
             <span>Log CheckUser ({auditLogs.length})</span>
           </button>
+
+          <button
+            type="button"
+            data-testid="checkuser-os-explorer-tab"
+            onClick={() => setActiveTab('explorer')}
+            className={`px-2.5 py-1.5 rounded text-xs font-medium cursor-pointer transition-colors flex items-center gap-1.5 ${
+              activeTab === 'explorer'
+                ? 'bg-indigo-600 text-white font-semibold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+            }`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (OS)</span>
+          </button>
+        </div>
+        <div className="mt-2 text-[11px] font-mono text-slate-500">
+          Diretório no sistema: sistema/administração/verificacao_de_contas · Pedido em documento (CheckUser / Verificação) (.cu.doc.json)
         </div>
       </div>
 
@@ -3660,6 +3680,34 @@ export const CheckUserVerification: React.FC<CheckUserProps> = ({ currentUser })
             )}
           </div>
         </div>
+      )}
+
+      {/* TAB 8: Navegador de Arquivos (OS) */}
+      {activeTab === 'explorer' && (
+        <AdminRequestsFileExplorer
+          initialModule="checkuser"
+          checkUserInvestigations={investigations}
+          accountVerifications={verifications}
+          linkedEvaluations={evaluations}
+          currentUser={currentUser}
+          onDeleteDocument={async (collectionId, docId) => {
+            if (collectionId === 'checkuser_investigations') {
+              await deleteCheckUserInvestigationFromFirestore(docId);
+              setInvestigations(prev => prev.filter(item => item.id !== docId));
+            }
+          }}
+          onRefresh={() => {
+            Promise.all([
+              fetchCheckUserInvestigationsFromFirestore().catch(() => []),
+              fetchAccountVerificationsFromFirestore().catch(() => []),
+              fetchLinkedAccountEvaluationsFromFirestore().catch(() => []),
+            ]).then(([cases, verifs, evals]) => {
+              setInvestigations(cases || []);
+              setVerifications(verifs || []);
+              setEvaluations(evals || []);
+            });
+          }}
+        />
       )}
 
       {/* Modal: Edit Account Verification */}

@@ -14,6 +14,8 @@ export const DEFAULT_ALLOWED_UPLOAD_EXTENSIONS = [
   'pdf',
   'mp3',
   'mp4',
+  'json',
+  'txt',
 ];
 
 export const DEFAULT_BLAZE_UPGRADE_CONSOLE_URL = `https://console.firebase.google.com/project/${FIREBASE_PROJECT_ID}/usage/details`;
@@ -217,6 +219,26 @@ export function isValidUploadFile(
   }
 
   return { valid: true, extension };
+}
+
+/**
+ * Classifica explicitamente arquivos JSON (.json / application/json) como arquivo texto (text/plain).
+ */
+export function resolveUploadMimeType(fileName: string, rawMimeType?: string): string {
+  const lowerName = (fileName || '').trim().toLowerCase();
+  const lowerMime = (rawMimeType || '').trim().toLowerCase();
+
+  if (
+    lowerName.endsWith('.json') ||
+    lowerName.endsWith('.txt') ||
+    lowerMime === 'application/json' ||
+    lowerMime.includes('+json') ||
+    lowerMime.startsWith('text/plain')
+  ) {
+    return 'text/plain';
+  }
+
+  return rawMimeType || 'application/octet-stream';
 }
 
 export function buildWikiMediaMarkup(downloadUrl: string, caption?: string): string {

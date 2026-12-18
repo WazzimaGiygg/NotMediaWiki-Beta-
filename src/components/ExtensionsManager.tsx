@@ -54,6 +54,7 @@ import { useExtensions } from '../context/ExtensionsContext';
 import { auth, hasBureaucratPrivileges } from '../firebase';
 import { getAvailableWikiThemes } from '../themes/themeRegistry';
 import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
+import { ExtensionsFileExplorer } from './admin/ExtensionsFileExplorer';
 
 const STORAGE_KEY = 'notmediawiki_extensions';
 
@@ -78,7 +79,7 @@ export const ExtensionsManager: React.FC<ExtensionsManagerProps> = ({ currentUse
   const canManageExtensions = hasBureaucratPrivileges(currentUser, auth.currentUser?.email) && Boolean(auth.currentUser);
 
   // UI state
-  const [activeSubView, setActiveSubView] = useState<'list' | 'hooks' | 'export'>('list');
+  const [activeSubView, setActiveSubView] = useState<'list' | 'explorer' | 'hooks' | 'export'>('list');
   const [displayMode, setDisplayMode] = useState<'grid' | 'table'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -654,11 +655,11 @@ export const ExtensionsManager: React.FC<ExtensionsManagerProps> = ({ currentUse
           </div>
         </div>
 
-        {/* Sub-Tabs: Lista de Extensões | Hooks do Sistema | Exportar Configuração */}
+        {/* Sub-Tabs: Lista de Extensões | Navegador de Arquivos (OS) | Hooks do Sistema | Exportar Configuração */}
         <div className="flex items-center gap-2 mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 overflow-x-auto">
           <button
             onClick={() => setActiveSubView('list')}
-            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubView === 'list'
                 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -668,8 +669,21 @@ export const ExtensionsManager: React.FC<ExtensionsManagerProps> = ({ currentUse
             <span>Lista de Extensões ({filteredExtensions.length})</span>
           </button>
           <button
+            type="button"
+            data-testid="extensions-os-explorer-tab"
+            onClick={() => setActiveSubView('explorer')}
+            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeSubView === 'explorer'
+                ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (sistema/extensões)</span>
+          </button>
+          <button
             onClick={() => setActiveSubView('hooks')}
-            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubView === 'hooks'
                 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -680,7 +694,7 @@ export const ExtensionsManager: React.FC<ExtensionsManagerProps> = ({ currentUse
           </button>
           <button
             onClick={() => setActiveSubView('export')}
-            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
+            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeSubView === 'export'
                 ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300 font-semibold'
                 : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -691,6 +705,26 @@ export const ExtensionsManager: React.FC<ExtensionsManagerProps> = ({ currentUse
           </button>
         </div>
       </div>
+
+      {/* SUBVIEW: NAVEGADOR DE ARQUIVOS DO SISTEMA (OS FILE EXPLORER) */}
+      {activeSubView === 'explorer' && (
+        <ExtensionsFileExplorer
+          extensions={extensions}
+          canManageExtensions={canManageExtensions}
+          onToggleExtension={handleToggleExtension}
+          onOpenEditModal={ext => setEditModalExt(ext)}
+          onOpenConfigModal={ext => setConfigModalExt(ext)}
+          onOpenTestModal={ext => setTestModalExt(ext)}
+          onOpenAddModal={() => setIsAddModalOpen(true)}
+          onDeleteCustomExtension={handleDeleteCustomExtension}
+          onRefreshFromCloud={handlePullFromCloud}
+          onSaveExtensionJson={async updatedExt => {
+            setExtensions(prev => prev.map(e => (e.id === updatedExt.id ? updatedExt : e)));
+            await saveExtensionToCloud(updatedExt);
+            setLastCloudSyncTime(new Date().toLocaleTimeString('pt-BR'));
+          }}
+        />
+      )}
 
       {/* SUBVIEW 1: LIST OF EXTENSIONS */}
       {activeSubView === 'list' && (

@@ -30,6 +30,7 @@ import {
   subscribeUploadedFilesFromFirestore,
   uploadWikiFileToFirebaseStorage,
 } from '../services/fileUploadService';
+import { getReadableFileClassification } from '../services/firestoreExplorerService';
 
 interface FileUploadPanelProps {
   currentUser?: UserSession | null;
@@ -443,6 +444,12 @@ export const FileUploadPanel: React.FC<FileUploadPanelProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {filteredFiles.map(item => {
               const isImage = item.mimeType.startsWith('image/');
+              const readableClassification = getReadableFileClassification(
+                item.originalName,
+                item.mimeType
+              );
+              const isTextOrPdf =
+                readableClassification === 'Arquivo texto' || item.mimeType.includes('pdf');
               const canDelete =
                 isBureaucratOrAdmin ||
                 (auth.currentUser && auth.currentUser.uid === item.uploaderUid);
@@ -460,7 +467,7 @@ export const FileUploadPanel: React.FC<FileUploadPanelProps> = ({
                       />
                     ) : (
                       <div className="w-16 h-16 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-500 shrink-0">
-                        {item.mimeType.includes('pdf') ? (
+                        {isTextOrPdf ? (
                           <FileText className="w-6 h-6" />
                         ) : (
                           <ImageIcon className="w-6 h-6" />
@@ -477,7 +484,7 @@ export const FileUploadPanel: React.FC<FileUploadPanelProps> = ({
                         </div>
                       )}
                       <div className="text-[10px] font-mono text-slate-400">
-                        {formatBytes(item.sizeBytes)} · Por {item.uploaderName}
+                        {readableClassification} · {formatBytes(item.sizeBytes)} · Por {item.uploaderName}
                       </div>
                     </div>
                   </div>

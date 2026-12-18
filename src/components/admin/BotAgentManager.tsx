@@ -30,6 +30,8 @@ import {
   Eye,
   Trash2,
   ShieldCheck,
+  HardDrive,
+  Terminal,
 } from 'lucide-react';
 import {
   Article,
@@ -45,6 +47,8 @@ import {
 import { api } from '../../api';
 import { botAgentService } from '../../services/botAgentService';
 import { notifyArticleAuthorBotWarning } from '../../services/authorTalkWarningService';
+import { useExtensions } from '../../context/ExtensionsContext';
+import { BotVerifiersFileExplorer } from './BotVerifiersFileExplorer';
 
 interface BotAgentManagerProps {
   currentUser?: UserSession | null;
@@ -56,7 +60,8 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
   onNavigateArticle,
 }) => {
   // Navigation sub-tab
-  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'users' | 'scan' | 'audit' | 'logs'>('overview');
+  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'users' | 'scan' | 'audit' | 'logs' | 'explorer'>('overview');
+  const { extensions } = useExtensions();
 
   // Core Data
   const [configs, setConfigs] = useState<BotAgentConfig[]>([]);
@@ -73,8 +78,10 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
     query: '',
     articleSlug: '',
     recentHours: 0,
+    verificationScope: 'all',
     limit: 20,
     selectedBots: [
+      'recent_and_all_bot',
       'citation_bot',
       'antivandal_bot',
       'category_bot',
@@ -188,6 +195,43 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
     } finally {
       setIsScanning(false);
     }
+  };
+
+  // Run verifier executable from OS File Explorer
+  const handleExecuteBotFromExplorer = async (
+    botId: BotAgentId,
+    scope: 'recent' | 'all'
+  ): Promise<BotScanResult[]> => {
+    const results = await api.runBotScan(articles, {
+      selectedBots: [botId],
+      verificationScope: scope,
+      recentHours: scope === 'recent' ? 24 : 0,
+      limit: scope === 'recent' ? 30 : 200,
+      autoInsertTopWarnings: true,
+    });
+    setScanResults(results);
+
+    const updatedBySlug = new Map<string, string>();
+    for (const r of results) {
+      if (r.warningInsertedAtTop && typeof r.metadata?.updatedWikitext === 'string') {
+        updatedBySlug.set(r.articleSlug, r.metadata.updatedWikitext);
+      }
+    }
+    if (updatedBySlug.size > 0) {
+      setArticles(prev =>
+        prev.map(a =>
+          updatedBySlug.has(a.slug) ? { ...a, wikitext: updatedBySlug.get(a.slug)! } : a
+        )
+      );
+    }
+
+    const [updatedLogs, updatedConfigs] = await Promise.all([
+      api.getBotActivityLogs(),
+      api.getBotConfigs(),
+    ]);
+    setLogs(updatedLogs);
+    setConfigs(updatedConfigs);
+    return results;
   };
 
   // Test Gemini Citation Bot (4.1.1.WV.1)
@@ -328,7 +372,7 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
                 </span>
               </div>
               <p className="text-xs text-indigo-200/80 mt-1 max-w-3xl">
-                Gerenciamento autônomo dos 7 bots especializados: Verificação de Citações com Gemini (4.1.1.WV.1), Anti-Vandalismo com reversão automática (4.1.1.11E.1), Categorização (4.1.1.G2.1), Qualidade (4.1.1.IL.1), Links Quebrados (4.1.1.GW.1), LGPD (4.1.1.E0.1) e Auditoria Contínua de Usuários (4.1.1.18C.1).
+                Gerenciamento autônomo dos verificadores classificados como <strong>Aplicativo executável</strong> (.bot.exe): Bot Unificado de Recentes &amp; Todos (4.1.1.ALL.1), Citações com Gemini (4.1.1.WV.1), Anti-Vandalismo (4.1.1.11E.1), Categorização (4.1.1.G2.1), Qualidade (4.1.1.IL.1), Links Quebrados (4.1.1.GW.1), LGPD (4.1.1.E0.1) e Auditoria de Usuários (4.1.1.18C.1).
               </p>
             </div>
           </div>
@@ -363,6 +407,19 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
           >
             <Sliders className="w-3.5 h-3.5" />
             Painel dos Bots (Toggles)
+          </button>
+
+          <button
+            data-testid="bots-agent-os-explorer-tab"
+            onClick={() => setActiveSubTab('explorer')}
+            className={`px-3 py-1.5 rounded-lg font-medium transition-colors flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              activeSubTab === 'explorer'
+                ? 'bg-indigo-600 text-white shadow-2xs'
+                : 'text-slate-300 hover:text-white hover:bg-white/10'
+            }`}
+          >
+            <HardDrive className="w-3.5 h-3.5" />
+            Navegador de Arquivos (Executáveis)
           </button>
 
           <button
@@ -447,6 +504,7 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
                               : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
                           }`}
                         >
+                          {bot.id === 'recent_and_all_bot' && <Terminal className="w-5 h-5" />}
                           {bot.id === 'antivandal_bot' && <ShieldAlert className="w-5 h-5" />}
                           {bot.id === 'citation_bot' && <Sparkles className="w-5 h-5" />}
                           {bot.id === 'category_bot' && <Tag className="w-5 h-5" />}
@@ -494,6 +552,12 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
 
                     {/* Settings Details */}
                     <div className="bg-slate-50 dark:bg-slate-800/60 rounded-lg p-2.5 text-xs space-y-1.5 border border-slate-200/80 dark:border-slate-700/80 mb-3">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-slate-500 dark:text-slate-400">Classificação:</span>
+                        <span className="font-mono font-medium text-emerald-700 dark:text-emerald-300">
+                          Aplicativo executável (.bot.exe)
+                        </span>
+                      </div>
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-slate-500 dark:text-slate-400">Conta Associada:</span>
                         <span className="font-mono font-medium text-indigo-600 dark:text-indigo-400">
@@ -670,6 +734,22 @@ export const BotAgentManager: React.FC<BotAgentManagerProps> = ({
             )}
           </div>
         </div>
+      )}
+
+      {/* =======================================================================
+          TAB: NAVEGADOR DE ARQUIVOS DO SISTEMA (BOTS EXECUTÁVEIS)
+         ======================================================================= */}
+      {activeSubTab === 'explorer' && (
+        <BotVerifiersFileExplorer
+          configs={configs}
+          articles={articles}
+          extensions={extensions}
+          onToggleBot={handleToggleBot}
+          onChangeBotMode={handleModeChange}
+          onExecuteBotVerifier={handleExecuteBotFromExplorer}
+          onRefresh={loadData}
+          onNavigateArticle={onNavigateArticle}
+        />
       )}
 
       {/* =======================================================================

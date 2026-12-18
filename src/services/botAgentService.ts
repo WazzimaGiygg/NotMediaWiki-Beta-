@@ -179,6 +179,7 @@ export const DEFAULT_BOT_CONFIGS: BotAgentConfig[] = [
     name: 'UserAuditBot',
     namePt: 'Bot de Auditoria de Usuários & Anti-Abuso',
     enabled: true,
+    executableClassification: 'Aplicativo executável',
     description:
       '4.1.1.18C.1: Ferramenta de extensão auto-carregada por padrão para verificação automática da situação do usuário em relação às suas contribuições, detectando qualquer abuso, rajadas de spam ou reversões repetidas.',
     assignedUserId: 'bot_useraudit_0007',
@@ -187,12 +188,38 @@ export const DEFAULT_BOT_CONFIGS: BotAgentConfig[] = [
     settings: {
       sensitivityLevel: 'alto',
       scanRecentHours: 2, // 4.1.1.1IT.1 (Descontinuado para login universal, ativo para auditorias sob demanda)
+      verificationScope: 'recent',
       notifyAdminsOnCritical: true,
     },
     stats: {
       totalRuns: 275,
       actionsTaken: 15,
       flagsRaised: 23,
+      lastRunAt: new Date().toISOString(),
+    },
+  },
+  {
+    id: 'recent_and_all_bot',
+    code: '4.1.1.ALL.1',
+    name: 'RecentAndAllVerifierBot',
+    namePt: 'Bot Verificador Global (Recentes e Todos os Artigos)',
+    enabled: true,
+    executableClassification: 'Aplicativo executável',
+    description:
+      '4.1.1.ALL.1: Aplicativo executável unificado que verifica tanto os artigos recentes postados/editados quanto toda a base de artigos da Wiki em citações, qualidade, links, LGPD e anti-vandalismo.',
+    assignedUserId: 'bot_recent_all_0008',
+    assignedUsername: 'RecentAndAllBot#0008',
+    mode: 'automatic',
+    settings: {
+      sensitivityLevel: 'alto',
+      scanRecentHours: 24,
+      verificationScope: 'recent_and_all',
+      notifyAdminsOnCritical: true,
+    },
+    stats: {
+      totalRuns: 118,
+      actionsTaken: 34,
+      flagsRaised: 27,
       lastRunAt: new Date().toISOString(),
     },
   },
@@ -315,6 +342,22 @@ export const DEFAULT_BOT_USERS: BotUser[] = [
     totalEdits: 275,
     lastActiveAt: new Date().toISOString(),
   },
+  {
+    id: 'bot_recent_all_0008',
+    username: 'RecentAndAllBot',
+    userTag: '#0008',
+    displayName: 'RecentAndAllBot#0008',
+    avatar: 'RA',
+    description: 'Aplicativo executável verificador de artigos recentes e de todo o acervo da Wiki.',
+    botFlag: true,
+    role: 'bot',
+    status: 'active',
+    permissions: ['read', 'edit', 'scan_recent', 'scan_all', 'flag_issues'],
+    assignedBotAgentId: 'recent_and_all_bot',
+    createdAt: '2026-04-01T10:00:00.000Z',
+    totalEdits: 118,
+    lastActiveAt: new Date().toISOString(),
+  },
 ];
 
 // Local storage cache keys
@@ -355,12 +398,31 @@ class BotAgentService {
     this.initLocal();
   }
 
+  private mergeMissingDefaults(storedList: BotAgentConfig[]): BotAgentConfig[] {
+    const byId = new Map<string, BotAgentConfig>();
+    for (const item of storedList) {
+      byId.set(item.id, {
+        ...item,
+        executableClassification: 'Aplicativo executável',
+      });
+    }
+    for (const def of DEFAULT_BOT_CONFIGS) {
+      if (!byId.has(def.id)) {
+        byId.set(def.id, { ...def, executableClassification: 'Aplicativo executável' });
+      }
+    }
+    return Array.from(byId.values());
+  }
+
   private initLocal() {
     try {
       const savedConfigs = localStorage.getItem(STORAGE_BOT_CONFIGS);
-      this.configs = savedConfigs ? JSON.parse(savedConfigs) : DEFAULT_BOT_CONFIGS;
+      const parsed = savedConfigs ? JSON.parse(savedConfigs) : DEFAULT_BOT_CONFIGS;
+      this.configs = Array.isArray(parsed)
+        ? this.mergeMissingDefaults(parsed)
+        : DEFAULT_BOT_CONFIGS.map(c => ({ ...c, executableClassification: 'Aplicativo executável' }));
     } catch {
-      this.configs = DEFAULT_BOT_CONFIGS;
+      this.configs = DEFAULT_BOT_CONFIGS.map(c => ({ ...c, executableClassification: 'Aplicativo executável' }));
     }
 
     try {
@@ -428,9 +490,9 @@ class BotAgentService {
         const cloudConfigs: BotAgentConfig[] = [];
         snap.forEach(d => cloudConfigs.push(d.data() as BotAgentConfig));
         if (cloudConfigs.length >= 7) {
-          this.configs = cloudConfigs;
+          this.configs = this.mergeMissingDefaults(cloudConfigs);
           this.saveConfigs();
-          return cloudConfigs;
+          return this.configs;
         }
       }
     } catch (e) {
@@ -559,7 +621,20 @@ class BotAgentService {
   ): Promise<BotScanResult[]> {
     const results: BotScanResult[] = [];
     const activeBots = this.configs.filter(b => b.enabled);
-    const selectedBotIds = conditions.selectedBots || activeBots.map(b => b.id);
+    const requestedBotIds = conditions.selectedBots || activeBots.map(b => b.id);
+    const selectedBotIds = requestedBotIds.includes('recent_and_all_bot')
+      ? Array.from(
+          new Set<BotAgentId>([
+            ...requestedBotIds,
+            'citation_bot',
+            'antivandal_bot',
+            'category_bot',
+            'quality_bot',
+            'link_checker_bot',
+            'lgpd_bot',
+          ])
+        )
+      : requestedBotIds;
 
     // Filter target articles based on search conditions
     let targets = [...articles];
@@ -586,9 +661,30 @@ class BotAgentService {
       targets = targets.filter(a => a.slug === conditions.articleSlug);
     }
 
-    if (conditions.recentHours && conditions.recentHours > 0) {
-      const cutoff = Date.now() - conditions.recentHours * 60 * 60 * 1000;
-      targets = targets.filter(a => new Date(a.updatedAt || a.createdAt).getTime() >= cutoff);
+    const effectiveRecentHours =
+      conditions.verificationScope === 'all'
+        ? 0
+        : conditions.recentHours && conditions.recentHours > 0
+        ? conditions.recentHours
+        : conditions.verificationScope === 'recent'
+        ? 24
+        : 0;
+
+    if (effectiveRecentHours > 0) {
+      const cutoff = Date.now() - effectiveRecentHours * 60 * 60 * 1000;
+      const withinWindow = targets.filter(
+        a => new Date(a.updatedAt || a.createdAt).getTime() >= cutoff
+      );
+      targets =
+        conditions.verificationScope === 'recent' && withinWindow.length === 0
+          ? [...targets]
+              .sort(
+                (a, b) =>
+                  new Date(b.updatedAt || b.createdAt || 0).getTime() -
+                  new Date(a.updatedAt || a.createdAt || 0).getTime()
+              )
+              .slice(0, Math.min(targets.length, 10))
+          : withinWindow;
     }
 
     if (conditions.limit && conditions.limit > 0) {

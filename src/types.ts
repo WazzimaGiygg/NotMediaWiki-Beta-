@@ -615,7 +615,8 @@ export type BotAgentId =
   | 'quality_bot'
   | 'link_checker_bot'
   | 'lgpd_bot'
-  | 'user_audit_bot';
+  | 'user_audit_bot'
+  | 'recent_and_all_bot';
 
 export interface BotAgentConfig {
   id: BotAgentId;
@@ -627,12 +628,14 @@ export interface BotAgentConfig {
   assignedUserId: string;
   assignedUsername: string;
   mode: 'automatic' | 'manual' | 'dry_run';
+  executableClassification?: 'Aplicativo executável';
   settings: {
     useGemini?: boolean;
     autoRevertVandalism?: boolean;
     byteDropThresholdPercent?: number;
     sensitivityLevel?: 'baixo' | 'medio' | 'alto';
     scanRecentHours?: number; // 4.1.1.1IT.1 (Descontinuado mas configurável)
+    verificationScope?: 'recent' | 'all' | 'recent_and_all';
     autoApplyCategories?: boolean;
     notifyAdminsOnCritical?: boolean;
     minQualityScoreRequired?: number;
@@ -670,6 +673,7 @@ export interface BotScanCondition {
   articleSlug?: string;
   authorId?: string;
   recentHours?: number; // 4.1.1.1IT.1
+  verificationScope?: 'recent' | 'all';
   limit?: number;
   selectedBots?: BotAgentId[];
   autoInsertTopWarnings?: boolean;

@@ -191,14 +191,24 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
             )}
 
             {onOpenAdminConsole && isBureaucrat && (
-              <button
-                type="button"
-                onClick={() => onOpenAdminConsole('users')}
-                className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                <span>Console Administrativo</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminConsole('firebase')}
+                  className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                >
+                  <Cloud className="w-3.5 h-3.5" />
+                  <span>Explorador Firebase</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onOpenAdminConsole('users')}
+                  className="px-3.5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                >
+                  <Settings className="w-3.5 h-3.5" />
+                  <span>Console Administrativo</span>
+                </button>
+              </>
             )}
           </div>
         </div>

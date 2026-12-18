@@ -98,10 +98,31 @@ export class BotExecutionService {
       targets = targets.filter(a => a.slug === conditions.articleSlug);
     }
 
-    // 5. Filtrar modificações recentes (ex: últimas 2 horas - ref. 4.1.1.1IT.1)
-    if (conditions.recentHours && conditions.recentHours > 0) {
-      const cutoff = Date.now() - conditions.recentHours * 60 * 60 * 1000;
-      targets = targets.filter(a => new Date(a.updatedAt || a.createdAt).getTime() >= cutoff);
+    // 5. Filtrar modificações recentes (ex: últimas 2h / 24h ou escopo 'recent' vs 'all')
+    const effectiveRecentHours =
+      conditions.verificationScope === 'all'
+        ? 0
+        : conditions.recentHours && conditions.recentHours > 0
+        ? conditions.recentHours
+        : conditions.verificationScope === 'recent'
+        ? 24
+        : 0;
+
+    if (effectiveRecentHours > 0) {
+      const cutoff = Date.now() - effectiveRecentHours * 60 * 60 * 1000;
+      const withinWindow = targets.filter(
+        a => new Date(a.updatedAt || a.createdAt).getTime() >= cutoff
+      );
+      targets =
+        conditions.verificationScope === 'recent' && withinWindow.length === 0
+          ? [...targets]
+              .sort(
+                (a, b) =>
+                  new Date(b.updatedAt || b.createdAt || 0).getTime() -
+                  new Date(a.updatedAt || a.createdAt || 0).getTime()
+              )
+              .slice(0, Math.min(targets.length, 10))
+          : withinWindow;
     }
 
     // 6. Limite de páginas
@@ -109,14 +130,28 @@ export class BotExecutionService {
       targets = targets.slice(0, conditions.limit);
     }
 
-    const selected = conditions.selectedBots || [
+    const requestedSelected = conditions.selectedBots || [
       'citation_bot',
       'antivandal_bot',
       'category_bot',
       'quality_bot',
       'link_checker_bot',
       'lgpd_bot',
+      'recent_and_all_bot',
     ];
+    const selected = requestedSelected.includes('recent_and_all_bot')
+      ? Array.from(
+          new Set([
+            ...requestedSelected,
+            'citation_bot',
+            'antivandal_bot',
+            'category_bot',
+            'quality_bot',
+            'link_checker_bot',
+            'lgpd_bot',
+          ])
+        )
+      : requestedSelected;
 
     const autoInsert = conditions.autoInsertTopWarnings !== false;
     let rawResults: BotScanResult[] | null = null;

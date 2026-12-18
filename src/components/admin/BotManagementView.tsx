@@ -32,6 +32,7 @@ import {
   ShieldCheck,
   FolderTree,
   Code2,
+  HardDrive,
 } from 'lucide-react';
 import {
   Article,
@@ -46,6 +47,8 @@ import {
 } from '../../types';
 import { api } from '../../api';
 import { botService } from '../../services/BotService';
+import { useExtensions } from '../../context/ExtensionsContext';
+import { BotVerifiersFileExplorer } from './BotVerifiersFileExplorer';
 
 interface BotManagementViewProps {
   currentUser?: UserSession | null;
@@ -57,7 +60,8 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
   onNavigateArticle,
 }) => {
   // Navigation sub-tab
-  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'tree' | 'users' | 'scan' | 'audit' | 'logs'>('overview');
+  const [activeSubTab, setActiveSubTab] = useState<'overview' | 'tree' | 'users' | 'scan' | 'audit' | 'logs' | 'explorer'>('overview');
+  const { extensions } = useExtensions();
 
   // Core Data
   const [configs, setConfigs] = useState<BotAgentConfig[]>([]);
@@ -74,8 +78,10 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
     query: '',
     articleSlug: '',
     recentHours: 0,
+    verificationScope: 'all',
     limit: 20,
     selectedBots: [
+      'recent_and_all_bot',
       'citation_bot',
       'antivandal_bot',
       'category_bot',
@@ -169,6 +175,39 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
     }
   };
 
+  // Run verifier executable directly from OS File Explorer
+  const handleExecuteBotFromExplorer = async (
+    botId: BotAgentId,
+    scope: 'recent' | 'all'
+  ): Promise<BotScanResult[]> => {
+    const results = await botService.runScan(articles, {
+      selectedBots: [botId],
+      verificationScope: scope,
+      recentHours: scope === 'recent' ? 24 : 0,
+      limit: scope === 'recent' ? 30 : 200,
+      autoInsertTopWarnings: true,
+    });
+    setScanResults(results);
+    setLogs(botService.getLogs());
+    const refreshedConfigs = await botService.getConfigs();
+    setConfigs(refreshedConfigs);
+
+    const updatedBySlug = new Map<string, string>();
+    for (const r of results) {
+      if (r.warningInsertedAtTop && typeof r.metadata?.updatedWikitext === 'string') {
+        updatedBySlug.set(r.articleSlug, r.metadata.updatedWikitext);
+      }
+    }
+    if (updatedBySlug.size > 0) {
+      setArticles(prev =>
+        prev.map(a =>
+          updatedBySlug.has(a.slug) ? { ...a, wikitext: updatedBySlug.get(a.slug)! } : a
+        )
+      );
+    }
+    return results;
+  };
+
   // Create Bot User Account (4.1.1.PN.1)
   const handleCreateBotUser = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -255,11 +294,11 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
                   4.1.1.13W.2
                 </span>
                 <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  6 Robôs Ativos
+                  {configs.filter(c => c.enabled).length} Robôs Ativos
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1 max-w-3xl leading-relaxed">
-                Extensão de gerenciamento de bots, contas com papel <code className="bg-slate-100 px-1 py-0.2 rounded font-mono text-slate-700">role: 'bot'</code>, varreduras com filtros customizados e verificação automática de abusos e citações.
+                Extensão de gerenciamento de bots classificados como <strong className="text-slate-700">Aplicativo executável</strong> (<code className="bg-slate-100 px-1 py-0.2 rounded font-mono text-slate-700">.bot.exe</code>), contas com papel <code className="bg-slate-100 px-1 py-0.2 rounded font-mono text-slate-700">role: 'bot'</code> e varredura unificada de artigos recentes e totais.
               </p>
             </div>
           </div>
@@ -287,7 +326,8 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
         <div className="flex items-center gap-1.5 pt-4 overflow-x-auto no-scrollbar">
           {[
             { id: 'overview', label: 'Robôs & Toggles', icon: Sliders, badge: `${configs.filter(c => c.enabled).length}/${configs.length}` },
-            { id: 'tree', label: 'Árvore de Configuração (4.1.1.13W.2)', icon: FolderTree, badge: '11 Módulos' },
+            { id: 'explorer', label: 'Navegador de Arquivos (Executáveis)', icon: HardDrive, badge: '.bot.exe', testId: 'bots-os-explorer-tab' },
+            { id: 'tree', label: 'Árvore de Configuração (4.1.1.13W.2)', icon: FolderTree, badge: '12 Módulos' },
             { id: 'users', label: 'Contas de Bot (4.1.1.PN.1)', icon: UserCheck, badge: `${botUsers.length}` },
             { id: 'scan', label: 'Varredura com Condições (4.1.1.1JE.1)', icon: Search, badge: 'Scanner' },
             { id: 'audit', label: 'Auditoria de Abuso (4.1.1.18C.1)', icon: ShieldAlert, badge: `${userAudits.length}` },
@@ -298,6 +338,7 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
             return (
               <button
                 key={tab.id}
+                data-testid={(tab as any).testId}
                 onClick={() => setActiveSubTab(tab.id as any)}
                 className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                   isActive
@@ -369,6 +410,10 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
 
                     <div className="p-2.5 rounded bg-slate-50 border border-slate-100 space-y-1.5 text-[11px]">
                       <div className="flex justify-between items-center text-slate-500">
+                        <span>Classificação:</span>
+                        <span className="font-mono font-medium text-emerald-700">Aplicativo executável (.bot.exe)</span>
+                      </div>
+                      <div className="flex justify-between items-center text-slate-500">
                         <span>Usuário Associado:</span>
                         <span className="font-mono font-medium text-slate-800">
                           {assignedUser ? assignedUser.username : config.assignedUsername}
@@ -399,6 +444,19 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
             })}
           </div>
         </div>
+      )}
+
+      {/* SUB-TAB: OS FILE EXPLORER FOR EXECUTABLE BOTS & NESTED EXTENSIONS */}
+      {activeSubTab === 'explorer' && (
+        <BotVerifiersFileExplorer
+          configs={configs}
+          articles={articles}
+          extensions={extensions}
+          onToggleBot={handleToggleBot}
+          onExecuteBotVerifier={handleExecuteBotFromExplorer}
+          onRefresh={refreshData}
+          onNavigateArticle={onNavigateArticle}
+        />
       )}
 
       {/* SUB-TAB: TREE CONFIGURATION VIEW (4.1.1.13W.2) */}
@@ -652,16 +710,23 @@ export const BotManagementView: React.FC<BotManagementViewProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Janela de Tempo Recente:</label>
+                <label className="block font-semibold text-slate-700 mb-1">Escopo & Janela de Tempo:</label>
                 <select
-                  value={scanConditions.recentHours ?? 0}
-                  onChange={e => setScanConditions(c => ({ ...c, recentHours: Number(e.target.value) }))}
+                  value={scanConditions.verificationScope === 'recent' ? String(scanConditions.recentHours || 24) : String(scanConditions.recentHours ?? 0)}
+                  onChange={e => {
+                    const hrs = Number(e.target.value);
+                    setScanConditions(c => ({
+                      ...c,
+                      recentHours: hrs,
+                      verificationScope: hrs > 0 ? 'recent' : 'all',
+                    }));
+                  }}
                   className="w-full border border-slate-200 rounded px-2.5 py-1.5 bg-white text-slate-800 text-xs focus:ring-1 focus:ring-indigo-500"
                 >
-                  <option value={0}>Todos os Artigos (Sem filtro de tempo)</option>
-                  <option value={2}>Últimas 2 horas (4.1.1.1IT.1)</option>
-                  <option value={24}>Últimas 24 horas</option>
-                  <option value={72}>Últimos 3 dias</option>
+                  <option value={0}>Todos os Artigos (Varredura Completa)</option>
+                  <option value={2}>Recentes — Últimas 2 horas (4.1.1.1IT.1)</option>
+                  <option value={24}>Recentes — Últimas 24 horas</option>
+                  <option value={72}>Recentes — Últimos 3 dias</option>
                 </select>
               </div>
             </div>
