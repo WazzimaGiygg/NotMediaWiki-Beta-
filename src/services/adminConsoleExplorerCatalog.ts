@@ -19,11 +19,13 @@ import {
   SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH,
   SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH,
 } from './specialPagesExplorerCatalog';
+import { SYSTEM_ADMIN_ARTICLES_FOLDER_PATH } from './articlesExplorerCatalog';
 
 export {
   SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH,
   SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH,
   SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH,
+  SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
 };
 
 export const SYSTEM_ADMIN_GOVERNANCE_RULES_FOLDER_PATH =
@@ -45,6 +47,7 @@ export type AdminExplorerCategoryGroup =
   | 'pagina_do_usuario'
   | 'paginas_especiais'
   | 'mudancas_recentes'
+  | 'artigos'
   | 'infraestrutura'
   | 'modulos_sistema';
 
@@ -91,6 +94,7 @@ export const ADMIN_EXPLORER_GROUP_LABELS: Record<AdminExplorerCategoryGroup, str
   pagina_do_usuario: 'Página do Usuário (Abas)',
   paginas_especiais: 'Páginas Especiais',
   mudancas_recentes: 'Mudanças Recentes (Por Mês)',
+  artigos: 'Artigos (Por Mês)',
   infraestrutura: 'Infraestrutura & Telemetria',
   modulos_sistema: 'Aplicativos, Extensões & Banco de Dados',
 };
@@ -191,6 +195,18 @@ export const ADMIN_EXPLORER_FOLDERS: AdminExplorerFolderNode[] = [
     mimeType: 'inode/directory',
     description:
       'Alterações do Wiki organizadas por mês (AAAA-MM), exibindo apenas um mês por vez para não sobrecarregar a página.',
+  },
+  {
+    id: 'artigos',
+    kind: 'folder',
+    name: 'Artigos',
+    path: SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+    parentPath: SYSTEM_ADMIN_FOLDER_PATH,
+    categoryGroup: 'artigos',
+    classification: 'Pasta de Categoria',
+    mimeType: 'inode/directory',
+    description:
+      'Todos os artigos do Wiki organizados em pastas mensais (AAAA-MM), limitando a exibição por mês para não sobrecarregar a página.',
   },
   {
     id: 'conselho_de_arbitragem',

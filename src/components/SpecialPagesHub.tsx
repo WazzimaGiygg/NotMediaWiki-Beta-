@@ -32,8 +32,16 @@ import {
   CloudUpload,
   FolderOpen,
   LayoutList,
+  Calendar,
+  ChevronLeft,
 } from 'lucide-react';
 import { SpecialPagesFileExplorer } from './SpecialPagesFileExplorer';
+import { ArticlesFileExplorer } from './ArticlesFileExplorer';
+import {
+  ARTICLES_DEFAULT_MONTH_LIMIT,
+  getMonthlyLimitedArticles,
+} from '../services/articlesExplorerCatalog';
+import { formatMonthLabelPtBr } from '../services/specialPagesExplorerCatalog';
 import { Article, Revision, UserSession, WikiEvent, WatchlistSubscription } from '../types';
 import { api } from '../api';
 import { MEDIAWIKI_NAMESPACES, getAvailableNamespaces, parseTitle } from '../utils/namespaces';
@@ -144,6 +152,27 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
   // Filters for Special:AllPages
   const [allPagesNamespace, setAllPagesNamespace] = useState<number>(0);
   const [allPagesPrefix, setAllPagesPrefix] = useState<string>('');
+  const [allPagesSelectedMonth, setAllPagesSelectedMonth] = useState<string | undefined>(undefined);
+  const [allPagesMonthLimit, setAllPagesMonthLimit] = useState<number>(ARTICLES_DEFAULT_MONTH_LIMIT);
+  const [allPagesDisplayMode, setAllPagesDisplayMode] = useState<'explorer' | 'grid'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_allpages_display_mode');
+      if (saved === 'grid' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeAllPagesDisplayMode = (mode: 'explorer' | 'grid') => {
+    setAllPagesDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_allpages_display_mode', mode);
+    } catch {}
+  };
+
+  const handleSelectAllPagesMonth = (monthKey: string) => {
+    setAllPagesSelectedMonth(monthKey);
+    setAllPagesMonthLimit(ARTICLES_DEFAULT_MONTH_LIMIT);
+  };
 
   // WhatLinksHere state
   const [whatLinksTarget, setWhatLinksTarget] = useState<string>('MediaWiki');
@@ -215,6 +244,29 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
       return true;
     }).sort((a, b) => a.title.localeCompare(b.title));
   }, [articles, allPagesNamespace, allPagesPrefix]);
+
+  const allPagesMonthlyPartition = useMemo(
+    () => getMonthlyLimitedArticles(filteredAllPages, allPagesSelectedMonth),
+    [filteredAllPages, allPagesSelectedMonth]
+  );
+
+  const visibleAllPagesInMonth = useMemo(
+    () => allPagesMonthlyPartition.visibleArticles.slice(0, allPagesMonthLimit),
+    [allPagesMonthlyPartition.visibleArticles, allPagesMonthLimit]
+  );
+
+  const remainingAllPagesInMonth = Math.max(
+    0,
+    allPagesMonthlyPartition.visibleArticles.length - visibleAllPagesInMonth.length
+  );
+
+  const allPagesMonthIndex = allPagesMonthlyPartition.months.findIndex(
+    m => m.monthKey === allPagesMonthlyPartition.activeMonthKey
+  );
+  const canGoNewerAllPagesMonth = allPagesMonthIndex > 0;
+  const canGoOlderAllPagesMonth =
+    allPagesMonthIndex >= 0 &&
+    allPagesMonthIndex < allPagesMonthlyPartition.months.length - 1;
 
   const handleRandomPage = async () => {
     if (!isRandomEnabled) return;
@@ -702,25 +754,156 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
             </div>
           </div>
 
-          {/* Pages Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2">
-            {filteredAllPages.map(page => (
-              <div
-                key={page.slug}
-                className="p-2.5 rounded border border-slate-100 dark:border-slate-800 hover:border-blue-200 dark:hover:border-blue-800 hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between"
-              >
+          {/* Monthly Limit Bar & OS Display Mode Toggle */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              className="flex flex-wrap items-center gap-2 text-xs"
+              data-testid="allpages-month-bar"
+            >
+              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
+                <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>Mês exibido:</span>
+              </span>
+              <div className="inline-flex items-center gap-1">
                 <button
-                  onClick={() => onNavigateArticle(page.slug)}
-                  className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline text-left truncate cursor-pointer flex-1"
+                  type="button"
+                  disabled={!canGoOlderAllPagesMonth}
+                  onClick={() =>
+                    canGoOlderAllPagesMonth &&
+                    handleSelectAllPagesMonth(
+                      allPagesMonthlyPartition.months[allPagesMonthIndex + 1].monthKey
+                    )
+                  }
+                  title="Mês anterior"
+                  className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
                 >
-                  {page.title}
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[10px] font-mono text-slate-400 shrink-0 ml-2">
-                  {page.wikitext.length} B
-                </span>
+                <select
+                  value={allPagesMonthlyPartition.activeMonthKey}
+                  onChange={e => handleSelectAllPagesMonth(e.target.value)}
+                  aria-label="Selecionar mês dos artigos"
+                  className="border border-slate-200 dark:border-slate-700 rounded px-2.5 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-medium"
+                >
+                  {allPagesMonthlyPartition.months.length === 0 ? (
+                    <option value={allPagesMonthlyPartition.activeMonthKey}>
+                      {formatMonthLabelPtBr(allPagesMonthlyPartition.activeMonthKey)}
+                    </option>
+                  ) : (
+                    allPagesMonthlyPartition.months.map(m => (
+                      <option key={m.monthKey} value={m.monthKey}>
+                        {m.label} ({m.items.length})
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  disabled={!canGoNewerAllPagesMonth}
+                  onClick={() =>
+                    canGoNewerAllPagesMonth &&
+                    handleSelectAllPagesMonth(
+                      allPagesMonthlyPartition.months[allPagesMonthIndex - 1].monthKey
+                    )
+                  }
+                  title="Próximo mês"
+                  className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
               </div>
-            ))}
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Limitado a 1 mês por vez
+                {allPagesMonthlyPartition.hiddenArticlesCount > 0
+                  ? ` (${allPagesMonthlyPartition.hiddenArticlesCount} em outros meses)`
+                  : ''}
+              </span>
+            </div>
+
+            <div
+              className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0"
+              role="group"
+              aria-label="Modo de exibição dos artigos"
+            >
+              <button
+                type="button"
+                data-testid="articles-mode-explorer-btn"
+                onClick={() => handleChangeAllPagesDisplayMode('explorer')}
+                className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  allPagesDisplayMode === 'explorer'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Navegador de Arquivos (OS)</span>
+              </button>
+              <button
+                type="button"
+                data-testid="articles-mode-grid-btn"
+                onClick={() => handleChangeAllPagesDisplayMode('grid')}
+                className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  allPagesDisplayMode === 'grid'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                <span>Grade Clássica</span>
+              </button>
+            </div>
           </div>
+
+          {/* OS File Explorer (partitioned by month) */}
+          {allPagesDisplayMode === 'explorer' && (
+            <ArticlesFileExplorer
+              months={allPagesMonthlyPartition.months}
+              activeMonthKey={allPagesMonthlyPartition.activeMonthKey}
+              onSelectMonth={handleSelectAllPagesMonth}
+              articlesInMonth={visibleAllPagesInMonth}
+              totalArticlesCount={filteredAllPages.length}
+              hiddenArticlesCount={allPagesMonthlyPartition.hiddenArticlesCount}
+              onNavigateArticle={onNavigateArticle}
+              onOpenEdit={onOpenEdit}
+              onOpenHistory={onOpenHistory}
+            />
+          )}
+
+          {/* Classic Pages Grid (limited to active month) */}
+          {allPagesDisplayMode === 'grid' && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2">
+              {visibleAllPagesInMonth.map(page => (
+                <div
+                  key={page.slug}
+                  className="p-2.5 rounded border border-slate-100 dark:border-slate-800 hover:border-blue-200 dark:hover:border-blue-800 hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors flex items-center justify-between"
+                >
+                  <button
+                    onClick={() => onNavigateArticle(page.slug)}
+                    className="text-xs font-medium text-blue-700 dark:text-blue-400 hover:underline text-left truncate cursor-pointer flex-1"
+                  >
+                    {page.title}
+                  </button>
+                  <span className="text-[10px] font-mono text-slate-400 shrink-0 ml-2">
+                    {page.wikitext.length} B
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {remainingAllPagesInMonth > 0 && (
+            <div className="pt-2 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() =>
+                  setAllPagesMonthLimit(prev => prev + ARTICLES_DEFAULT_MONTH_LIMIT)
+                }
+                className="px-4 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                Mostrar mais artigos deste mês ({remainingAllPagesInMonth} restantes)
+              </button>
+            </div>
+          )}
         </div>
       )}
 

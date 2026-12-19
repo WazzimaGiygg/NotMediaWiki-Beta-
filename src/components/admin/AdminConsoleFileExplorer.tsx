@@ -66,6 +66,7 @@ import {
   getAdminExplorerChildren,
   getAdminExplorerFolderByPath,
   getAdminExplorerModuleByTabId,
+  SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
   SYSTEM_ADMIN_GOVERNANCE_RULES_FOLDER_PATH,
   SYSTEM_ADMIN_MODERATION_CONFIG_FOLDER_PATH,
   SYSTEM_ADMIN_OPERATIONS_FOLDER_PATH,
@@ -75,6 +76,10 @@ import {
   SYSTEM_DATABASE_FIREBASE_FOLDER_PATH,
   SYSTEM_INFRASTRUCTURE_FOLDER_PATH,
 } from '../../services/adminConsoleExplorerCatalog';
+import {
+  groupArticlesByMonth,
+} from '../../services/articlesExplorerCatalog';
+import type { Article } from '../../types';
 import {
   SPECIAL_PAGE_EXPLORER_ITEMS,
   SpecialPageExplorerItem,
@@ -108,6 +113,7 @@ export interface AdminConsoleFileExplorerProps {
   onOpenUserPageTab?: (tab: UserPageTab) => void;
   onOpenSpecialPage?: (pageId: string) => void;
   onOpenRecentChanges?: () => void;
+  articles?: Article[];
 }
 
 type SortField = 'name' | 'classification' | 'group' | 'status';
@@ -268,6 +274,56 @@ function isRecentChangesModule(tabId: string): boolean {
   return tabId === 'recent_changes';
 }
 
+function isArticlesMonthModule(tabId: string): boolean {
+  return tabId === 'all_articles_month';
+}
+
+function buildArticleMonthNodes(articles: Article[]): AdminExplorerModuleNode[] {
+  const buckets = groupArticlesByMonth(articles);
+  if (buckets.length === 0) {
+    const monthKey = getCurrentMonthKey();
+    const label = formatMonthLabelPtBr(monthKey);
+    return [
+      {
+        id: `art_month_${monthKey}`,
+        tabId: 'all_articles_month',
+        kind: 'module',
+        name: `Artigos — ${label}`,
+        fileName: `Artigos_${monthKey}.wiki.idx.json`,
+        path: `${SYSTEM_ADMIN_ARTICLES_FOLDER_PATH}/${monthKey}`,
+        parentPath: SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+        categoryGroup: 'artigos',
+        classification: 'Pasta mensal de artigos',
+        mimeType: 'application/x-wiki-articles-month+json',
+        extension: '.wiki.idx.json',
+        badge: 'Por mês',
+        description:
+          'Índice mensal dos artigos do Wiki. Abre Especial:TodasAsPáginas com limite automático de 1 mês por vez para evitar sobrecarga.',
+        physicalFirestorePath: 'articles',
+        sortOrder: 400,
+      },
+    ];
+  }
+
+  return buckets.map((bucket, idx) => ({
+    id: `art_month_${bucket.monthKey}`,
+    tabId: 'all_articles_month',
+    kind: 'module',
+    name: `Artigos — ${bucket.label}`,
+    fileName: `Artigos_${bucket.monthKey}.wiki.idx.json`,
+    path: bucket.folderPath,
+    parentPath: SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+    categoryGroup: 'artigos',
+    classification: `Pasta mensal (${bucket.items.length} artigo(s))`,
+    mimeType: 'application/x-wiki-articles-month+json',
+    extension: '.wiki.idx.json',
+    badge: `${bucket.items.length} art.`,
+    description: `${bucket.items.length} artigo(s) atualizado(s) em ${bucket.label} (${bucket.totalBytes.toLocaleString('pt-BR')} bytes). Abre Especial:TodasAsPáginas limitado por mês.`,
+    physicalFirestorePath: 'articles',
+    sortOrder: 400 + idx,
+  }));
+}
+
 function extractSpecialPageId(tabId: string): string {
   return tabId.replace('special:', '');
 }
@@ -281,6 +337,9 @@ function getModuleIcon(tabId: string) {
   }
   if (isRecentChangesModule(tabId)) {
     return Clock;
+  }
+  if (isArticlesMonthModule(tabId)) {
+    return FileText;
   }
   return TAB_ICON_MAP[tabId] || FileText;
 }
@@ -301,6 +360,8 @@ function getModuleIconColor(group: AdminExplorerCategoryGroup): string {
       return 'text-emerald-600 dark:text-emerald-400';
     case 'mudancas_recentes':
       return 'text-blue-600 dark:text-blue-400';
+    case 'artigos':
+      return 'text-emerald-600 dark:text-emerald-400';
     case 'infraestrutura':
       return 'text-slate-600 dark:text-slate-300';
     case 'modulos_sistema':
@@ -317,7 +378,12 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
   onOpenUserPageTab,
   onOpenSpecialPage,
   onOpenRecentChanges,
+  articles = [],
 }) => {
+  const articleMonthNodes = useMemo(
+    () => buildArticleMonthNodes(articles),
+    [articles]
+  );
   const initialModule = getAdminExplorerModuleByTabId(activeTab);
   const initialFolder = initialModule?.parentPath || SYSTEM_ADMIN_FOLDER_PATH;
 
@@ -407,6 +473,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
         ...USER_PAGE_MODULE_NODES,
         ...SPECIAL_PAGE_MODULE_NODES,
         ...RECENT_CHANGES_MONTH_NODES,
+        ...articleMonthNodes,
       ].filter(
         m =>
           (!m.bureaucratOnly || canImportArticles) &&
@@ -425,6 +492,8 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       list = SPECIAL_PAGE_MODULE_NODES;
     } else if (currentPath === SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH) {
       list = RECENT_CHANGES_MONTH_NODES;
+    } else if (currentPath === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH) {
+      list = articleMonthNodes;
     } else {
       list = getAdminExplorerChildren(currentPath, { canImportArticles });
     }
@@ -452,7 +521,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       }
       return a.name.localeCompare(b.name, 'pt-BR') * dir;
     });
-  }, [canImportArticles, currentPath, searchQuery, sortDirection, sortField, tabEnabledMap]);
+  }, [articleMonthNodes, canImportArticles, currentPath, searchQuery, sortDirection, sortField, tabEnabledMap]);
 
   const selectedNode = useMemo<AdminExplorerNode | null>(() => {
     const mod = [
@@ -460,6 +529,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       ...USER_PAGE_MODULE_NODES,
       ...SPECIAL_PAGE_MODULE_NODES,
       ...RECENT_CHANGES_MONTH_NODES,
+      ...articleMonthNodes,
     ].find(m => m.path === selectedPath);
     if (mod) return mod;
     const folder = ADMIN_EXPLORER_FOLDERS.find(f => f.path === selectedPath);
@@ -497,6 +567,11 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       if (onOpenRecentChanges) {
         onOpenRecentChanges();
       }
+    } else if (isArticlesMonthModule(node.tabId)) {
+      setSelectedPath(node.path);
+      if (onOpenSpecialPage) {
+        onOpenSpecialPage('AllPages');
+      }
     } else {
       setSelectedPath(node.path);
       onSelectTab(node.tabId);
@@ -513,6 +588,9 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
     if (folderPath === SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH) {
       return RECENT_CHANGES_MONTH_NODES.length;
     }
+    if (folderPath === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH) {
+      return articleMonthNodes.length;
+    }
     const baseCount = countModulesInsideFolder(folderPath, { canImportArticles });
     if (
       folderPath === '' ||
@@ -523,7 +601,8 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
         baseCount +
         USER_PAGE_MODULE_NODES.length +
         SPECIAL_PAGE_MODULE_NODES.length +
-        RECENT_CHANGES_MONTH_NODES.length
+        RECENT_CHANGES_MONTH_NODES.length +
+        articleMonthNodes.length
       );
     }
     return baseCount;
@@ -751,6 +830,12 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                   true
                 )}
                 {renderTreeFolderButton(
+                  SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+                  'Artigos',
+                  '',
+                  true
+                )}
+                {renderTreeFolderButton(
                   SYSTEM_ADMIN_ARBITRATION_FOLDER_PATH,
                   'Conselho de Arbitragem',
                   '',
@@ -899,7 +984,8 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                             entry.kind === 'module' &&
                             !isUserPageModule(entry.tabId) &&
                             !isSpecialPageModule(entry.tabId) &&
-                            !isRecentChangesModule(entry.tabId)
+                            !isRecentChangesModule(entry.tabId) &&
+                            !isArticlesMonthModule(entry.tabId)
                           ) {
                             onSelectTab(entry.tabId);
                           }
@@ -988,7 +1074,8 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                         entry.kind === 'module' &&
                         !isUserPageModule(entry.tabId) &&
                         !isSpecialPageModule(entry.tabId) &&
-                        !isRecentChangesModule(entry.tabId)
+                        !isRecentChangesModule(entry.tabId) &&
+                        !isArticlesMonthModule(entry.tabId)
                       ) {
                         onSelectTab(entry.tabId);
                       }
@@ -1126,9 +1213,11 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                           ? 'Abrir Página Especial'
                           : isRecentChangesModule(selectedNode.tabId)
                             ? 'Abrir Mudanças Recentes (Por Mês)'
-                            : selectedNode.tabId === activeTab
-                              ? 'Painel Aberto Abaixo'
-                              : 'Abrir Configuração'}
+                            : isArticlesMonthModule(selectedNode.tabId)
+                              ? 'Abrir Artigos (Por Mês)'
+                              : selectedNode.tabId === activeTab
+                                ? 'Painel Aberto Abaixo'
+                                : 'Abrir Configuração'}
                     </span>
                   </>
                 )}

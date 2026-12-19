@@ -133,6 +133,13 @@ import { SpecialPagesFileExplorer } from '../src/components/SpecialPagesFileExpl
 import { SpecialPagesHub } from '../src/components/SpecialPagesHub';
 import { RecentChangesFileExplorer } from '../src/components/RecentChangesFileExplorer';
 import { RecentChangesPage } from '../src/components/RecentChangesPage';
+import {
+  SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+  classifyArticleDocument,
+  getArticlesExplorerBreadcrumbs,
+  getMonthlyLimitedArticles,
+} from '../src/services/articlesExplorerCatalog';
+import { ArticlesFileExplorer } from '../src/components/ArticlesFileExplorer';
 import { DEFAULT_EXTENSIONS } from '../src/data/defaultExtensions';
 import { botAgentService, DEFAULT_BOT_CONFIGS } from '../src/services/botAgentService';
 import { botService, BOT_TREE_CONFIGS } from '../src/services/BotService';
@@ -1222,5 +1229,119 @@ describe('Firebase File Explorer & JSON/Collection Classification', () => {
     );
     expect(adminExplorerHtml).toContain('Páginas Especiais');
     expect(adminExplorerHtml).toContain('Mudanças Recentes');
+  });
+
+  it('classifies All Articles ("Artigos") by month in OS File Explorer under sistema > administração > Artigos', () => {
+    expect(
+      ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH)
+    ).toBe(true);
+
+    expect(
+      getArticlesExplorerBreadcrumbs(`${SYSTEM_ADMIN_ARTICLES_FOLDER_PATH}/2026-12`).map(
+        b => b.label
+      )
+    ).toEqual(['sistema', 'administração', 'Artigos', 'Dezembro de 2026']);
+
+    const sampleArticles: Article[] = [
+      {
+        id: 'art-1',
+        slug: 'Artigo_Dez',
+        title: 'Artigo Dezembro',
+        namespace: 0,
+        wikitext: 'Conteúdo atualizado em dezembro.',
+        summary: 'Resumo de dezembro',
+        latestRevisionId: 'rev-1',
+        createdAt: '2026-12-01T10:00:00.000Z',
+        updatedAt: '2026-12-10T12:00:00.000Z',
+        categories: ['História'],
+        views: 42,
+      },
+      {
+        id: 'art-2',
+        slug: 'Artigo_Nov',
+        title: 'Artigo Novembro',
+        namespace: 0,
+        wikitext: 'Conteúdo de novembro.',
+        summary: 'Resumo de novembro',
+        latestRevisionId: 'rev-2',
+        createdAt: '2026-11-01T10:00:00.000Z',
+        updatedAt: '2026-11-15T12:00:00.000Z',
+        categories: ['Ciência'],
+        views: 15,
+      },
+      {
+        id: 'art-3',
+        slug: 'Predefinição:Exemplo',
+        title: 'Predefinição:Exemplo',
+        namespace: 10,
+        wikitext: '{{#invoke:test}}',
+        summary: 'Template',
+        latestRevisionId: 'rev-3',
+        createdAt: '2026-12-02T10:00:00.000Z',
+        updatedAt: '2026-12-02T10:00:00.000Z',
+        categories: [],
+        views: 5,
+      },
+    ];
+
+    expect(classifyArticleDocument(sampleArticles[0]).extension).toBe('.wiki');
+    expect(classifyArticleDocument(sampleArticles[0]).classification).toBe('Artigo enciclopédico');
+    expect(classifyArticleDocument(sampleArticles[2]).extension).toBe('.tpl.wiki');
+    expect(classifyArticleDocument(sampleArticles[2]).classification).toBe('Predefinição (NS10)');
+
+    const decPartition = getMonthlyLimitedArticles(sampleArticles);
+    expect(decPartition.activeMonthKey).toBe('2026-12');
+    expect(decPartition.months.length).toBe(2);
+    expect(decPartition.visibleArticles.length).toBe(2);
+    expect(decPartition.hiddenArticlesCount).toBe(1);
+
+    const novPartition = getMonthlyLimitedArticles(sampleArticles, '2026-11');
+    expect(novPartition.activeMonthKey).toBe('2026-11');
+    expect(novPartition.visibleArticles.length).toBe(1);
+    expect(novPartition.visibleArticles[0].slug).toBe('Artigo_Nov');
+
+    const explorerHtml = renderToStaticMarkup(
+      <ArticlesFileExplorer
+        months={decPartition.months}
+        activeMonthKey={decPartition.activeMonthKey}
+        onSelectMonth={vi.fn()}
+        articlesInMonth={decPartition.visibleArticles}
+        totalArticlesCount={sampleArticles.length}
+        hiddenArticlesCount={decPartition.hiddenArticlesCount}
+        onNavigateArticle={vi.fn()}
+        onOpenEdit={vi.fn()}
+        onOpenHistory={vi.fn()}
+      />
+    );
+    expect(explorerHtml).toContain('data-testid="articles-file-explorer"');
+    expect(explorerHtml).toContain('data-testid="articles-month-folder-2026-12"');
+    expect(explorerHtml).toContain('data-testid="articles-month-folder-2026-11"');
+    expect(explorerHtml).toContain('Artigo Dezembro');
+    expect(explorerHtml).not.toContain('Artigo Novembro');
+    expect(explorerHtml).toContain('1 em outros meses');
+
+    const allPagesHtml = renderToStaticMarkup(
+      <SpecialPagesHub
+        initialSpecialPage="AllPages"
+        onNavigateArticle={vi.fn()}
+        onOpenEdit={vi.fn()}
+        onOpenHistory={vi.fn()}
+      />
+    );
+    expect(allPagesHtml).toContain('data-testid="allpages-month-bar"');
+    expect(allPagesHtml).toContain('data-testid="articles-mode-explorer-btn"');
+    expect(allPagesHtml).toContain('data-testid="articles-mode-grid-btn"');
+    expect(allPagesHtml).toContain('data-testid="articles-file-explorer"');
+
+    const adminExplorerHtml = renderToStaticMarkup(
+      <AdminConsoleFileExplorer
+        activeTab="users"
+        onSelectTab={vi.fn()}
+        tabEnabledMap={{ users: true }}
+        canImportArticles
+        articles={sampleArticles}
+      />
+    );
+    expect(adminExplorerHtml).toContain('Artigos');
   });
 });

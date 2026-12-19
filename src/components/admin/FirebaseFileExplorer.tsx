@@ -1628,6 +1628,7 @@ export const FirebaseFileExplorer: React.FC<FirebaseFileExplorerProps> = ({
                 <div>• Normas, Moderação, Operação & Infraestrutura → <span className="font-mono text-blue-700 dark:text-blue-300">Categorias e arquivos de configuração (Admin OS)</span></div>
                 <div>• Página do Usuário (sistema/administração/pagina_do_usuario) → <span className="font-mono text-sky-700 dark:text-sky-300">7 abas classificadas (OS Explorer)</span></div>
                 <div>• Páginas Especiais &amp; Mudanças Recentes (sistema/administração/*) → <span className="font-mono text-emerald-700 dark:text-emerald-300">Classificadas com limite mensal</span></div>
+                <div>• Artigos (sistema/administração/artigos) → <span className="font-mono text-emerald-700 dark:text-emerald-300">Pastas mensais (AAAA-MM)</span></div>
               </div>
             </div>
           )}

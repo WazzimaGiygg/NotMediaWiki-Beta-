@@ -321,6 +321,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
             onOpenUserPageTab={onOpenUserPageTab}
             onOpenSpecialPage={onOpenSpecialPage}
             onOpenRecentChanges={onOpenRecentChanges}
+            articles={allArticles}
           />
         )}
       </div>
