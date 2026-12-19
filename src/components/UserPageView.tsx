@@ -25,7 +25,10 @@ import {
   Clock,
   FileText,
   Search,
+  FolderOpen,
+  LayoutList,
 } from 'lucide-react';
+import { UserPageFileExplorer } from './UserPageFileExplorer';
 import {
   UserPage,
   UserSession,
@@ -98,6 +101,20 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
   const [isLoadingContributions, setIsLoadingContributions] = useState<boolean>(true);
   const [contribQuery, setContribQuery] = useState<string>('');
   const [contribFilterMode, setContribFilterMode] = useState<'all' | 'major' | 'new'>('all');
+  const [displayMode, setDisplayMode] = useState<'explorer' | 'tabs'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_userpage_display_mode');
+      if (saved === 'tabs' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeDisplayMode = (mode: 'explorer' | 'tabs') => {
+    setDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_userpage_display_mode', mode);
+    } catch {}
+  };
 
   // Edit Mode
   const [isEditing, setIsEditing] = useState(false);
@@ -521,7 +538,57 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
           </div>
         </div>
 
-        {/* Navigation Tabs */}
+        {/* Display Mode Switch: Navegador de Arquivos (OS) vs Abas Clássicas */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            Exibição das abas da Página do Usuário (mantendo todas as configurações originais)
+          </div>
+          <div
+            className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0"
+            role="group"
+            aria-label="Modo de exibição das abas da página do usuário"
+          >
+            <button
+              type="button"
+              data-testid="userpage-mode-explorer-btn"
+              onClick={() => handleChangeDisplayMode('explorer')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                displayMode === 'explorer'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Navegador de Arquivos (OS)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="userpage-mode-tabs-btn"
+              onClick={() => handleChangeDisplayMode('tabs')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                displayMode === 'tabs'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <LayoutList className="w-3.5 h-3.5" />
+              <span>Abas Clássicas</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation Tabs / OS File Explorer */}
+        {displayMode === 'explorer' ? (
+          <UserPageFileExplorer
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            contributionsCount={contributions.length}
+            karmaPoints={karmaProfile?.karma ?? targetUser.karma ?? 10}
+            userboxesCount={userPage?.userboxes?.length || 0}
+            talkPostsCount={userPage?.talkPosts?.length || 0}
+            checklistPoints={monthlyLedger?.totalMonthlyPoints || 0}
+          />
+        ) : (
         <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pt-2 flex-wrap">
           <button
             onClick={() => setActiveTab('pagina')}
@@ -605,6 +672,7 @@ export const UserPageView: React.FC<UserPageViewProps> = ({
             <span>Tutorial de Infobox</span>
           </button>
         </div>
+        )}
 
         {statusFeedback && (
           <div

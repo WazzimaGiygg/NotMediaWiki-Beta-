@@ -100,10 +100,43 @@ import { LgpdRequestsProvider } from '../src/context/LgpdRequestsContext';
 import { ExtensionsManager } from '../src/components/ExtensionsManager';
 import { FirebaseSync } from '../src/components/FirebaseSync';
 import { DevAdminDashboard } from '../src/components/DevAdminDashboard';
+import { AdminConsoleFileExplorer } from '../src/components/admin/AdminConsoleFileExplorer';
+import {
+  ADMIN_EXPLORER_FOLDERS,
+  ADMIN_EXPLORER_MODULES,
+  classifyAdminConfigTab,
+  getAdminExplorerBreadcrumbs,
+  getAdminExplorerChildren,
+  SYSTEM_ADMIN_GOVERNANCE_RULES_FOLDER_PATH,
+  SYSTEM_ADMIN_MODERATION_CONFIG_FOLDER_PATH,
+  SYSTEM_ADMIN_OPERATIONS_FOLDER_PATH,
+  SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH,
+  SYSTEM_DATABASE_FIREBASE_FOLDER_PATH,
+  SYSTEM_INFRASTRUCTURE_FOLDER_PATH,
+} from '../src/services/adminConsoleExplorerCatalog';
+import {
+  USER_PAGE_EXPLORER_ITEMS,
+  classifyUserPageTab,
+  getUserPageExplorerBreadcrumbs,
+} from '../src/services/userPageExplorerCatalog';
+import { UserPageFileExplorer } from '../src/components/UserPageFileExplorer';
+import { UserPageView } from '../src/components/UserPageView';
+import {
+  SPECIAL_PAGE_EXPLORER_ITEMS,
+  SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH,
+  SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH,
+  classifySpecialPage,
+  getMonthlyLimitedEvents,
+  getSpecialPagesBreadcrumbs,
+} from '../src/services/specialPagesExplorerCatalog';
+import { SpecialPagesFileExplorer } from '../src/components/SpecialPagesFileExplorer';
+import { SpecialPagesHub } from '../src/components/SpecialPagesHub';
+import { RecentChangesFileExplorer } from '../src/components/RecentChangesFileExplorer';
+import { RecentChangesPage } from '../src/components/RecentChangesPage';
 import { DEFAULT_EXTENSIONS } from '../src/data/defaultExtensions';
 import { botAgentService, DEFAULT_BOT_CONFIGS } from '../src/services/botAgentService';
 import { botService, BOT_TREE_CONFIGS } from '../src/services/BotService';
-import { Article, VpnDetectionLog } from '../src/types';
+import { Article, VpnDetectionLog, WikiEvent } from '../src/types';
 
 describe('Firebase File Explorer & JSON/Collection Classification', () => {
   beforeEach(() => {
@@ -892,5 +925,302 @@ describe('Firebase File Explorer & JSON/Collection Classification', () => {
     const emgHtml = renderToStaticMarkup(<EmergencyContact currentUser={null} />);
     expect(emgHtml).toContain('data-testid="emergency-os-explorer-tab"');
     expect(emgHtml).toContain('Pedido em documento (Emergência 24/7)');
+  });
+
+  it('classifies all remaining admin categories and settings in AdminConsoleFileExplorer while preserving normal panels', () => {
+    // Catalog covers all 24 admin sections
+    expect(ADMIN_EXPLORER_MODULES.length).toBe(24);
+    expect(ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_ADMIN_GOVERNANCE_RULES_FOLDER_PATH)).toBe(true);
+    expect(ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_ADMIN_MODERATION_CONFIG_FOLDER_PATH)).toBe(true);
+    expect(ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_ADMIN_OPERATIONS_FOLDER_PATH)).toBe(true);
+    expect(ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_INFRASTRUCTURE_FOLDER_PATH)).toBe(true);
+    expect(ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_DATABASE_FIREBASE_FOLDER_PATH)).toBe(true);
+
+    expect(classifyAdminConfigTab('lgpd_rules')).toEqual({
+      classification: 'Configuração de norma jurídica',
+      mimeType: 'application/x-wiki-policy-config+json',
+      extension: '.norma.cfg.json',
+      folderPath: SYSTEM_ADMIN_GOVERNANCE_RULES_FOLDER_PATH,
+    });
+    expect(classifyAdminConfigTab('users')?.classification).toBe('Diretório de contas e permissões');
+    expect(classifyAdminConfigTab('site_notice')?.classification).toBe('Configuração de aviso global');
+    expect(classifyAdminConfigTab('templates')?.classification).toBe('Biblioteca de pré-definições');
+    expect(classifyAdminConfigTab('antispam')?.classification).toBe('Configuração de segurança anti-spam');
+    expect(classifyAdminConfigTab('domains')?.classification).toBe('Política de domínios permitidos');
+    expect(classifyAdminConfigTab('daily_checklist')?.classification).toBe('Configuração de gamificação');
+    expect(classifyAdminConfigTab('history')?.classification).toBe('Registro de auditoria (Ledger)');
+    expect(classifyAdminConfigTab('logs')?.classification).toBe('Arquivo de log em tempo real');
+    expect(classifyAdminConfigTab('mesh')?.classification).toBe('Console de telemetria');
+    expect(classifyAdminConfigTab('events')?.classification).toBe('Fluxo de eventos (SSE / Kafka)');
+    expect(classifyAdminConfigTab('migration')?.classification).toBe('Ferramenta de migração');
+    expect(classifyAdminConfigTab('workbench')?.classification).toBe('Console de API REST');
+
+    const modChildren = getAdminExplorerChildren(SYSTEM_ADMIN_MODERATION_CONFIG_FOLDER_PATH, {
+      canImportArticles: false,
+    });
+    expect(modChildren.some(c => c.id === 'mod_import_articles')).toBe(false);
+    expect(modChildren.some(c => c.id === 'mod_users')).toBe(true);
+
+    const modChildrenBureaucrat = getAdminExplorerChildren(
+      SYSTEM_ADMIN_MODERATION_CONFIG_FOLDER_PATH,
+      { canImportArticles: true }
+    );
+    expect(modChildrenBureaucrat.some(c => c.id === 'mod_import_articles')).toBe(true);
+
+    expect(
+      getAdminExplorerBreadcrumbs(SYSTEM_ADMIN_MODERATION_CONFIG_FOLDER_PATH).map(b => b.label)
+    ).toEqual(['sistema', 'administração', 'Moderação & Configurações do Wiki']);
+
+    const explorerHtml = renderToStaticMarkup(
+      <AdminConsoleFileExplorer
+        activeTab="users"
+        onSelectTab={vi.fn()}
+        tabEnabledMap={{ users: true, lgpd_rules: false }}
+        canImportArticles
+      />
+    );
+
+    expect(explorerHtml).toContain('data-testid="admin-console-file-explorer"');
+    expect(explorerHtml).toContain('Gerenciamento de Usuários');
+    expect(explorerHtml).toContain('Diretório de contas e permissões');
+    expect(explorerHtml).toContain('Avisos Globais (SiteNotice)');
+    expect(explorerHtml).toContain('Gerenciar Templates');
+    expect(explorerHtml).toContain('Proteção Anti-Spam');
+    expect(explorerHtml).toContain('Domínios Permitidos');
+    expect(explorerHtml).toContain('Normas, LGPD &amp; Ética');
+    expect(explorerHtml).toContain('Infraestrutura &amp; Telemetria');
+
+    const dashboardHtml = renderToStaticMarkup(
+      <DevAdminDashboard
+        activeArticleSlug="MediaWiki"
+        currentUser={{
+          id: 'uid-admin',
+          username: 'AdminTeste',
+          role: 'bureaucrat',
+          editCount: 10,
+          avatar: 'AT',
+        }}
+        onNavigateArticle={vi.fn()}
+        onBackToReader={vi.fn()}
+        initialTab="users"
+      />
+    );
+    expect(dashboardHtml).toContain('data-testid="admin-mode-explorer-btn"');
+    expect(dashboardHtml).toContain('data-testid="admin-mode-tabs-btn"');
+    expect(dashboardHtml).toContain('data-testid="admin-console-file-explorer"');
+    expect(dashboardHtml).toContain('Gerenciamento de Usuários');
+    expect(dashboardHtml).toContain('Página do Usuário');
+  });
+
+  it('classifies all 7 User Page tabs in OS File Explorer under sistema > administração > Página do Usuário', () => {
+    expect(USER_PAGE_EXPLORER_ITEMS.length).toBe(7);
+    expect(
+      ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH)
+    ).toBe(true);
+
+    expect(classifyUserPageTab('pagina')).toEqual({
+      classification: 'Página de perfil (Wikitext)',
+      mimeType: 'text/x-wiki-userpage',
+      extension: '.userpage.wiki',
+      folderPath: SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH,
+      fileName: 'PaginaDeUsuario.userpage.wiki',
+    });
+    expect(classifyUserPageTab('contribuicoes')?.extension).toBe('.contrib.log.json');
+    expect(classifyUserPageTab('karma')?.extension).toBe('.karma.cfg.json');
+    expect(classifyUserPageTab('userboxes')?.extension).toBe('.userboxes.json');
+    expect(classifyUserPageTab('discussao')?.extension).toBe('.talk.doc.wiki');
+    expect(classifyUserPageTab('checklist')?.extension).toBe('.checklist.cfg.json');
+    expect(classifyUserPageTab('tutorial')?.extension).toBe('.infobox.doc.md');
+
+    expect(
+      getUserPageExplorerBreadcrumbs(SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH).map(b => b.label)
+    ).toEqual(['sistema', 'administração', 'Página do Usuário']);
+
+    const userExplorerHtml = renderToStaticMarkup(
+      <UserPageFileExplorer
+        activeTab="pagina"
+        onSelectTab={vi.fn()}
+        contributionsCount={4}
+        karmaPoints={25}
+        userboxesCount={2}
+        talkPostsCount={3}
+        checklistPoints={1.4}
+      />
+    );
+    expect(userExplorerHtml).toContain('data-testid="userpage-file-explorer"');
+    expect(userExplorerHtml).toContain('data-testid="userpage-tab-pagina"');
+    expect(userExplorerHtml).toContain('data-testid="userpage-tab-contribuicoes"');
+    expect(userExplorerHtml).toContain('data-testid="userpage-tab-karma"');
+    expect(userExplorerHtml).toContain('data-testid="userpage-tab-userboxes"');
+    expect(userExplorerHtml).toContain('data-testid="userpage-tab-discussao"');
+    expect(userExplorerHtml).toContain('data-testid="userpage-tab-checklist"');
+    expect(userExplorerHtml).toContain('data-testid="userpage-tab-tutorial"');
+    expect(userExplorerHtml).toContain('4 edição(ões)');
+    expect(userExplorerHtml).toContain('25 pts');
+    expect(userExplorerHtml).toContain('1.40 pts');
+
+    const userPageHtml = renderToStaticMarkup(
+      <UserPageView
+        targetUser={{
+          id: 'uid-alice',
+          username: 'AliceWiki',
+          userTag: '#0101',
+          role: 'editor',
+          editCount: 4,
+          avatar: 'AW',
+        }}
+        currentUser={{
+          id: 'uid-alice',
+          username: 'AliceWiki',
+          userTag: '#0101',
+          role: 'editor',
+          editCount: 4,
+          avatar: 'AW',
+        }}
+        initialTab="pagina"
+        onBack={vi.fn()}
+        onStartChat={vi.fn()}
+      />
+    );
+    expect(userPageHtml).toContain('data-testid="userpage-mode-explorer-btn"');
+    expect(userPageHtml).toContain('data-testid="userpage-mode-tabs-btn"');
+    expect(userPageHtml).toContain('data-testid="userpage-file-explorer"');
+    expect(userPageHtml).toContain('data-testid="userpage-tab-contribuicoes"');
+  });
+
+  it('classifies Special Pages and monthly-limited Recent Changes in OS File Explorer under sistema > administração', () => {
+    expect(SPECIAL_PAGE_EXPLORER_ITEMS.length).toBeGreaterThanOrEqual(12);
+    expect(
+      ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH)
+    ).toBe(true);
+    expect(
+      ADMIN_EXPLORER_FOLDERS.some(f => f.path === SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH)
+    ).toBe(true);
+
+    expect(classifySpecialPage('RecentChanges')?.extension).toBe('.rc.log.json');
+    expect(classifySpecialPage('AllPages')?.extension).toBe('.allpages.idx.json');
+    expect(classifySpecialPage('CategoryExplorer')?.extension).toBe('.cat.exp.json');
+    expect(classifySpecialPage('ExportXml')?.extension).toBe('.dump.xml');
+
+    expect(
+      getSpecialPagesBreadcrumbs(SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH).map(b => b.label)
+    ).toEqual(['sistema', 'administração', 'Páginas Especiais']);
+    expect(
+      getSpecialPagesBreadcrumbs(`${SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH}/2026-12`).map(
+        b => b.label
+      )
+    ).toEqual(['sistema', 'administração', 'Mudanças Recentes', 'Dezembro de 2026']);
+
+    const sampleEvents: WikiEvent[] = [
+      {
+        id: 'evt-dec-1',
+        type: 'new',
+        database: 'ptnotmediawiki',
+        page_title: 'Artigo_Dezembro',
+        page_namespace: 0,
+        user_text: 'EditorDez',
+        rev_id: 'rev-dec-1',
+        rev_timestamp: '2026-12-15T12:00:00.000Z',
+        rev_len: 1200,
+        rev_sha1: 'sha1',
+        rev_minor_edit: false,
+        comment: 'Criado em dezembro',
+        meta: { uri: '', request_id: 'r1', dt: '2026-12-15T12:00:00.000Z', id: 'evt-dec-1', domain: '', stream: '' },
+      },
+      {
+        id: 'evt-nov-1',
+        type: 'edit',
+        database: 'ptnotmediawiki',
+        page_title: 'Artigo_Novembro',
+        page_namespace: 0,
+        user_text: 'EditorNov',
+        rev_id: 'rev-nov-1',
+        rev_timestamp: '2026-11-20T15:00:00.000Z',
+        rev_len: 900,
+        rev_sha1: 'sha2',
+        rev_minor_edit: true,
+        comment: 'Editado em novembro',
+        meta: { uri: '', request_id: 'r2', dt: '2026-11-20T15:00:00.000Z', id: 'evt-nov-1', domain: '', stream: '' },
+      },
+    ];
+
+    const decPartition = getMonthlyLimitedEvents(sampleEvents);
+    expect(decPartition.activeMonthKey).toBe('2026-12');
+    expect(decPartition.months.length).toBe(2);
+    expect(decPartition.visibleEvents.length).toBe(1);
+    expect(decPartition.visibleEvents[0].id).toBe('evt-dec-1');
+    expect(decPartition.hiddenEventsCount).toBe(1);
+
+    const novPartition = getMonthlyLimitedEvents(sampleEvents, '2026-11');
+    expect(novPartition.activeMonthKey).toBe('2026-11');
+    expect(novPartition.visibleEvents.length).toBe(1);
+    expect(novPartition.visibleEvents[0].id).toBe('evt-nov-1');
+
+    const rcExplorerHtml = renderToStaticMarkup(
+      <RecentChangesFileExplorer
+        months={decPartition.months}
+        activeMonthKey={decPartition.activeMonthKey}
+        onSelectMonth={vi.fn()}
+        eventsInMonth={decPartition.visibleEvents}
+        totalEventsCount={sampleEvents.length}
+        hiddenEventsCount={decPartition.hiddenEventsCount}
+        onNavigateArticle={vi.fn()}
+        onOpenHistory={vi.fn()}
+      />
+    );
+    expect(rcExplorerHtml).toContain('data-testid="recent-changes-file-explorer"');
+    expect(rcExplorerHtml).toContain('data-testid="rc-month-folder-2026-12"');
+    expect(rcExplorerHtml).toContain('data-testid="rc-month-folder-2026-11"');
+    expect(rcExplorerHtml).toContain('Artigo Dezembro');
+    expect(rcExplorerHtml).not.toContain('Artigo Novembro');
+    expect(rcExplorerHtml).toContain('1 em outros meses');
+
+    const rcPageHtml = renderToStaticMarkup(
+      <RecentChangesPage
+        initialEvents={sampleEvents}
+        onNavigateArticle={vi.fn()}
+        onOpenHistory={vi.fn()}
+      />
+    );
+    expect(rcPageHtml).toContain('data-testid="rc-mode-explorer-btn"');
+    expect(rcPageHtml).toContain('data-testid="rc-mode-list-btn"');
+    expect(rcPageHtml).toContain('data-testid="recent-changes-month-bar"');
+    expect(rcPageHtml).toContain('data-testid="recent-changes-file-explorer"');
+    expect(rcPageHtml).toContain('Artigo Dezembro');
+    expect(rcPageHtml).not.toContain('Artigo Novembro');
+
+    const spExplorerHtml = renderToStaticMarkup(
+      <SpecialPagesFileExplorer
+        activePage="SpecialPages"
+        visiblePageIds={['SpecialPages', 'RecentChanges', 'AllPages', 'CategoryExplorer']}
+        onSelectPage={vi.fn()}
+      />
+    );
+    expect(spExplorerHtml).toContain('data-testid="special-pages-file-explorer"');
+    expect(spExplorerHtml).toContain('data-testid="special-explorer-row-RecentChanges"');
+    expect(spExplorerHtml).toContain('data-testid="special-explorer-row-AllPages"');
+
+    const spHubHtml = renderToStaticMarkup(
+      <SpecialPagesHub
+        initialSpecialPage="SpecialPages"
+        onNavigateArticle={vi.fn()}
+        onOpenEdit={vi.fn()}
+        onOpenHistory={vi.fn()}
+      />
+    );
+    expect(spHubHtml).toContain('data-testid="special-mode-explorer-btn"');
+    expect(spHubHtml).toContain('data-testid="special-mode-tabs-btn"');
+    expect(spHubHtml).toContain('data-testid="special-pages-file-explorer"');
+
+    const adminExplorerHtml = renderToStaticMarkup(
+      <AdminConsoleFileExplorer
+        activeTab="users"
+        onSelectTab={vi.fn()}
+        tabEnabledMap={{ users: true }}
+        canImportArticles
+      />
+    );
+    expect(adminExplorerHtml).toContain('Páginas Especiais');
+    expect(adminExplorerHtml).toContain('Mudanças Recentes');
   });
 });

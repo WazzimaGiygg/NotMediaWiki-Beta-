@@ -30,7 +30,10 @@ import {
   Plus,
   Edit3,
   CloudUpload,
+  FolderOpen,
+  LayoutList,
 } from 'lucide-react';
+import { SpecialPagesFileExplorer } from './SpecialPagesFileExplorer';
 import { Article, Revision, UserSession, WikiEvent, WatchlistSubscription } from '../types';
 import { api } from '../api';
 import { MEDIAWIKI_NAMESPACES, getAvailableNamespaces, parseTitle } from '../utils/namespaces';
@@ -158,6 +161,20 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
 
   // New Namespace 10 template quick-create input
   const [newTemplateName, setNewTemplateName] = useState<string>('');
+  const [displayMode, setDisplayMode] = useState<'explorer' | 'tabs'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_special_pages_display_mode');
+      if (saved === 'tabs' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeDisplayMode = (mode: 'explorer' | 'tabs') => {
+    setDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_special_pages_display_mode', mode);
+    } catch {}
+  };
   useEffect(() => {
     if (!currentUser?.id) return;
     const unsub = api.subscribeUserWatchlist(currentUser.id, list => {
@@ -341,8 +358,79 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
           </div>
         </div>
 
-        {/* Special Pages Navigation Pills */}
-        <div className="flex items-center gap-1.5 pt-3 overflow-x-auto no-scrollbar">
+        {/* Display Mode Switch */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-3 pb-2">
+          <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+            Exibição das Páginas Especiais (mantendo todas as configurações originais)
+          </div>
+          <div
+            className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0"
+            role="group"
+            aria-label="Modo de exibição das páginas especiais"
+          >
+            <button
+              type="button"
+              data-testid="special-mode-explorer-btn"
+              onClick={() => handleChangeDisplayMode('explorer')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                displayMode === 'explorer'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Navegador de Arquivos (OS)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="special-mode-tabs-btn"
+              onClick={() => handleChangeDisplayMode('tabs')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                displayMode === 'tabs'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <LayoutList className="w-3.5 h-3.5" />
+              <span>Abas Clássicas</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Special Pages OS File Explorer or Classic Navigation Pills */}
+        {displayMode === 'explorer' ? (
+          <SpecialPagesFileExplorer
+            activePage={activePage}
+            visiblePageIds={[
+              'SpecialPages',
+              ...(isRecentChangesEnabled ? ['RecentChanges'] : []),
+              'AllPages',
+              ...(isTemplatesEnabled ? ['Templates'] : []),
+              ...(isCategoriesEnabled ? ['CategoryExplorer', 'Categories'] : []),
+              ...(isCargoEnabled ? ['SemanticData'] : []),
+              'WhatLinksHere',
+              'Contributions',
+              ...(isWatchlistEnabled ? ['Watchlist'] : []),
+              ...(isRandomEnabled ? ['Random'] : []),
+              ...(isFileUploadEnabled ? ['Upload'] : []),
+              'ExportXml',
+              ...(canImportArticles ? ['Import'] : []),
+              'Bureaucrats',
+            ]}
+            onSelectPage={item => {
+              if (item.actionType === 'export_xml') {
+                handleExportXml();
+              } else if (item.actionType === 'random') {
+                handleRandomPage();
+              } else if (item.actionType === 'bureaucrats') {
+                window.location.hash = '#/burocratas';
+              } else {
+                setActivePage(item.pageId);
+              }
+            }}
+          />
+        ) : (
+        <div className="flex items-center gap-1.5 pt-1 overflow-x-auto no-scrollbar">
           {[
             { id: 'SpecialPages', label: 'Índice de Especiais', icon: Layers, visible: true },
             { id: 'RecentChanges', label: 'Mudanças Recentes (RecentChanges)', icon: Clock, visible: isRecentChangesEnabled },
@@ -376,6 +464,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
               );
             })}
         </div>
+        )}
       </div>
 
       {/* VIEW: SPECIAL:SPECIALPAGES (INDEX) */}

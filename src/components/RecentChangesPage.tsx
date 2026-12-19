@@ -9,11 +9,22 @@ import {
   FolderTree,
   Sparkles,
   FilePlus2,
+  FolderOpen,
+  LayoutList,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { WikiEvent } from '../types';
 import { api } from '../api';
 import { getAvailableNamespaces, MEDIAWIKI_NAMESPACES, parseTitle } from '../utils/namespaces';
 import { buildArticleDiffHash } from '../utils/diffLinks';
+import { RecentChangesFileExplorer } from './RecentChangesFileExplorer';
+import {
+  RECENT_CHANGES_DEFAULT_MONTH_LIMIT,
+  formatMonthLabelPtBr,
+  getMonthlyLimitedEvents,
+} from '../services/specialPagesExplorerCatalog';
 
 export interface RecentChangesPageProps {
   onNavigateArticle: (slug: string) => void;
@@ -107,6 +118,27 @@ export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
   const [hideBots, setHideBots] = useState<boolean>(false);
   const [hideMinor, setHideMinor] = useState<boolean>(false);
   const [onlyNewPages, setOnlyNewPages] = useState<boolean>(false);
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string | undefined>(undefined);
+  const [monthItemLimit, setMonthItemLimit] = useState<number>(RECENT_CHANGES_DEFAULT_MONTH_LIMIT);
+  const [displayMode, setDisplayMode] = useState<'explorer' | 'list'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_recent_changes_display_mode');
+      if (saved === 'list' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeDisplayMode = (mode: 'explorer' | 'list') => {
+    setDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_recent_changes_display_mode', mode);
+    } catch {}
+  };
+
+  const handleSelectMonth = (monthKey: string) => {
+    setSelectedMonthKey(monthKey);
+    setMonthItemLimit(RECENT_CHANGES_DEFAULT_MONTH_LIMIT);
+  };
 
   const loadRecentChanges = async (isManualRefresh = false) => {
     if (isManualRefresh) setRefreshing(true);
@@ -203,11 +235,33 @@ export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
     });
   }, [events, searchQuery, selectedNamespace, timeframe, hideBots, hideMinor, onlyNewPages]);
 
+  const monthlyPartition = useMemo(
+    () => getMonthlyLimitedEvents(filteredEvents, selectedMonthKey),
+    [filteredEvents, selectedMonthKey]
+  );
+
+  const activeMonthEvents = useMemo(
+    () => monthlyPartition.visibleEvents.slice(0, monthItemLimit),
+    [monthlyPartition.visibleEvents, monthItemLimit]
+  );
+
+  const remainingInMonthCount = Math.max(
+    0,
+    monthlyPartition.visibleEvents.length - activeMonthEvents.length
+  );
+
+  const activeMonthIndex = monthlyPartition.months.findIndex(
+    m => m.monthKey === monthlyPartition.activeMonthKey
+  );
+  const canGoNewerMonth = activeMonthIndex > 0;
+  const canGoOlderMonth =
+    activeMonthIndex >= 0 && activeMonthIndex < monthlyPartition.months.length - 1;
+
   const groupedByDate = useMemo(() => {
     const groups: Array<{ key: string; label: string; items: WikiEvent[] }> = [];
     const byKey = new Map<string, { key: string; label: string; items: WikiEvent[] }>();
 
-    for (const evt of filteredEvents) {
+    for (const evt of activeMonthEvents) {
       const key = getDateGroupKey(evt.rev_timestamp);
       let group = byKey.get(key);
       if (!group) {
@@ -223,24 +277,24 @@ export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
     }
 
     return groups;
-  }, [filteredEvents]);
+  }, [activeMonthEvents]);
 
   const stats = useMemo(() => {
     let newPages = 0;
     let minorEdits = 0;
     const contributors = new Set<string>();
-    for (const evt of filteredEvents) {
+    for (const evt of activeMonthEvents) {
       if (evt.type === 'new') newPages++;
       if (evt.rev_minor_edit) minorEdits++;
       if (evt.user_text) contributors.add(evt.user_text);
     }
     return {
-      total: filteredEvents.length,
+      total: activeMonthEvents.length,
       newPages,
       minorEdits,
       contributorsCount: contributors.size,
     };
-  }, [filteredEvents]);
+  }, [activeMonthEvents]);
 
   const outerClass = embedded
     ? 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-5'
@@ -302,6 +356,102 @@ export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
                 <span>Páginas Especiais</span>
               </button>
             )}
+          </div>
+        </div>
+
+        {/* Display Mode & Monthly Limit Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="flex flex-wrap items-center gap-2 text-xs"
+            data-testid="recent-changes-month-bar"
+          >
+            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
+              <Calendar className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
+              <span>Mês exibido:</span>
+            </span>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                disabled={!canGoOlderMonth}
+                onClick={() =>
+                  canGoOlderMonth &&
+                  handleSelectMonth(monthlyPartition.months[activeMonthIndex + 1].monthKey)
+                }
+                title="Mês anterior"
+                className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <select
+                value={monthlyPartition.activeMonthKey}
+                onChange={e => handleSelectMonth(e.target.value)}
+                aria-label="Selecionar mês de mudanças recentes"
+                className="border border-slate-200 dark:border-slate-700 rounded px-2.5 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-medium"
+              >
+                {monthlyPartition.months.length === 0 ? (
+                  <option value={monthlyPartition.activeMonthKey}>
+                    {formatMonthLabelPtBr(monthlyPartition.activeMonthKey)}
+                  </option>
+                ) : (
+                  monthlyPartition.months.map(m => (
+                    <option key={m.monthKey} value={m.monthKey}>
+                      {m.label} ({m.items.length})
+                    </option>
+                  ))
+                )}
+              </select>
+              <button
+                type="button"
+                disabled={!canGoNewerMonth}
+                onClick={() =>
+                  canGoNewerMonth &&
+                  handleSelectMonth(monthlyPartition.months[activeMonthIndex - 1].monthKey)
+                }
+                title="Próximo mês"
+                className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              Limitado a 1 mês por vez
+              {monthlyPartition.hiddenEventsCount > 0
+                ? ` (${monthlyPartition.hiddenEventsCount} em outros meses)`
+                : ''}
+            </span>
+          </div>
+
+          <div
+            className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0"
+            role="group"
+            aria-label="Modo de exibição das mudanças recentes"
+          >
+            <button
+              type="button"
+              data-testid="rc-mode-explorer-btn"
+              onClick={() => handleChangeDisplayMode('explorer')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                displayMode === 'explorer'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Navegador de Arquivos (OS)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="rc-mode-list-btn"
+              onClick={() => handleChangeDisplayMode('list')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                displayMode === 'list'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <LayoutList className="w-3.5 h-3.5" />
+              <span>Lista Clássica</span>
+            </button>
           </div>
         </div>
 
@@ -438,6 +588,22 @@ export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
             )}
           </div>
         </div>
+
+        {/* OS File Explorer (partitioned by month) */}
+        {displayMode === 'explorer' && !loading && (
+          <RecentChangesFileExplorer
+            months={monthlyPartition.months}
+            activeMonthKey={monthlyPartition.activeMonthKey}
+            onSelectMonth={handleSelectMonth}
+            eventsInMonth={activeMonthEvents}
+            totalEventsCount={filteredEvents.length}
+            hiddenEventsCount={monthlyPartition.hiddenEventsCount}
+            onNavigateArticle={onNavigateArticle}
+            onOpenHistory={onOpenHistory}
+            onOpenDiff={onOpenDiff}
+            onOpenUser={onOpenUser}
+          />
+        )}
 
         {/* Recent Changes Feed */}
         {loading ? (
@@ -615,6 +781,20 @@ export const RecentChangesPage: React.FC<RecentChangesPageProps> = ({
                 </ul>
               </section>
             ))}
+
+            {remainingInMonthCount > 0 && (
+              <div className="pt-2 flex items-center justify-center">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setMonthItemLimit(prev => prev + RECENT_CHANGES_DEFAULT_MONTH_LIMIT)
+                  }
+                  className="px-4 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+                >
+                  Mostrar mais alterações deste mês ({remainingInMonthCount} restantes)
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>

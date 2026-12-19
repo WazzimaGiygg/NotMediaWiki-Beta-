@@ -29,6 +29,8 @@ import {
   Blocks,
   ShieldBan,
   Upload,
+  FolderOpen,
+  LayoutList,
 } from 'lucide-react';
 import { HistoryDiff } from './HistoryDiff';
 import { MeshTopology } from './MeshTopology';
@@ -55,8 +57,10 @@ import { SiteNoticesManager } from './SiteNoticesManager';
 import { DevAdminTemplatesManager } from './DevAdminTemplatesManager';
 import { AntiSpamDashboard } from './admin/AntiSpamDashboard';
 import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
+import { AdminConsoleFileExplorer } from './admin/AdminConsoleFileExplorer';
 import { WikiArticleImporter } from './WikiArticleImporter';
 import { UserSession, Article, WikiExtension } from '../types';
+import type { UserPageTab } from './UserPageView';
 import { api } from '../api';
 import { isFeatureExtensionEnabled } from '../extensions';
 import { useExtensions } from '../context/ExtensionsContext';
@@ -69,6 +73,9 @@ interface DevAdminDashboardProps {
   onNavigateArticle: (slug: string) => void;
   onOpenDiff?: (slug: string, revId?: string, oldRevId?: string) => void;
   onOpenImportPage?: () => void;
+  onOpenUserPageTab?: (tab: UserPageTab) => void;
+  onOpenSpecialPage?: (pageId: string) => void;
+  onOpenRecentChanges?: () => void;
   onBackToReader: () => void;
   initialTab?: string;
 }
@@ -80,6 +87,9 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   onNavigateArticle,
   onOpenDiff,
   onOpenImportPage,
+  onOpenUserPageTab,
+  onOpenSpecialPage,
+  onOpenRecentChanges,
   onBackToReader,
   initialTab = 'users',
 }) => {
@@ -117,6 +127,20 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   }, []);
 
   const [categoryFilter, setCategoryFilter] = useState<'todos' | 'governanca' | 'sistema'>('todos');
+  const [displayMode, setDisplayMode] = useState<'explorer' | 'tabs'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_admin_display_mode');
+      if (saved === 'tabs' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeDisplayMode = (mode: 'explorer' | 'tabs') => {
+    setDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_admin_display_mode', mode);
+    } catch {}
+  };
 
   const { extensions: contextExtensions, isExtensionEnabled } = useExtensions();
   const effectiveExtensions = contextExtensions && contextExtensions.length > 0 ? contextExtensions : extensions;
@@ -172,84 +196,133 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
     return true;
   });
 
+  const tabEnabledMap = adminTabs.reduce<Record<string, boolean>>((acc, tab) => {
+    acc[tab.id] = tab.enabled;
+    return acc;
+  }, {});
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Top Banner: Central Desenvolvedor e Administrador */}
-      <div className="bg-white border border-slate-200 rounded-lg p-5 shadow-xs">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 shadow-xs space-y-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div>
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <h1 className="text-xl font-bold text-slate-900 tracking-tight">
-                Painel do Desenvolvedor e Administrador
-              </h1>
-              <span className="text-[11px] font-mono font-medium px-2 py-0.5 rounded bg-purple-50 border border-purple-200 text-purple-700">
-                NotMediaWiki • WazzimaGiygg
-              </span>
-            </div>
-            <div className="text-xs text-slate-500 font-sans mt-1">
+            <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+              Painel do Desenvolvedor e Administrador
+            </h1>
+            <div className="text-xs text-slate-500 dark:text-slate-400 font-sans mt-1">
               Console unificado de governança jurídica, conformidade LGPD, Marco Civil da Internet e Normas Europeias da Informação (RGPD/DSA/NIS2), controle de malha, auditoria e moderação avançada.
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <div
+              className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md"
+              role="group"
+              aria-label="Modo de exibição da administração"
+            >
+              <button
+                type="button"
+                data-testid="admin-mode-explorer-btn"
+                onClick={() => handleChangeDisplayMode('explorer')}
+                className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  displayMode === 'explorer'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Navegador de Arquivos (OS)</span>
+              </button>
+              <button
+                type="button"
+                data-testid="admin-mode-tabs-btn"
+                onClick={() => handleChangeDisplayMode('tabs')}
+                className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  displayMode === 'tabs'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                <span>Abas Clássicas</span>
+              </button>
+            </div>
+
             <button
+              type="button"
               onClick={onBackToReader}
-              className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-medium transition-colors cursor-pointer"
+              className="px-3.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
               Voltar ao Leitor de Artigos
             </button>
           </div>
         </div>
 
-        {/* Quick Category Filter Pills */}
-        <div className="flex flex-wrap items-center gap-2 pt-3">
-          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mr-1">Áreas:</span>
-          {[
-            { id: 'todos', label: `Todas as Seções (${adminTabs.length})` },
-            { id: 'governanca', label: `Governança, Jurídico & LGPD (${adminTabs.filter(t => t.category === 'governanca').length})` },
-            { id: 'sistema', label: `Sistema & Infraestrutura (${adminTabs.filter(t => t.category === 'sistema').length})` },
-          ].map(cat => (
-            <button
-              key={cat.id}
-              onClick={() => setCategoryFilter(cat.id as any)}
-              className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
-                categoryFilter === cat.id
-                  ? 'bg-slate-900 text-white font-semibold'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-600'
-              }`}
-            >
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Sub-Navigation Tabs (Segmented Controls) */}
-        <div className="pt-3 overflow-x-auto no-scrollbar">
-          <div className="flex items-center gap-1.5 bg-slate-100/80 p-1.5 rounded-md w-max min-w-full sm:min-w-0">
-            {visibleTabs.map(tab => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
+        {displayMode === 'tabs' ? (
+          <>
+            {/* Quick Category Filter Buttons */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mr-1">Áreas:</span>
+              {[
+                { id: 'todos', label: `Todas as Seções (${adminTabs.length})` },
+                { id: 'governanca', label: `Governança, Jurídico & LGPD (${adminTabs.filter(t => t.category === 'governanca').length})` },
+                { id: 'sistema', label: `Sistema & Infraestrutura (${adminTabs.filter(t => t.category === 'sistema').length})` },
+              ].map(cat => (
                 <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
-                    isActive
-                      ? 'bg-white text-slate-900 shadow-2xs font-semibold'
-                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setCategoryFilter(cat.id as any)}
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                    categoryFilter === cat.id
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold'
+                      : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-blue-600' : 'text-slate-400'}`} />
-                  <span>{tab.label}</span>
-                  <span className="text-[10px] font-mono text-slate-400 font-normal hidden lg:inline">
-                    · {tab.badge}
-                  </span>
+                  {cat.label}
                 </button>
-              );
-            })}
-          </div>
-        </div>
+              ))}
+            </div>
+
+            {/* Sub-Navigation Tabs (Segmented Controls) */}
+            <div className="overflow-x-auto no-scrollbar">
+              <div className="flex items-center gap-1.5 bg-slate-100/80 dark:bg-slate-800/70 p-1.5 rounded-md w-max min-w-full sm:min-w-0">
+                {visibleTabs.map(tab => {
+                  const Icon = tab.icon;
+                  const isActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                        isActive
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs font-semibold'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-700/60'
+                      }`}
+                    >
+                      <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400'}`} />
+                      <span>{tab.label}</span>
+                      <span className="text-[10px] font-mono text-slate-400 font-normal hidden lg:inline">
+                        · {tab.badge}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </>
+        ) : (
+          <AdminConsoleFileExplorer
+            activeTab={activeTab}
+            onSelectTab={setActiveTab}
+            tabEnabledMap={tabEnabledMap}
+            canImportArticles={canImportArticles}
+            onOpenUserPageTab={onOpenUserPageTab}
+            onOpenSpecialPage={onOpenSpecialPage}
+            onOpenRecentChanges={onOpenRecentChanges}
+          />
+        )}
       </div>
 
       <RegulatoryDecisionNotice context="general" variant="banner" compact />

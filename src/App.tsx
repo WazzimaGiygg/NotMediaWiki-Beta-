@@ -1302,6 +1302,40 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 setCurrentView('import');
                 window.location.hash = '#/importar';
               }}
+              onOpenUserPageTab={tab => {
+                const target = currentUser || {
+                  id: 'mafersao1100',
+                  username: 'Mafersao',
+                  userTag: '#1100',
+                  role: 'bureaucrat' as const,
+                  editCount: 5,
+                  avatar: 'MA',
+                  email: 'mafersao1100@gmail.com',
+                };
+                setSelectedUserForPage(target);
+                setUserPageInitialTab(tab);
+                setCurrentView('user_page');
+                window.location.hash = `#/usuario/${encodeURIComponent(target.username + (target.userTag || ''))}${tab !== 'pagina' ? `/${tab}` : ''}`;
+              }}
+              onOpenSpecialPage={pageId => {
+                if (pageId === 'Random') {
+                  handleRandomArticle();
+                  return;
+                }
+                if (pageId === 'Bureaucrats') {
+                  setCurrentView('bureaucrats');
+                  window.location.hash = '#/burocratas';
+                  return;
+                }
+                const targetPage = pageId === 'ExportXml' ? 'SpecialPages' : pageId;
+                setSpecialPageName(targetPage);
+                setCurrentView('special');
+                window.location.hash = `#/special/${encodeURIComponent(targetPage)}`;
+              }}
+              onOpenRecentChanges={() => {
+                setCurrentView('recent_changes');
+                window.location.hash = '#/mudancas-recentes';
+              }}
               onBackToReader={() => {
                 setCurrentView('reader');
                 window.location.hash = `#/wiki/${encodeURIComponent(activeArticleSlug)}`;
