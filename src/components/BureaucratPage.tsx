@@ -16,6 +16,11 @@ import {
   Wrench,
   RefreshCw,
   Upload,
+  Calendar,
+  ChevronLeft,
+  ChevronRight,
+  FolderOpen,
+  LayoutGrid,
 } from 'lucide-react';
 import { UserSession } from '../types';
 import { ExtensionsManager } from './ExtensionsManager';
@@ -30,6 +35,12 @@ import {
 import { FIRESTORE_DATABASE_ID } from '../firebaseConfig';
 import { api } from '../api';
 import { RegulatoryDecisionNotice } from './admin/RegulatoryDecisionNotice';
+import { UsersFileExplorer } from './UsersFileExplorer';
+import {
+  DIRECTORY_DEFAULT_MONTH_LIMIT,
+  getMonthlyLimitedUsers,
+} from '../services/directoryExplorerCatalog';
+import { formatMonthLabelPtBr } from '../services/specialPagesExplorerCatalog';
 
 export interface BureaucratPageProps {
   currentUser: UserSession | null;
@@ -57,6 +68,27 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string | undefined>(undefined);
+  const [monthItemLimit, setMonthItemLimit] = useState<number>(DIRECTORY_DEFAULT_MONTH_LIMIT);
+  const [displayMode, setDisplayMode] = useState<'explorer' | 'grid'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_bureaucrats_display_mode');
+      if (saved === 'grid' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeDisplayMode = (mode: 'explorer' | 'grid') => {
+    setDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_bureaucrats_display_mode', mode);
+    } catch {}
+  };
+
+  const handleSelectMonth = (monthKey: string) => {
+    setSelectedMonthKey(monthKey);
+    setMonthItemLimit(DIRECTORY_DEFAULT_MONTH_LIMIT);
+  };
 
   const {
     extensions,
@@ -112,6 +144,28 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
         }),
     [users]
   );
+
+  const monthlyPartition = useMemo(
+    () => getMonthlyLimitedUsers(bureaucrats, selectedMonthKey, 'bureaucrats'),
+    [bureaucrats, selectedMonthKey]
+  );
+
+  const visibleBureaucratsInMonth = useMemo(
+    () => monthlyPartition.visibleUsers.slice(0, monthItemLimit),
+    [monthItemLimit, monthlyPartition.visibleUsers]
+  );
+
+  const remainingBureaucratsInMonth = Math.max(
+    0,
+    monthlyPartition.visibleUsers.length - visibleBureaucratsInMonth.length
+  );
+
+  const activeMonthIndex = monthlyPartition.months.findIndex(
+    m => m.monthKey === monthlyPartition.activeMonthKey
+  );
+  const canGoNewerMonth = activeMonthIndex > 0;
+  const canGoOlderMonth =
+    activeMonthIndex >= 0 && activeMonthIndex < monthlyPartition.months.length - 1;
 
   const enabledCount = extensions.filter(e => e.enabled).length;
 
@@ -366,17 +420,126 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
             </div>
           </div>
 
-          {loadingUsers ? (
+          {/* Monthly Limit & Display Mode Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div
+              className="flex flex-wrap items-center gap-2 text-xs"
+              data-testid="bureaucrats-month-bar"
+            >
+              <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
+                <Calendar className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
+                <span>Mês exibido:</span>
+              </span>
+              <div className="inline-flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={!canGoOlderMonth}
+                  onClick={() =>
+                    canGoOlderMonth &&
+                    handleSelectMonth(monthlyPartition.months[activeMonthIndex + 1].monthKey)
+                  }
+                  title="Mês anterior"
+                  className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                <select
+                  value={monthlyPartition.activeMonthKey}
+                  onChange={e => handleSelectMonth(e.target.value)}
+                  aria-label="Selecionar mês de burocratas"
+                  className="border border-slate-200 dark:border-slate-700 rounded px-2.5 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-medium"
+                >
+                  {monthlyPartition.months.length === 0 ? (
+                    <option value={monthlyPartition.activeMonthKey}>
+                      {formatMonthLabelPtBr(monthlyPartition.activeMonthKey)}
+                    </option>
+                  ) : (
+                    monthlyPartition.months.map(m => (
+                      <option key={m.monthKey} value={m.monthKey}>
+                        {m.label} ({m.items.length})
+                      </option>
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  disabled={!canGoNewerMonth}
+                  onClick={() =>
+                    canGoNewerMonth &&
+                    handleSelectMonth(monthlyPartition.months[activeMonthIndex - 1].monthKey)
+                  }
+                  title="Próximo mês"
+                  className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                Limitado a 1 mês por vez
+                {monthlyPartition.hiddenUsersCount > 0
+                  ? ` (${monthlyPartition.hiddenUsersCount} em outros meses)`
+                  : ''}
+              </span>
+            </div>
+
+            <div
+              className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0"
+              role="group"
+              aria-label="Modo de exibição dos burocratas"
+            >
+              <button
+                type="button"
+                data-testid="bureaucrats-mode-explorer-btn"
+                onClick={() => handleChangeDisplayMode('explorer')}
+                className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  displayMode === 'explorer'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span>Navegador de Arquivos (OS)</span>
+              </button>
+              <button
+                type="button"
+                data-testid="bureaucrats-mode-grid-btn"
+                onClick={() => handleChangeDisplayMode('grid')}
+                className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  displayMode === 'grid'
+                    ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Grade Clássica</span>
+              </button>
+            </div>
+          </div>
+
+          {displayMode === 'explorer' && !loadingUsers ? (
+            <UsersFileExplorer
+              scope="bureaucrats"
+              months={monthlyPartition.months}
+              activeMonthKey={monthlyPartition.activeMonthKey}
+              onSelectMonth={handleSelectMonth}
+              usersInMonth={visibleBureaucratsInMonth}
+              totalUsersCount={bureaucrats.length}
+              hiddenUsersCount={monthlyPartition.hiddenUsersCount}
+              currentUserId={currentUser?.id}
+              onOpenUserPage={onOpenUserPage}
+              onStartChatWithUser={onStartChatWithUser}
+            />
+          ) : loadingUsers ? (
             <div className="py-10 text-center text-xs text-slate-500">
               Carregando burocratas do Firestore...
             </div>
-          ) : bureaucrats.length === 0 ? (
+          ) : visibleBureaucratsInMonth.length === 0 ? (
             <div className="py-10 text-center text-xs text-slate-500">
               Nenhum burocrata encontrado no diretório do Firestore.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {bureaucrats.map(bUser => (
+              {visibleBureaucratsInMonth.map(bUser => (
                 <div
                   key={bUser.id}
                   className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col justify-between gap-3"
@@ -440,6 +603,18 @@ export const BureaucratPage: React.FC<BureaucratPageProps> = ({
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {!loadingUsers && remainingBureaucratsInMonth > 0 && (
+            <div className="flex justify-center pt-1">
+              <button
+                type="button"
+                onClick={() => setMonthItemLimit(prev => prev + DIRECTORY_DEFAULT_MONTH_LIMIT)}
+                className="px-4 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+              >
+                Mostrar mais burocratas deste mês ({remainingBureaucratsInMonth} restantes)
+              </button>
             </div>
           )}
 

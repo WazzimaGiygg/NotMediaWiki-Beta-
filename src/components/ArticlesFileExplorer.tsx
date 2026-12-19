@@ -43,6 +43,9 @@ export interface ArticlesFileExplorerProps {
   onNavigateArticle: (slug: string) => void;
   onOpenEdit?: (slug: string) => void;
   onOpenHistory?: (slug: string) => void;
+  rootFolderPath?: string;
+  rootLabel?: string;
+  testIdPrefix?: string;
 }
 
 type ViewMode = 'details' | 'grid';
@@ -59,6 +62,9 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
   onNavigateArticle,
   onOpenEdit,
   onOpenHistory,
+  rootFolderPath = SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+  rootLabel = 'Artigos',
+  testIdPrefix = 'articles',
 }) => {
   const [browsingRoot, setBrowsingRoot] = useState<boolean>(false);
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
@@ -68,13 +74,26 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
   const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
 
   const currentFolderPath = browsingRoot
-    ? SYSTEM_ADMIN_ARTICLES_FOLDER_PATH
-    : `${SYSTEM_ADMIN_ARTICLES_FOLDER_PATH}/${activeMonthKey}`;
+    ? rootFolderPath
+    : `${rootFolderPath}/${activeMonthKey}`;
 
-  const breadcrumbs = useMemo(
-    () => getArticlesExplorerBreadcrumbs(currentFolderPath),
-    [currentFolderPath]
-  );
+  const breadcrumbs = useMemo(() => {
+    if (rootFolderPath === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH) {
+      return getArticlesExplorerBreadcrumbs(currentFolderPath);
+    }
+    const base = getArticlesExplorerBreadcrumbs(SYSTEM_ADMIN_ARTICLES_FOLDER_PATH).map(crumb =>
+      crumb.path === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH
+        ? { label: rootLabel, path: rootFolderPath }
+        : crumb
+    );
+    if (!browsingRoot && activeMonthKey) {
+      return [
+        ...base,
+        { label: formatMonthLabelPtBr(activeMonthKey), path: currentFolderPath },
+      ];
+    }
+    return base;
+  }, [activeMonthKey, browsingRoot, currentFolderPath, rootFolderPath, rootLabel]);
 
   const activeMonthIndex = months.findIndex(m => m.monthKey === activeMonthKey);
   const canGoNewerMonth = activeMonthIndex > 0;
@@ -154,8 +173,8 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
 
   return (
     <section
-      data-testid="articles-file-explorer"
-      aria-label="Navegador de arquivos OS dos Artigos por mês"
+      data-testid={`${testIdPrefix}-file-explorer`}
+      aria-label={`Navegador de arquivos OS de ${rootLabel} por mês`}
       className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden"
     >
       {/* OS Toolbar */}
@@ -210,7 +229,9 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
             <span>Meu Sistema (/)</span>
           </span>
           {breadcrumbs.map(crumb => {
-            const isArticlesRoot = crumb.path === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH;
+            const isArticlesRoot =
+              crumb.path === rootFolderPath ||
+              crumb.path === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH;
             const isCurrent = crumb.path === currentFolderPath;
             return (
               <React.Fragment key={crumb.path}>
@@ -333,7 +354,7 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
                 browsingRoot ? 'text-amber-300 dark:text-amber-600' : 'text-amber-500'
               }`}
             />
-            <span className="truncate flex-1">Artigos</span>
+            <span className="truncate flex-1">{rootLabel}</span>
             <span className="text-[10px] font-mono tabular-nums opacity-75 shrink-0">
               {totalArticlesCount}
             </span>
@@ -351,7 +372,7 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
                   <button
                     key={bucket.monthKey}
                     type="button"
-                    data-testid={`articles-month-folder-${bucket.monthKey}`}
+                    data-testid={`${testIdPrefix}-month-folder-${bucket.monthKey}`}
                     onClick={() => {
                       setBrowsingRoot(false);
                       onSelectMonth(bucket.monthKey);
@@ -571,7 +592,7 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
                 <FolderOpen className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
                 <div>
                   <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                    Artigos
+                    {rootLabel}
                   </div>
                   <div className="text-[11px] text-slate-500 dark:text-slate-400">
                     Particionado por mês (AAAA-MM)

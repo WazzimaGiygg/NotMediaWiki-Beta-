@@ -140,6 +140,16 @@ import {
   getMonthlyLimitedArticles,
 } from '../src/services/articlesExplorerCatalog';
 import { ArticlesFileExplorer } from '../src/components/ArticlesFileExplorer';
+import {
+  SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
+  SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
+  SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
+  classifyUserDocument,
+  getMonthlyLimitedUsers,
+  getRecentArticlesExplorerBreadcrumbs,
+  getUserDirectoryBreadcrumbs,
+} from '../src/services/directoryExplorerCatalog';
+import { UsersFileExplorer } from '../src/components/UsersFileExplorer';
 import { DEFAULT_EXTENSIONS } from '../src/data/defaultExtensions';
 import { botAgentService, DEFAULT_BOT_CONFIGS } from '../src/services/botAgentService';
 import { botService, BOT_TREE_CONFIGS } from '../src/services/BotService';
@@ -1343,5 +1353,179 @@ describe('Firebase File Explorer & JSON/Collection Classification', () => {
       />
     );
     expect(adminExplorerHtml).toContain('Artigos');
+  });
+
+  it('classifies All Users, Recent Articles, and Bureaucrats by month in OS File Explorer under sistema > administração', () => {
+    expect(ADMIN_EXPLORER_MODULES.length).toBe(24);
+    expect(SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH).toBe('sistema/administracao/todos_os_usuarios');
+    expect(SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH).toBe('sistema/administracao/artigos_recentes');
+    expect(SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH).toBe('sistema/administracao/burocratas');
+
+    expect(
+      getUserDirectoryBreadcrumbs(`${SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH}/2026-12`, 'all_users').map(
+        c => c.label
+      )
+    ).toEqual(['sistema', 'administração', 'Todos os Usuários', 'Dezembro de 2026']);
+
+    expect(
+      getUserDirectoryBreadcrumbs(`${SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH}/2026-12`, 'bureaucrats').map(
+        c => c.label
+      )
+    ).toEqual(['sistema', 'administração', 'Burocratas', 'Dezembro de 2026']);
+
+    expect(
+      getRecentArticlesExplorerBreadcrumbs(`${SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH}/2026-12`).map(
+        c => c.label
+      )
+    ).toEqual(['sistema', 'administração', 'Artigos Recentes', 'Dezembro de 2026']);
+
+    const sampleUsers = [
+      {
+        id: 'u-1',
+        username: 'BurocrataDez',
+        userTag: '#1001',
+        role: 'bureaucrat' as const,
+        editCount: 120,
+        karma: 90,
+        avatar: 'BD',
+        lastLoginAt: '2026-12-12T10:00:00.000Z',
+      },
+      {
+        id: 'u-2',
+        username: 'EditorDez',
+        userTag: '#1002',
+        role: 'editor' as const,
+        editCount: 40,
+        karma: 30,
+        avatar: 'ED',
+        lastLoginAt: '2026-12-08T10:00:00.000Z',
+      },
+      {
+        id: 'u-3',
+        username: 'SysopNov',
+        userTag: '#1003',
+        role: 'sysop' as const,
+        editCount: 75,
+        karma: 60,
+        avatar: 'SN',
+        lastLoginAt: '2026-11-20T10:00:00.000Z',
+      },
+    ];
+
+    expect(classifyUserDocument(sampleUsers[0], 'bureaucrats').extension).toBe('.bureaucrat.user.json');
+    expect(classifyUserDocument(sampleUsers[1], 'all_users').extension).toBe('.editor.user.json');
+    expect(classifyUserDocument(sampleUsers[2], 'bureaucrats').extension).toBe('.sysop.user.json');
+
+    const allUsersDec = getMonthlyLimitedUsers(sampleUsers, undefined, 'all_users');
+    expect(allUsersDec.activeMonthKey).toBe('2026-12');
+    expect(allUsersDec.months.length).toBe(2);
+    expect(allUsersDec.visibleUsers.length).toBe(2);
+    expect(allUsersDec.hiddenUsersCount).toBe(1);
+
+    const usersExplorerHtml = renderToStaticMarkup(
+      <UsersFileExplorer
+        scope="all_users"
+        months={allUsersDec.months}
+        activeMonthKey={allUsersDec.activeMonthKey}
+        onSelectMonth={vi.fn()}
+        usersInMonth={allUsersDec.visibleUsers}
+        totalUsersCount={sampleUsers.length}
+        hiddenUsersCount={allUsersDec.hiddenUsersCount}
+        onOpenUserPage={vi.fn()}
+        onOpenUserContributions={vi.fn()}
+        onStartChatWithUser={vi.fn()}
+      />
+    );
+    expect(usersExplorerHtml).toContain('data-testid="users-file-explorer"');
+    expect(usersExplorerHtml).toContain('data-testid="users-month-folder-2026-12"');
+    expect(usersExplorerHtml).toContain('data-testid="users-month-folder-2026-11"');
+    expect(usersExplorerHtml).toContain('BurocrataDez');
+    expect(usersExplorerHtml).not.toContain('SysopNov');
+    expect(usersExplorerHtml).toContain('1 em outros meses');
+
+    const bureaucratsOnly = sampleUsers.filter(u => u.role === 'bureaucrat' || u.role === 'sysop');
+    const burDec = getMonthlyLimitedUsers(bureaucratsOnly, undefined, 'bureaucrats');
+    expect(burDec.visibleUsers.length).toBe(1);
+    expect(burDec.hiddenUsersCount).toBe(1);
+
+    const burExplorerHtml = renderToStaticMarkup(
+      <UsersFileExplorer
+        scope="bureaucrats"
+        months={burDec.months}
+        activeMonthKey={burDec.activeMonthKey}
+        onSelectMonth={vi.fn()}
+        usersInMonth={burDec.visibleUsers}
+        totalUsersCount={bureaucratsOnly.length}
+        hiddenUsersCount={burDec.hiddenUsersCount}
+        onOpenUserPage={vi.fn()}
+        onStartChatWithUser={vi.fn()}
+      />
+    );
+    expect(burExplorerHtml).toContain('data-testid="bureaucrats-file-explorer"');
+    expect(burExplorerHtml).toContain('BurocrataDez');
+    expect(burExplorerHtml).not.toContain('EditorDez');
+
+    const recentArticles = [
+      {
+        id: 'ra-1',
+        slug: 'Artigo_Recente_Dez',
+        title: 'Artigo Recente Dez',
+        namespace: 0,
+        wikitext: 'Texto de dezembro',
+        summary: 'Resumo',
+        latestRevisionId: 'r1',
+        createdAt: '2026-12-05T10:00:00.000Z',
+        updatedAt: '2026-12-10T10:00:00.000Z',
+        categories: [],
+        views: 10,
+      },
+      {
+        id: 'ra-2',
+        slug: 'Artigo_Recente_Nov',
+        title: 'Artigo Recente Nov',
+        namespace: 0,
+        wikitext: 'Texto de novembro',
+        summary: 'Resumo',
+        latestRevisionId: 'r2',
+        createdAt: '2026-11-05T10:00:00.000Z',
+        updatedAt: '2026-11-10T10:00:00.000Z',
+        categories: [],
+        views: 5,
+      },
+    ];
+    const recentDec = getMonthlyLimitedArticles(recentArticles);
+    const recentExplorerHtml = renderToStaticMarkup(
+      <ArticlesFileExplorer
+        months={recentDec.months}
+        activeMonthKey={recentDec.activeMonthKey}
+        onSelectMonth={vi.fn()}
+        articlesInMonth={recentDec.visibleArticles}
+        totalArticlesCount={recentArticles.length}
+        hiddenArticlesCount={recentDec.hiddenArticlesCount}
+        onNavigateArticle={vi.fn()}
+        onOpenEdit={vi.fn()}
+        rootFolderPath={SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH}
+        rootLabel="Artigos Recentes"
+        testIdPrefix="recent-articles"
+      />
+    );
+    expect(recentExplorerHtml).toContain('data-testid="recent-articles-file-explorer"');
+    expect(recentExplorerHtml).toContain('Artigos Recentes');
+    expect(recentExplorerHtml).toContain('Artigo Recente Dez');
+    expect(recentExplorerHtml).not.toContain('Artigo Recente Nov');
+
+    const adminExplorerHtml = renderToStaticMarkup(
+      <AdminConsoleFileExplorer
+        activeTab="users"
+        onSelectTab={vi.fn()}
+        tabEnabledMap={{ users: true }}
+        canImportArticles
+        articles={recentArticles}
+        users={sampleUsers}
+      />
+    );
+    expect(adminExplorerHtml).toContain('Todos os Usuários');
+    expect(adminExplorerHtml).toContain('Artigos Recentes');
+    expect(adminExplorerHtml).toContain('Burocratas');
   });
 });

@@ -64,7 +64,7 @@ import type { UserPageTab } from './UserPageView';
 import { api } from '../api';
 import { isFeatureExtensionEnabled } from '../extensions';
 import { useExtensions } from '../context/ExtensionsContext';
-import { auth, hasBureaucratPrivileges } from '../firebase';
+import { auth, fetchUsersFromFirestore, hasBureaucratPrivileges } from '../firebase';
 
 interface DevAdminDashboardProps {
   activeArticleSlug: string;
@@ -76,6 +76,9 @@ interface DevAdminDashboardProps {
   onOpenUserPageTab?: (tab: UserPageTab) => void;
   onOpenSpecialPage?: (pageId: string) => void;
   onOpenRecentChanges?: () => void;
+  onOpenUserDirectory?: () => void;
+  onOpenRecentArticles?: () => void;
+  onOpenBureaucratsDirectory?: () => void;
   onBackToReader: () => void;
   initialTab?: string;
 }
@@ -90,12 +93,16 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   onOpenUserPageTab,
   onOpenSpecialPage,
   onOpenRecentChanges,
+  onOpenUserDirectory,
+  onOpenRecentArticles,
+  onOpenBureaucratsDirectory,
   onBackToReader,
   initialTab = 'users',
 }) => {
   const [activeTab, setActiveTab] = useState<string>(initialTab);
   const [selectedArticleSlug, setSelectedArticleSlug] = useState<string>(activeArticleSlug);
   const [allArticles, setAllArticles] = useState<Article[]>([]);
+  const [allUsers, setAllUsers] = useState<UserSession[]>([]);
   const [extensions, setExtensions] = useState<WikiExtension[]>(() => {
     try {
       const saved = localStorage.getItem('notmediawiki_extensions');
@@ -116,6 +123,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
 
   useEffect(() => {
     api.getArticles().then(setAllArticles).catch(console.error);
+    fetchUsersFromFirestore().then(list => setAllUsers(list || [])).catch(() => {});
     api.getExtensions().then(exts => {
       if (exts && exts.length > 0) setExtensions(exts);
     }).catch(console.warn);
@@ -321,7 +329,11 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
             onOpenUserPageTab={onOpenUserPageTab}
             onOpenSpecialPage={onOpenSpecialPage}
             onOpenRecentChanges={onOpenRecentChanges}
+            onOpenUserDirectory={onOpenUserDirectory}
+            onOpenRecentArticles={onOpenRecentArticles}
+            onOpenBureaucratsDirectory={onOpenBureaucratsDirectory}
             articles={allArticles}
+            users={allUsers}
           />
         )}
       </div>

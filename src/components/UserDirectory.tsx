@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Users,
   Search,
@@ -14,9 +14,19 @@ import {
   Zap,
   ThumbsUp,
   History,
+  FolderOpen,
+  LayoutGrid,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { UserSession, UserRole } from '../types';
 import { fetchUsersFromFirestore, subscribeToFirestoreUsers } from '../firebase';
+import { UsersFileExplorer } from './UsersFileExplorer';
+import {
+  DIRECTORY_DEFAULT_MONTH_LIMIT,
+  getMonthlyLimitedUsers,
+} from '../services/directoryExplorerCatalog';
+import { formatMonthLabelPtBr } from '../services/specialPagesExplorerCatalog';
 
 interface UserDirectoryProps {
   currentUser: UserSession | null;
@@ -36,6 +46,27 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('todos');
   const [sortBy, setSortBy] = useState<'edits' | 'name' | 'recent'>('edits');
+  const [selectedMonthKey, setSelectedMonthKey] = useState<string | undefined>(undefined);
+  const [monthItemLimit, setMonthItemLimit] = useState<number>(DIRECTORY_DEFAULT_MONTH_LIMIT);
+  const [displayMode, setDisplayMode] = useState<'explorer' | 'grid'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_users_display_mode');
+      if (saved === 'grid' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeDisplayMode = (mode: 'explorer' | 'grid') => {
+    setDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_users_display_mode', mode);
+    } catch {}
+  };
+
+  const handleSelectMonth = (monthKey: string) => {
+    setSelectedMonthKey(monthKey);
+    setMonthItemLimit(DIRECTORY_DEFAULT_MONTH_LIMIT);
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -89,29 +120,55 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
     }
   };
 
-  const filteredUsers = users
-    .filter(u => {
-      const query = searchTerm.toLowerCase();
-      const matchesSearch =
-        u.username.toLowerCase().includes(query) ||
-        (u.userTag && u.userTag.toLowerCase().includes(query)) ||
-        (u.email && u.email.toLowerCase().includes(query)) ||
-        (u.bio && u.bio.toLowerCase().includes(query));
+  const filteredUsers = useMemo(
+    () =>
+      users
+        .filter(u => {
+          const query = searchTerm.toLowerCase();
+          const matchesSearch =
+            u.username.toLowerCase().includes(query) ||
+            (u.userTag && u.userTag.toLowerCase().includes(query)) ||
+            (u.email && u.email.toLowerCase().includes(query)) ||
+            (u.bio && u.bio.toLowerCase().includes(query));
 
-      if (!matchesSearch) return false;
-      if (roleFilter !== 'todos' && u.role !== roleFilter) return false;
-      return true;
-    })
-    .sort((a, b) => {
-      if (sortBy === 'edits') return (b.editCount || 0) - (a.editCount || 0);
-      if (sortBy === 'name') return a.username.localeCompare(b.username);
-      if (sortBy === 'recent') {
-        const timeA = new Date(a.lastLoginAt || 0).getTime();
-        const timeB = new Date(b.lastLoginAt || 0).getTime();
-        return timeB - timeA;
-      }
-      return 0;
-    });
+          if (!matchesSearch) return false;
+          if (roleFilter !== 'todos' && u.role !== roleFilter) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          if (sortBy === 'edits') return (b.editCount || 0) - (a.editCount || 0);
+          if (sortBy === 'name') return a.username.localeCompare(b.username);
+          if (sortBy === 'recent') {
+            const timeA = new Date(a.lastLoginAt || 0).getTime();
+            const timeB = new Date(b.lastLoginAt || 0).getTime();
+            return timeB - timeA;
+          }
+          return 0;
+        }),
+    [roleFilter, searchTerm, sortBy, users]
+  );
+
+  const monthlyPartition = useMemo(
+    () => getMonthlyLimitedUsers(filteredUsers, selectedMonthKey, 'all_users'),
+    [filteredUsers, selectedMonthKey]
+  );
+
+  const visibleUsersInMonth = useMemo(
+    () => monthlyPartition.visibleUsers.slice(0, monthItemLimit),
+    [monthItemLimit, monthlyPartition.visibleUsers]
+  );
+
+  const remainingUsersInMonth = Math.max(
+    0,
+    monthlyPartition.visibleUsers.length - visibleUsersInMonth.length
+  );
+
+  const activeMonthIndex = monthlyPartition.months.findIndex(
+    m => m.monthKey === monthlyPartition.activeMonthKey
+  );
+  const canGoNewerMonth = activeMonthIndex > 0;
+  const canGoOlderMonth =
+    activeMonthIndex >= 0 && activeMonthIndex < monthlyPartition.months.length - 1;
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
@@ -195,13 +252,123 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
         </div>
       </div>
 
-      {/* Users Grid */}
-      {isLoading ? (
+      {/* Monthly Limit & Display Mode Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="flex flex-wrap items-center gap-2 text-xs"
+          data-testid="users-month-bar"
+        >
+          <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
+            <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
+            <span>Mês exibido:</span>
+          </span>
+          <div className="inline-flex items-center gap-1">
+            <button
+              type="button"
+              disabled={!canGoOlderMonth}
+              onClick={() =>
+                canGoOlderMonth &&
+                handleSelectMonth(monthlyPartition.months[activeMonthIndex + 1].monthKey)
+              }
+              title="Mês anterior"
+              className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            <select
+              value={monthlyPartition.activeMonthKey}
+              onChange={e => handleSelectMonth(e.target.value)}
+              aria-label="Selecionar mês de usuários"
+              className="border border-slate-200 dark:border-slate-700 rounded px-2.5 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-medium"
+            >
+              {monthlyPartition.months.length === 0 ? (
+                <option value={monthlyPartition.activeMonthKey}>
+                  {formatMonthLabelPtBr(monthlyPartition.activeMonthKey)}
+                </option>
+              ) : (
+                monthlyPartition.months.map(m => (
+                  <option key={m.monthKey} value={m.monthKey}>
+                    {m.label} ({m.items.length})
+                  </option>
+                ))
+              )}
+            </select>
+            <button
+              type="button"
+              disabled={!canGoNewerMonth}
+              onClick={() =>
+                canGoNewerMonth &&
+                handleSelectMonth(monthlyPartition.months[activeMonthIndex - 1].monthKey)
+              }
+              title="Próximo mês"
+              className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+            Limitado a 1 mês por vez
+            {monthlyPartition.hiddenUsersCount > 0
+              ? ` (${monthlyPartition.hiddenUsersCount} em outros meses)`
+              : ''}
+          </span>
+        </div>
+
+        <div
+          className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0"
+          role="group"
+          aria-label="Modo de exibição dos usuários"
+        >
+          <button
+            type="button"
+            data-testid="users-mode-explorer-btn"
+            onClick={() => handleChangeDisplayMode('explorer')}
+            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              displayMode === 'explorer'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+          >
+            <FolderOpen className="w-3.5 h-3.5" />
+            <span>Navegador de Arquivos (OS)</span>
+          </button>
+          <button
+            type="button"
+            data-testid="users-mode-grid-btn"
+            onClick={() => handleChangeDisplayMode('grid')}
+            className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              displayMode === 'grid'
+                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+            }`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Grade Clássica</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Users Explorer or Classic Grid (strictly limited to 1 month) */}
+      {displayMode === 'explorer' && !isLoading ? (
+        <UsersFileExplorer
+          scope="all_users"
+          months={monthlyPartition.months}
+          activeMonthKey={monthlyPartition.activeMonthKey}
+          onSelectMonth={handleSelectMonth}
+          usersInMonth={visibleUsersInMonth}
+          totalUsersCount={filteredUsers.length}
+          hiddenUsersCount={monthlyPartition.hiddenUsersCount}
+          currentUserId={currentUser?.id}
+          onOpenUserPage={onOpenUserPage}
+          onOpenUserContributions={onOpenUserContributions}
+          onStartChatWithUser={onStartChatWithUser}
+        />
+      ) : isLoading ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-16 text-center text-slate-500 text-xs">
           <RefreshCw className="w-6 h-6 animate-spin mx-auto text-indigo-600 mb-2" />
           Carregando diretório de usuários do Firebase Firestore...
         </div>
-      ) : filteredUsers.length === 0 ? (
+      ) : visibleUsersInMonth.length === 0 ? (
         <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-12 text-center text-slate-500 text-xs space-y-2">
           <Users className="w-8 h-8 text-slate-300 dark:text-slate-700 mx-auto" />
           <div className="font-semibold text-slate-700 dark:text-slate-300 text-sm">Nenhum usuário localizado</div>
@@ -209,7 +376,7 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredUsers.map(user => {
+          {visibleUsersInMonth.map(user => {
             const roleBadge = getRoleBadge(user.role);
             const isMe = currentUser?.id === user.id;
 
@@ -322,6 +489,18 @@ export const UserDirectory: React.FC<UserDirectoryProps> = ({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {!isLoading && remainingUsersInMonth > 0 && (
+        <div className="flex justify-center pt-1">
+          <button
+            type="button"
+            onClick={() => setMonthItemLimit(prev => prev + DIRECTORY_DEFAULT_MONTH_LIMIT)}
+            className="px-4 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+          >
+            Mostrar mais usuários deste mês ({remainingUsersInMonth} restantes)
+          </button>
         </div>
       )}
     </div>

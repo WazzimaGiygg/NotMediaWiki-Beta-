@@ -66,10 +66,13 @@ import {
   getAdminExplorerChildren,
   getAdminExplorerFolderByPath,
   getAdminExplorerModuleByTabId,
+  SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
   SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+  SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
   SYSTEM_ADMIN_GOVERNANCE_RULES_FOLDER_PATH,
   SYSTEM_ADMIN_MODERATION_CONFIG_FOLDER_PATH,
   SYSTEM_ADMIN_OPERATIONS_FOLDER_PATH,
+  SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
   SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH,
   SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH,
   SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH,
@@ -79,7 +82,10 @@ import {
 import {
   groupArticlesByMonth,
 } from '../../services/articlesExplorerCatalog';
-import type { Article } from '../../types';
+import {
+  groupUsersByMonth,
+} from '../../services/directoryExplorerCatalog';
+import type { Article, UserSession } from '../../types';
 import {
   SPECIAL_PAGE_EXPLORER_ITEMS,
   SpecialPageExplorerItem,
@@ -113,7 +119,11 @@ export interface AdminConsoleFileExplorerProps {
   onOpenUserPageTab?: (tab: UserPageTab) => void;
   onOpenSpecialPage?: (pageId: string) => void;
   onOpenRecentChanges?: () => void;
+  onOpenUserDirectory?: () => void;
+  onOpenRecentArticles?: () => void;
+  onOpenBureaucratsDirectory?: () => void;
   articles?: Article[];
+  users?: UserSession[];
 }
 
 type SortField = 'name' | 'classification' | 'group' | 'status';
@@ -278,6 +288,30 @@ function isArticlesMonthModule(tabId: string): boolean {
   return tabId === 'all_articles_month';
 }
 
+function isRecentArticlesMonthModule(tabId: string): boolean {
+  return tabId === 'recent_articles_month';
+}
+
+function isAllUsersMonthModule(tabId: string): boolean {
+  return tabId === 'all_users_month';
+}
+
+function isBureaucratsMonthModule(tabId: string): boolean {
+  return tabId === 'bureaucrats_month';
+}
+
+function isExternalDirectoryModule(tabId: string): boolean {
+  return (
+    isUserPageModule(tabId) ||
+    isSpecialPageModule(tabId) ||
+    isRecentChangesModule(tabId) ||
+    isArticlesMonthModule(tabId) ||
+    isRecentArticlesMonthModule(tabId) ||
+    isAllUsersMonthModule(tabId) ||
+    isBureaucratsMonthModule(tabId)
+  );
+}
+
 function buildArticleMonthNodes(articles: Article[]): AdminExplorerModuleNode[] {
   const buckets = groupArticlesByMonth(articles);
   if (buckets.length === 0) {
@@ -324,6 +358,145 @@ function buildArticleMonthNodes(articles: Article[]): AdminExplorerModuleNode[] 
   }));
 }
 
+function buildRecentArticlesMonthNodes(articles: Article[]): AdminExplorerModuleNode[] {
+  const buckets = groupArticlesByMonth(articles);
+  if (buckets.length === 0) {
+    const monthKey = getCurrentMonthKey();
+    const label = formatMonthLabelPtBr(monthKey);
+    return [
+      {
+        id: `rec_art_month_${monthKey}`,
+        tabId: 'recent_articles_month',
+        kind: 'module',
+        name: `Artigos Recentes — ${label}`,
+        fileName: `ArtigosRecentes_${monthKey}.wiki.idx.json`,
+        path: `${SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH}/${monthKey}`,
+        parentPath: SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
+        categoryGroup: 'artigos_recentes',
+        classification: 'Pasta mensal de artigos recentes',
+        mimeType: 'application/x-wiki-recent-articles-month+json',
+        extension: '.wiki.idx.json',
+        badge: 'Por mês',
+        description:
+          'Índice mensal dos artigos recentes da página inicial com limite de 1 mês por vez para evitar sobrecarga.',
+        physicalFirestorePath: 'articles',
+        sortOrder: 450,
+      },
+    ];
+  }
+
+  return buckets.map((bucket, idx) => ({
+    id: `rec_art_month_${bucket.monthKey}`,
+    tabId: 'recent_articles_month',
+    kind: 'module',
+    name: `Artigos Recentes — ${bucket.label}`,
+    fileName: `ArtigosRecentes_${bucket.monthKey}.wiki.idx.json`,
+    path: `${SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH}/${bucket.monthKey}`,
+    parentPath: SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
+    categoryGroup: 'artigos_recentes',
+    classification: `Pasta mensal (${bucket.items.length} artigo(s))`,
+    mimeType: 'application/x-wiki-recent-articles-month+json',
+    extension: '.wiki.idx.json',
+    badge: `${bucket.items.length} art.`,
+    description: `${bucket.items.length} artigo(s) recente(s) em ${bucket.label}. Abre a seção Artigos Recentes limitada por mês.`,
+    physicalFirestorePath: 'articles',
+    sortOrder: 450 + idx,
+  }));
+}
+
+function buildUsersMonthNodes(users: UserSession[]): AdminExplorerModuleNode[] {
+  const buckets = groupUsersByMonth(users, 'all_users');
+  if (buckets.length === 0) {
+    const monthKey = getCurrentMonthKey();
+    const label = formatMonthLabelPtBr(monthKey);
+    return [
+      {
+        id: `usr_month_${monthKey}`,
+        tabId: 'all_users_month',
+        kind: 'module',
+        name: `Todos os Usuários — ${label}`,
+        fileName: `Usuarios_${monthKey}.users.idx.json`,
+        path: `${SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH}/${monthKey}`,
+        parentPath: SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
+        categoryGroup: 'todos_os_usuarios',
+        classification: 'Pasta mensal de usuários',
+        mimeType: 'application/x-wiki-users-month+json',
+        extension: '.users.idx.json',
+        badge: 'Por mês',
+        description:
+          'Diretório mensal de todos os usuários do Wiki com limite de 1 mês por vez para evitar sobrecarga.',
+        physicalFirestorePath: 'users',
+        sortOrder: 500,
+      },
+    ];
+  }
+
+  return buckets.map((bucket, idx) => ({
+    id: `usr_month_${bucket.monthKey}`,
+    tabId: 'all_users_month',
+    kind: 'module',
+    name: `Todos os Usuários — ${bucket.label}`,
+    fileName: `Usuarios_${bucket.monthKey}.users.idx.json`,
+    path: bucket.folderPath,
+    parentPath: SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
+    categoryGroup: 'todos_os_usuarios',
+    classification: `Pasta mensal (${bucket.items.length} conta(s))`,
+    mimeType: 'application/x-wiki-users-month+json',
+    extension: '.users.idx.json',
+    badge: `${bucket.items.length} usr.`,
+    description: `${bucket.items.length} conta(s) ativa(s) em ${bucket.label}. Abre o Diretório de Usuários limitado por mês.`,
+    physicalFirestorePath: 'users',
+    sortOrder: 500 + idx,
+  }));
+}
+
+function buildBureaucratsMonthNodes(users: UserSession[]): AdminExplorerModuleNode[] {
+  const bureaucratUsers = users.filter(u => u.role === 'bureaucrat' || u.role === 'sysop');
+  const buckets = groupUsersByMonth(bureaucratUsers, 'bureaucrats');
+  if (buckets.length === 0) {
+    const monthKey = getCurrentMonthKey();
+    const label = formatMonthLabelPtBr(monthKey);
+    return [
+      {
+        id: `bur_month_${monthKey}`,
+        tabId: 'bureaucrats_month',
+        kind: 'module',
+        name: `Burocratas — ${label}`,
+        fileName: `Burocratas_${monthKey}.bur.idx.json`,
+        path: `${SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH}/${monthKey}`,
+        parentPath: SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
+        categoryGroup: 'burocratas',
+        classification: 'Pasta mensal de burocratas',
+        mimeType: 'application/x-wiki-bureaucrats-month+json',
+        extension: '.bur.idx.json',
+        badge: 'Por mês',
+        description:
+          'Corpo mensal de burocratas e administradores do Wiki com limite de 1 mês por vez para evitar sobrecarga.',
+        physicalFirestorePath: 'users',
+        sortOrder: 550,
+      },
+    ];
+  }
+
+  return buckets.map((bucket, idx) => ({
+    id: `bur_month_${bucket.monthKey}`,
+    tabId: 'bureaucrats_month',
+    kind: 'module',
+    name: `Burocratas — ${bucket.label}`,
+    fileName: `Burocratas_${bucket.monthKey}.bur.idx.json`,
+    path: bucket.folderPath,
+    parentPath: SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
+    categoryGroup: 'burocratas',
+    classification: `Pasta mensal (${bucket.items.length} membro(s))`,
+    mimeType: 'application/x-wiki-bureaucrats-month+json',
+    extension: '.bur.idx.json',
+    badge: `${bucket.items.length} bur.`,
+    description: `${bucket.items.length} burocrata(s)/admin(s) em ${bucket.label}. Abre Especial:Burocratas limitado por mês.`,
+    physicalFirestorePath: 'users',
+    sortOrder: 550 + idx,
+  }));
+}
+
 function extractSpecialPageId(tabId: string): string {
   return tabId.replace('special:', '');
 }
@@ -338,8 +511,14 @@ function getModuleIcon(tabId: string) {
   if (isRecentChangesModule(tabId)) {
     return Clock;
   }
-  if (isArticlesMonthModule(tabId)) {
+  if (isArticlesMonthModule(tabId) || isRecentArticlesMonthModule(tabId)) {
     return FileText;
+  }
+  if (isAllUsersMonthModule(tabId)) {
+    return Users;
+  }
+  if (isBureaucratsMonthModule(tabId)) {
+    return Shield;
   }
   return TAB_ICON_MAP[tabId] || FileText;
 }
@@ -361,7 +540,12 @@ function getModuleIconColor(group: AdminExplorerCategoryGroup): string {
     case 'mudancas_recentes':
       return 'text-blue-600 dark:text-blue-400';
     case 'artigos':
+    case 'artigos_recentes':
       return 'text-emerald-600 dark:text-emerald-400';
+    case 'todos_os_usuarios':
+      return 'text-indigo-600 dark:text-indigo-400';
+    case 'burocratas':
+      return 'text-purple-600 dark:text-purple-400';
     case 'infraestrutura':
       return 'text-slate-600 dark:text-slate-300';
     case 'modulos_sistema':
@@ -378,11 +562,27 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
   onOpenUserPageTab,
   onOpenSpecialPage,
   onOpenRecentChanges,
+  onOpenUserDirectory,
+  onOpenRecentArticles,
+  onOpenBureaucratsDirectory,
   articles = [],
+  users = [],
 }) => {
   const articleMonthNodes = useMemo(
     () => buildArticleMonthNodes(articles),
     [articles]
+  );
+  const recentArticleMonthNodes = useMemo(
+    () => buildRecentArticlesMonthNodes(articles),
+    [articles]
+  );
+  const usersMonthNodes = useMemo(
+    () => buildUsersMonthNodes(users),
+    [users]
+  );
+  const bureaucratsMonthNodes = useMemo(
+    () => buildBureaucratsMonthNodes(users),
+    [users]
   );
   const initialModule = getAdminExplorerModuleByTabId(activeTab);
   const initialFolder = initialModule?.parentPath || SYSTEM_ADMIN_FOLDER_PATH;
@@ -474,6 +674,9 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
         ...SPECIAL_PAGE_MODULE_NODES,
         ...RECENT_CHANGES_MONTH_NODES,
         ...articleMonthNodes,
+        ...recentArticleMonthNodes,
+        ...usersMonthNodes,
+        ...bureaucratsMonthNodes,
       ].filter(
         m =>
           (!m.bureaucratOnly || canImportArticles) &&
@@ -494,6 +697,12 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       list = RECENT_CHANGES_MONTH_NODES;
     } else if (currentPath === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH) {
       list = articleMonthNodes;
+    } else if (currentPath === SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH) {
+      list = recentArticleMonthNodes;
+    } else if (currentPath === SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH) {
+      list = usersMonthNodes;
+    } else if (currentPath === SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH) {
+      list = bureaucratsMonthNodes;
     } else {
       list = getAdminExplorerChildren(currentPath, { canImportArticles });
     }
@@ -521,7 +730,18 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       }
       return a.name.localeCompare(b.name, 'pt-BR') * dir;
     });
-  }, [articleMonthNodes, canImportArticles, currentPath, searchQuery, sortDirection, sortField, tabEnabledMap]);
+  }, [
+    articleMonthNodes,
+    bureaucratsMonthNodes,
+    canImportArticles,
+    currentPath,
+    recentArticleMonthNodes,
+    searchQuery,
+    sortDirection,
+    sortField,
+    tabEnabledMap,
+    usersMonthNodes,
+  ]);
 
   const selectedNode = useMemo<AdminExplorerNode | null>(() => {
     const mod = [
@@ -530,12 +750,22 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       ...SPECIAL_PAGE_MODULE_NODES,
       ...RECENT_CHANGES_MONTH_NODES,
       ...articleMonthNodes,
+      ...recentArticleMonthNodes,
+      ...usersMonthNodes,
+      ...bureaucratsMonthNodes,
     ].find(m => m.path === selectedPath);
     if (mod) return mod;
     const folder = ADMIN_EXPLORER_FOLDERS.find(f => f.path === selectedPath);
     if (folder) return folder;
     return currentFolder;
-  }, [currentFolder, selectedPath]);
+  }, [
+    articleMonthNodes,
+    bureaucratsMonthNodes,
+    currentFolder,
+    recentArticleMonthNodes,
+    selectedPath,
+    usersMonthNodes,
+  ]);
 
   const folderCount = useMemo(
     () => visibleEntries.filter(e => e.kind === 'folder').length,
@@ -572,6 +802,23 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       if (onOpenSpecialPage) {
         onOpenSpecialPage('AllPages');
       }
+    } else if (isRecentArticlesMonthModule(node.tabId)) {
+      setSelectedPath(node.path);
+      if (onOpenRecentArticles) {
+        onOpenRecentArticles();
+      }
+    } else if (isAllUsersMonthModule(node.tabId)) {
+      setSelectedPath(node.path);
+      if (onOpenUserDirectory) {
+        onOpenUserDirectory();
+      }
+    } else if (isBureaucratsMonthModule(node.tabId)) {
+      setSelectedPath(node.path);
+      if (onOpenBureaucratsDirectory) {
+        onOpenBureaucratsDirectory();
+      } else if (onOpenSpecialPage) {
+        onOpenSpecialPage('Bureaucrats');
+      }
     } else {
       setSelectedPath(node.path);
       onSelectTab(node.tabId);
@@ -591,6 +838,15 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
     if (folderPath === SYSTEM_ADMIN_ARTICLES_FOLDER_PATH) {
       return articleMonthNodes.length;
     }
+    if (folderPath === SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH) {
+      return recentArticleMonthNodes.length;
+    }
+    if (folderPath === SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH) {
+      return usersMonthNodes.length;
+    }
+    if (folderPath === SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH) {
+      return bureaucratsMonthNodes.length;
+    }
     const baseCount = countModulesInsideFolder(folderPath, { canImportArticles });
     if (
       folderPath === '' ||
@@ -602,7 +858,10 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
         USER_PAGE_MODULE_NODES.length +
         SPECIAL_PAGE_MODULE_NODES.length +
         RECENT_CHANGES_MONTH_NODES.length +
-        articleMonthNodes.length
+        articleMonthNodes.length +
+        recentArticleMonthNodes.length +
+        usersMonthNodes.length +
+        bureaucratsMonthNodes.length
       );
     }
     return baseCount;
@@ -836,6 +1095,24 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                   true
                 )}
                 {renderTreeFolderButton(
+                  SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
+                  'Artigos Recentes',
+                  '',
+                  true
+                )}
+                {renderTreeFolderButton(
+                  SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
+                  'Todos os Usuários',
+                  '',
+                  true
+                )}
+                {renderTreeFolderButton(
+                  SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
+                  'Burocratas',
+                  '',
+                  true
+                )}
+                {renderTreeFolderButton(
                   SYSTEM_ADMIN_ARBITRATION_FOLDER_PATH,
                   'Conselho de Arbitragem',
                   '',
@@ -982,10 +1259,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                           setSelectedPath(entry.path);
                           if (
                             entry.kind === 'module' &&
-                            !isUserPageModule(entry.tabId) &&
-                            !isSpecialPageModule(entry.tabId) &&
-                            !isRecentChangesModule(entry.tabId) &&
-                            !isArticlesMonthModule(entry.tabId)
+                            !isExternalDirectoryModule(entry.tabId)
                           ) {
                             onSelectTab(entry.tabId);
                           }
@@ -1072,10 +1346,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                       setSelectedPath(entry.path);
                       if (
                         entry.kind === 'module' &&
-                        !isUserPageModule(entry.tabId) &&
-                        !isSpecialPageModule(entry.tabId) &&
-                        !isRecentChangesModule(entry.tabId) &&
-                        !isArticlesMonthModule(entry.tabId)
+                        !isExternalDirectoryModule(entry.tabId)
                       ) {
                         onSelectTab(entry.tabId);
                       }
@@ -1215,9 +1486,15 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                             ? 'Abrir Mudanças Recentes (Por Mês)'
                             : isArticlesMonthModule(selectedNode.tabId)
                               ? 'Abrir Artigos (Por Mês)'
-                              : selectedNode.tabId === activeTab
-                                ? 'Painel Aberto Abaixo'
-                                : 'Abrir Configuração'}
+                              : isRecentArticlesMonthModule(selectedNode.tabId)
+                                ? 'Abrir Artigos Recentes (Por Mês)'
+                                : isAllUsersMonthModule(selectedNode.tabId)
+                                  ? 'Abrir Todos os Usuários (Por Mês)'
+                                  : isBureaucratsMonthModule(selectedNode.tabId)
+                                    ? 'Abrir Burocratas (Por Mês)'
+                                    : selectedNode.tabId === activeTab
+                                      ? 'Painel Aberto Abaixo'
+                                      : 'Abrir Configuração'}
                     </span>
                   </>
                 )}

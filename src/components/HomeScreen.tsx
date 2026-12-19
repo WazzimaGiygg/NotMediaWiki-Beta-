@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   Sparkles,
   BookOpen,
@@ -20,10 +20,14 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
+  ChevronLeft,
   ChevronRight,
   RefreshCw,
   Shuffle,
   Upload,
+  Calendar,
+  FolderOpen,
+  LayoutGrid,
 } from 'lucide-react';
 import { Article, UserSession, HomePageMetadata } from '../types';
 import { api } from '../api';
@@ -47,6 +51,13 @@ import {
 } from '../firebase';
 import { useExtensions } from '../context/ExtensionsContext';
 import { getEffectiveArticleCategories } from '../utils/wikiCategories';
+import { ArticlesFileExplorer } from './ArticlesFileExplorer';
+import {
+  ARTICLES_DEFAULT_MONTH_LIMIT,
+  getMonthlyLimitedArticles,
+} from '../services/articlesExplorerCatalog';
+import { SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH } from '../services/directoryExplorerCatalog';
+import { formatMonthLabelPtBr } from '../services/specialPagesExplorerCatalog';
 
 interface HomeScreenProps {
   currentUser: UserSession | null;
@@ -87,6 +98,50 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [loading, setLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
+  const [recentSelectedMonth, setRecentSelectedMonth] = useState<string | undefined>(undefined);
+  const [recentMonthLimit, setRecentMonthLimit] = useState<number>(ARTICLES_DEFAULT_MONTH_LIMIT);
+  const [recentDisplayMode, setRecentDisplayMode] = useState<'explorer' | 'grid'>(() => {
+    try {
+      const saved = localStorage.getItem('notmediawiki_recent_articles_display_mode');
+      if (saved === 'grid' || saved === 'explorer') return saved;
+    } catch {}
+    return 'explorer';
+  });
+
+  const handleChangeRecentDisplayMode = (mode: 'explorer' | 'grid') => {
+    setRecentDisplayMode(mode);
+    try {
+      localStorage.setItem('notmediawiki_recent_articles_display_mode', mode);
+    } catch {}
+  };
+
+  const handleSelectRecentMonth = (monthKey: string) => {
+    setRecentSelectedMonth(monthKey);
+    setRecentMonthLimit(ARTICLES_DEFAULT_MONTH_LIMIT);
+  };
+
+  const recentMonthlyPartition = useMemo(
+    () => getMonthlyLimitedArticles(articles, recentSelectedMonth),
+    [articles, recentSelectedMonth]
+  );
+
+  const visibleRecentArticlesInMonth = useMemo(
+    () => recentMonthlyPartition.visibleArticles.slice(0, recentMonthLimit),
+    [recentMonthLimit, recentMonthlyPartition.visibleArticles]
+  );
+
+  const remainingRecentArticlesInMonth = Math.max(
+    0,
+    recentMonthlyPartition.visibleArticles.length - visibleRecentArticlesInMonth.length
+  );
+
+  const recentActiveMonthIndex = recentMonthlyPartition.months.findIndex(
+    m => m.monthKey === recentMonthlyPartition.activeMonthKey
+  );
+  const canGoNewerRecentMonth = recentActiveMonthIndex > 0;
+  const canGoOlderRecentMonth =
+    recentActiveMonthIndex >= 0 &&
+    recentActiveMonthIndex < recentMonthlyPartition.months.length - 1;
 
   // Bureaucrat HTML Editor Modal state
   const [isEditorOpen, setIsEditorOpen] = useState(false);
@@ -572,6 +627,106 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         </div>
 
+        {/* Monthly Limit & Display Mode Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div
+            className="flex flex-wrap items-center gap-2 text-xs"
+            data-testid="recent-articles-month-bar"
+          >
+            <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 font-medium">
+              <Calendar className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>Mês exibido:</span>
+            </span>
+            <div className="inline-flex items-center gap-1">
+              <button
+                type="button"
+                disabled={!canGoOlderRecentMonth}
+                onClick={() =>
+                  canGoOlderRecentMonth &&
+                  handleSelectRecentMonth(
+                    recentMonthlyPartition.months[recentActiveMonthIndex + 1].monthKey
+                  )
+                }
+                title="Mês anterior"
+                className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <select
+                value={recentMonthlyPartition.activeMonthKey}
+                onChange={e => handleSelectRecentMonth(e.target.value)}
+                aria-label="Selecionar mês de artigos recentes"
+                className="border border-slate-200 dark:border-slate-700 rounded px-2.5 py-1 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 text-xs font-medium"
+              >
+                {recentMonthlyPartition.months.length === 0 ? (
+                  <option value={recentMonthlyPartition.activeMonthKey}>
+                    {formatMonthLabelPtBr(recentMonthlyPartition.activeMonthKey)}
+                  </option>
+                ) : (
+                  recentMonthlyPartition.months.map(m => (
+                    <option key={m.monthKey} value={m.monthKey}>
+                      {m.label} ({m.items.length})
+                    </option>
+                  ))
+                )}
+              </select>
+              <button
+                type="button"
+                disabled={!canGoNewerRecentMonth}
+                onClick={() =>
+                  canGoNewerRecentMonth &&
+                  handleSelectRecentMonth(
+                    recentMonthlyPartition.months[recentActiveMonthIndex - 1].monthKey
+                  )
+                }
+                title="Próximo mês"
+                className="p-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              Limitado a 1 mês por vez
+              {recentMonthlyPartition.hiddenArticlesCount > 0
+                ? ` (${recentMonthlyPartition.hiddenArticlesCount} em outros meses)`
+                : ''}
+            </span>
+          </div>
+
+          <div
+            className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-md shrink-0"
+            role="group"
+            aria-label="Modo de exibição dos artigos recentes"
+          >
+            <button
+              type="button"
+              data-testid="recent-articles-mode-explorer-btn"
+              onClick={() => handleChangeRecentDisplayMode('explorer')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                recentDisplayMode === 'explorer'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Navegador de Arquivos (OS)</span>
+            </button>
+            <button
+              type="button"
+              data-testid="recent-articles-mode-grid-btn"
+              onClick={() => handleChangeRecentDisplayMode('grid')}
+              className={`px-3 py-1.5 rounded text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                recentDisplayMode === 'grid'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-xs font-semibold'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              <span>Grade Clássica</span>
+            </button>
+          </div>
+        </div>
+
         {articles.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
             <FileText className="w-10 h-10 text-slate-300 mx-auto mb-3" />
@@ -599,9 +754,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               </button>
             </div>
           </div>
+        ) : recentDisplayMode === 'explorer' ? (
+          <ArticlesFileExplorer
+            months={recentMonthlyPartition.months}
+            activeMonthKey={recentMonthlyPartition.activeMonthKey}
+            onSelectMonth={handleSelectRecentMonth}
+            articlesInMonth={visibleRecentArticlesInMonth}
+            totalArticlesCount={articles.length}
+            hiddenArticlesCount={recentMonthlyPartition.hiddenArticlesCount}
+            onNavigateArticle={onNavigateArticle}
+            onOpenEdit={onEditArticle}
+            rootFolderPath={SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH}
+            rootLabel="Artigos Recentes"
+            testIdPrefix="recent-articles"
+          />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {articles.map(article => {
+            {visibleRecentArticlesInMonth.map(article => {
               const isTalk = article.slug.startsWith('Talk:');
               return (
                 <div
@@ -696,6 +865,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {articles.length > 0 && remainingRecentArticlesInMonth > 0 && (
+          <div className="flex justify-center pt-1">
+            <button
+              type="button"
+              onClick={() => setRecentMonthLimit(prev => prev + ARTICLES_DEFAULT_MONTH_LIMIT)}
+              className="px-4 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer"
+            >
+              Mostrar mais artigos deste mês ({remainingRecentArticlesInMonth} restantes)
+            </button>
           </div>
         )}
       </div>

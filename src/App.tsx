@@ -268,6 +268,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
     }
   }, [currentView, isZenMode]);
   const [adminSubTab, setAdminSubTab] = useState<string>('users');
+  const [bureaucratInitialTab, setBureaucratInitialTab] = useState<'extensions' | 'bureaucrats'>('extensions');
   const [readingProgress, setReadingProgress] = useState<number>(0);
 
   // Real-time Chat & User Pages & Daily Checklist State
@@ -1240,6 +1241,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 setChatTargetUser(user);
                 setIsChatOpen(true);
               }}
+              initialTab={bureaucratInitialTab}
             />
           </section>
         )}
@@ -1335,6 +1337,19 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
               onOpenRecentChanges={() => {
                 setCurrentView('recent_changes');
                 window.location.hash = '#/mudancas-recentes';
+              }}
+              onOpenUserDirectory={() => {
+                setCurrentView('directory');
+                window.location.hash = '#/usuarios';
+              }}
+              onOpenRecentArticles={() => {
+                setCurrentView('home');
+                window.location.hash = '#/home';
+              }}
+              onOpenBureaucratsDirectory={() => {
+                setBureaucratInitialTab('bureaucrats');
+                setCurrentView('bureaucrats');
+                window.location.hash = '#/burocratas';
               }}
               onBackToReader={() => {
                 setCurrentView('reader');

@@ -20,12 +20,20 @@ import {
   SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH,
 } from './specialPagesExplorerCatalog';
 import { SYSTEM_ADMIN_ARTICLES_FOLDER_PATH } from './articlesExplorerCatalog';
+import {
+  SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
+  SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
+  SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
+} from './directoryExplorerCatalog';
 
 export {
   SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH,
   SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH,
   SYSTEM_ADMIN_RECENT_CHANGES_FOLDER_PATH,
   SYSTEM_ADMIN_ARTICLES_FOLDER_PATH,
+  SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
+  SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
+  SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
 };
 
 export const SYSTEM_ADMIN_GOVERNANCE_RULES_FOLDER_PATH =
@@ -48,6 +56,9 @@ export type AdminExplorerCategoryGroup =
   | 'paginas_especiais'
   | 'mudancas_recentes'
   | 'artigos'
+  | 'artigos_recentes'
+  | 'todos_os_usuarios'
+  | 'burocratas'
   | 'infraestrutura'
   | 'modulos_sistema';
 
@@ -95,6 +106,9 @@ export const ADMIN_EXPLORER_GROUP_LABELS: Record<AdminExplorerCategoryGroup, str
   paginas_especiais: 'Páginas Especiais',
   mudancas_recentes: 'Mudanças Recentes (Por Mês)',
   artigos: 'Artigos (Por Mês)',
+  artigos_recentes: 'Artigos Recentes (Por Mês)',
+  todos_os_usuarios: 'Todos os Usuários (Por Mês)',
+  burocratas: 'Burocratas (Por Mês)',
   infraestrutura: 'Infraestrutura & Telemetria',
   modulos_sistema: 'Aplicativos, Extensões & Banco de Dados',
 };
@@ -207,6 +221,42 @@ export const ADMIN_EXPLORER_FOLDERS: AdminExplorerFolderNode[] = [
     mimeType: 'inode/directory',
     description:
       'Todos os artigos do Wiki organizados em pastas mensais (AAAA-MM), limitando a exibição por mês para não sobrecarregar a página.',
+  },
+  {
+    id: 'artigos_recentes',
+    kind: 'folder',
+    name: 'Artigos Recentes',
+    path: SYSTEM_ADMIN_RECENT_ARTICLES_FOLDER_PATH,
+    parentPath: SYSTEM_ADMIN_FOLDER_PATH,
+    categoryGroup: 'artigos_recentes',
+    classification: 'Pasta de Categoria',
+    mimeType: 'inode/directory',
+    description:
+      'Artigos recentes da página inicial organizados em pastas mensais (AAAA-MM), exibindo apenas um mês por vez para não sobrecarregar a página.',
+  },
+  {
+    id: 'todos_os_usuarios',
+    kind: 'folder',
+    name: 'Todos os Usuários',
+    path: SYSTEM_ADMIN_ALL_USERS_FOLDER_PATH,
+    parentPath: SYSTEM_ADMIN_FOLDER_PATH,
+    categoryGroup: 'todos_os_usuarios',
+    classification: 'Pasta de Categoria',
+    mimeType: 'inode/directory',
+    description:
+      'Diretório completo de usuários cadastrados organizado em pastas mensais (AAAA-MM), preservando busca, filtros por papel e ordenação.',
+  },
+  {
+    id: 'burocratas',
+    kind: 'folder',
+    name: 'Burocratas',
+    path: SYSTEM_ADMIN_BUREAUCRATS_FOLDER_PATH,
+    parentPath: SYSTEM_ADMIN_FOLDER_PATH,
+    categoryGroup: 'burocratas',
+    classification: 'Pasta de Categoria',
+    mimeType: 'inode/directory',
+    description:
+      'Corpo oficial de burocratas e administradores organizado em pastas mensais (AAAA-MM), mantendo o gerenciamento de extensões e atalhos originais.',
   },
   {
     id: 'conselho_de_arbitragem',
