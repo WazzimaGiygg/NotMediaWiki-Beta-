@@ -525,10 +525,10 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
 
             {/* 7. OPEN SOURCE GitHub */}
             <a
-              href={wrapExternalUrl('https://github.com/WazzimaGiygg/Wiki-alternative')}
+              href={wrapExternalUrl('https://github.com/WazzimaGiygg/NotMediaWiki-Beta-')}
               target="_blank"
               rel="noopener noreferrer"
-              title="Código-fonte aberto e repositório oficial no GitHub: WazzimaGiygg/Wiki-alternative"
+              title="Código-fonte aberto e repositório oficial no GitHub: WazzimaGiygg/NotMediaWiki-Beta-"
               className="inline-flex items-center justify-between w-[88px] h-[31px] bg-gradient-to-br from-[#24292e] to-[#181a1f] dark:from-[#1b1f24] dark:to-[#0d1117] border border-slate-700 hover:border-slate-400 rounded transition p-1 shadow-xs group"
             >
               <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0 text-white fill-current">
