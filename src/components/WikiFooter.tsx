@@ -3,6 +3,8 @@ import { Smartphone, Monitor, Tv, Palette, Heart, ExternalLink, Download } from 
 import { wrapExternalUrl } from '../utils/urlHelper';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useAppPlatformMode } from '../hooks/usePWAInstall';
+import { openPrivacyPreferencesDialog } from '../services/privacyComplianceService';
+import type { PrivacyCenterTab } from './PrivacyCenterPage';
 
 export type FooterDeviceMode = 'auto' | 'mobile' | 'desktop' | 'tv';
 
@@ -11,6 +13,7 @@ export interface WikiFooterProps {
   onNavigateLgpd: () => void;
   onNavigateRecentChanges?: () => void;
   onNavigateCategories?: () => void;
+  onOpenPrivacyCenter?: (tab?: PrivacyCenterTab) => void;
   deviceMode?: FooterDeviceMode;
   onChangeDeviceMode?: (mode: FooterDeviceMode) => void;
   onOpenAppOptions?: () => void;
@@ -21,6 +24,7 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
   onNavigateLgpd,
   onNavigateRecentChanges,
   onNavigateCategories,
+  onOpenPrivacyCenter,
   deviceMode: controlledDeviceMode,
   onChangeDeviceMode,
   onOpenAppOptions,
@@ -256,6 +260,53 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
               >
                 Páginas Especiais
               </a>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <a
+                href="#/privacidade"
+                onClick={e => {
+                  if (onOpenPrivacyCenter) {
+                    e.preventDefault();
+                    onOpenPrivacyCenter('politica');
+                  }
+                }}
+                className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold whitespace-nowrap"
+              >
+                Privacidade &amp; LGPD
+              </a>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <button
+                type="button"
+                onClick={() => openPrivacyPreferencesDialog()}
+                className="text-emerald-700 dark:text-emerald-400 hover:underline font-medium whitespace-nowrap cursor-pointer"
+              >
+                Preferências de Cookies
+              </button>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <a
+                href="#/transparencia"
+                onClick={e => {
+                  if (onOpenPrivacyCenter) {
+                    e.preventDefault();
+                    onOpenPrivacyCenter('leis');
+                  }
+                }}
+                className="text-blue-600 dark:text-blue-400 hover:underline font-medium whitespace-nowrap"
+              >
+                Marco Civil &amp; Leis UE
+              </a>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <a
+                href="#/denunciar-conteudo"
+                onClick={e => {
+                  if (onOpenPrivacyCenter) {
+                    e.preventDefault();
+                    onOpenPrivacyCenter('denuncia');
+                  }
+                }}
+                className="text-amber-700 dark:text-amber-400 hover:underline font-medium whitespace-nowrap"
+              >
+                Denunciar Conteúdo
+              </a>
             </div>
             <p
               data-testid="wiki-footer-ecosystem-description"
@@ -303,8 +354,10 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
               >
                 GoDaddy
               </a>{' '}
-              • Em conformidade com a <strong>LGPD (Lei nº 13.709/2018)</strong> e o{' '}
-              <strong>Marco Civil (Lei nº 12.965/2014)</strong>. DPO: pedrohenriquecardonaperes@gmail.com
+              • Em conformidade com a <strong>LGPD (Lei nº 13.709/2018)</strong>, o{' '}
+              <strong>Marco Civil da Internet (Lei nº 12.965/2014)</strong>, o{' '}
+              <strong>RGPD (UE 2016/679)</strong>, a <strong>Diretiva ePrivacy</strong>, o{' '}
+              <strong>DSA (UE 2022/2065)</strong> e a <strong>NIS2</strong>. DPO: pedrohenriquecardonaperes@gmail.com
             </p>
             {isParodyBannerEnabled && activeTheme.id === 'wikidiota' && (
               <p className="text-rose-800 font-sans text-[11px] pt-1">
@@ -363,12 +416,18 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
               </a>
             )}
 
-            {/* 3. CONFORME LGPD & MCI */}
+            {/* 3. CONFORME LGPD, MCI & UE */}
             {isGovernanceEnabled && (
               <button
                 type="button"
-                onClick={onNavigateLgpd}
-                title="Conformidade integral com a LGPD (Lei nº 13.709/2018) e Marco Civil da Internet (Lei nº 12.965/2014) no Brasil"
+                onClick={() => {
+                  if (onOpenPrivacyCenter) {
+                    onOpenPrivacyCenter('politica');
+                  } else {
+                    onNavigateLgpd();
+                  }
+                }}
+                title="Central de Privacidade e Conformidade: LGPD (Lei nº 13.709/2018), Marco Civil (Lei nº 12.965/2014), RGPD (UE 2016/679), ePrivacy, DSA e NIS2"
                 className="inline-flex items-center justify-between w-[88px] h-[31px] bg-gradient-to-br from-[#062c1e] via-[#051f15] to-[#02100b] border border-emerald-500/70 hover:border-emerald-400 rounded transition p-1 shadow-xs group cursor-pointer text-left"
               >
                 <div className="w-5 h-5 rounded flex items-center justify-center bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 shrink-0">

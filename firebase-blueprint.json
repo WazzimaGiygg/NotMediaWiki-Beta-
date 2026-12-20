@@ -806,6 +806,87 @@
         "lastVerifiedAt",
         "updatedAt"
       ]
+    },
+    "PrivacyConsent": {
+      "title": "PrivacyConsent",
+      "description": "User granular LGPD, Marco Civil, ePrivacy and GDPR consent preferences synced across devices",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "maxLength": 128 },
+        "policyVersion": { "type": "string", "maxLength": 32 },
+        "cookieVersion": { "type": "string", "maxLength": 32 },
+        "necessary": { "type": "boolean" },
+        "preferences": { "type": "boolean" },
+        "analytics": { "type": "boolean" },
+        "securityTelemetry": { "type": "boolean" },
+        "jurisdiction": { "type": "string", "enum": ["BR_LGPD", "EU_RGPD", "GLOBAL"] },
+        "source": { "type": "string", "enum": ["banner", "privacy_center", "api"] },
+        "decidedAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "userId",
+        "policyVersion",
+        "cookieVersion",
+        "necessary",
+        "preferences",
+        "analytics",
+        "securityTelemetry",
+        "jurisdiction",
+        "source",
+        "decidedAt",
+        "updatedAt"
+      ]
+    },
+    "DsaNotice": {
+      "title": "DsaNotice",
+      "description": "Public DSA Art. 16 Notice-and-Action and Marco Civil Art. 21 illegal content notice record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "protocolNumber": { "type": "string", "maxLength": 64 },
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "reporterName": { "type": "string", "maxLength": 160 },
+        "reporterEmail": { "type": "string", "maxLength": 255 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "dados_pessoais",
+            "conteudo_intimo_art21",
+            "direitos_autorais",
+            "difamacao_blp",
+            "conteudo_ilicito_dsa",
+            "discurso_odio",
+            "outro"
+          ]
+        },
+        "legalFramework": {
+          "type": "string",
+          "enum": ["LGPD", "MARCO_CIVIL", "DSA_UE", "RGPD_UE", "MISTO"]
+        },
+        "targetUrlOrSlug": { "type": "string", "maxLength": 500 },
+        "description": { "type": "string", "maxLength": 3000 },
+        "goodFaithConfirmed": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["recebido", "em_analise", "acao_tomada", "rejeitado"] },
+        "statementOfReasons": { "type": "string", "maxLength": 2000 },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "protocolNumber",
+        "reporterUid",
+        "reporterName",
+        "category",
+        "legalFramework",
+        "targetUrlOrSlug",
+        "description",
+        "goodFaithConfirmed",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -948,6 +1029,14 @@
     "/user_totp_secrets/{userId}": {
       "schema": { "$ref": "#/entities/UserTotpSecret" },
       "description": "Private owner-only Google Authenticator TOTP secret and hashed recovery codes"
+    },
+    "/privacy_consents/{userId}": {
+      "schema": { "$ref": "#/entities/PrivacyConsent" },
+      "description": "Per-user granular LGPD, Marco Civil, ePrivacy and GDPR consent choices"
+    },
+    "/dsa_notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/DsaNotice" },
+      "description": "DSA Art. 16 Notice-and-Action and Marco Civil Art. 21 illegal content notices"
     }
   }
 }

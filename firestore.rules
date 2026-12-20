@@ -1041,6 +1041,95 @@ service cloud.firestore {
       allow delete: if isValidCheckUserEntityId(userId) && (isOwner(userId) || isAdmin());
     }
 
+    function isValidPrivacyConsent(data, userId) {
+      return data.keys().hasOnly([
+          'userId', 'policyVersion', 'cookieVersion', 'necessary', 'preferences',
+          'analytics', 'securityTelemetry', 'jurisdiction', 'source',
+          'decidedAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'userId', 'policyVersion', 'cookieVersion', 'necessary', 'preferences',
+          'analytics', 'securityTelemetry', 'jurisdiction', 'source',
+          'decidedAt', 'updatedAt'
+        ])
+        && data.userId is string && data.userId == userId && data.userId == request.auth.uid && data.userId.size() <= 128
+        && data.policyVersion is string && data.policyVersion.size() > 0 && data.policyVersion.size() <= 32
+        && data.cookieVersion is string && data.cookieVersion.size() > 0 && data.cookieVersion.size() <= 32
+        && data.necessary is bool && data.necessary == true
+        && data.preferences is bool
+        && data.analytics is bool
+        && data.securityTelemetry is bool
+        && data.jurisdiction in ['BR_LGPD', 'EU_RGPD', 'GLOBAL']
+        && data.source in ['banner', 'privacy_center', 'api']
+        && data.decidedAt is string && data.decidedAt.size() > 0 && data.decidedAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    match /privacy_consents/{userId} {
+      allow get: if isAuthenticated() && isValidCheckUserEntityId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAuthenticated()
+        && isValidCheckUserEntityId(userId)
+        && isOwner(userId)
+        && isValidPrivacyConsent(request.resource.data, userId);
+      allow update: if isAuthenticated()
+        && isValidCheckUserEntityId(userId)
+        && isOwner(userId)
+        && isValidPrivacyConsent(request.resource.data, userId)
+        && request.resource.data.userId == resource.data.userId;
+      allow delete: if isValidCheckUserEntityId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    function isValidDsaNotice(data, noticeId) {
+      return data.keys().hasOnly([
+          'id', 'protocolNumber', 'reporterUid', 'reporterName', 'reporterEmail',
+          'category', 'legalFramework', 'targetUrlOrSlug', 'description',
+          'goodFaithConfirmed', 'status', 'statementOfReasons', 'reviewedBy',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasAll([
+          'id', 'protocolNumber', 'reporterUid', 'reporterName',
+          'category', 'legalFramework', 'targetUrlOrSlug', 'description',
+          'goodFaithConfirmed', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == noticeId && isValidCheckUserEntityId(data.id)
+        && data.protocolNumber is string && data.protocolNumber.size() > 0 && data.protocolNumber.size() <= 64
+        && data.reporterUid is string && data.reporterUid.size() > 0 && data.reporterUid.size() <= 128
+        && data.reporterName is string && data.reporterName.size() > 0 && data.reporterName.size() <= 160
+        && (!('reporterEmail' in data) || (data.reporterEmail is string && data.reporterEmail.size() <= 255))
+        && data.category in [
+          'dados_pessoais', 'conteudo_intimo_art21', 'direitos_autorais',
+          'difamacao_blp', 'conteudo_ilicito_dsa', 'discurso_odio', 'outro'
+        ]
+        && data.legalFramework in ['LGPD', 'MARCO_CIVIL', 'DSA_UE', 'RGPD_UE', 'MISTO']
+        && data.targetUrlOrSlug is string && data.targetUrlOrSlug.size() > 0 && data.targetUrlOrSlug.size() <= 500
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 3000
+        && data.goodFaithConfirmed is bool && data.goodFaithConfirmed == true
+        && data.status in ['recebido', 'em_analise', 'acao_tomada', 'rejeitado']
+        && (!('statementOfReasons' in data) || (data.statementOfReasons is string && data.statementOfReasons.size() <= 2000))
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 128))
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+        && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64;
+    }
+
+    match /dsa_notices/{noticeId} {
+      allow get: if isAuthenticated() && isValidCheckUserEntityId(noticeId) && (
+        isAdmin() || isModerator() || resource.data.reporterUid == request.auth.uid
+      );
+      allow list: if isAdmin() || isModerator();
+      allow create: if isAuthenticated()
+        && isValidCheckUserEntityId(noticeId)
+        && isValidDsaNotice(request.resource.data, noticeId)
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.status == 'recebido';
+      allow update: if (isAdmin() || isModerator())
+        && isValidCheckUserEntityId(noticeId)
+        && isValidDsaNotice(request.resource.data, noticeId)
+        && request.resource.data.reporterUid == resource.data.reporterUid
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isAdmin() && isValidCheckUserEntityId(noticeId);
+    }
+
     // Default Deny
     match /{document=**} {
       allow read, write: if false;

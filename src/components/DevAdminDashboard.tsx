@@ -65,6 +65,7 @@ import { api } from '../api';
 import { isFeatureExtensionEnabled } from '../extensions';
 import { useExtensions } from '../context/ExtensionsContext';
 import { auth, fetchUsersFromFirestore, hasBureaucratPrivileges } from '../firebase';
+import type { UnifiedRootNavId } from '../services/unifiedRootExplorerCatalog';
 
 interface DevAdminDashboardProps {
   activeArticleSlug: string;
@@ -79,6 +80,7 @@ interface DevAdminDashboardProps {
   onOpenUserDirectory?: () => void;
   onOpenRecentArticles?: () => void;
   onOpenBureaucratsDirectory?: () => void;
+  onOpenNavView?: (viewId: UnifiedRootNavId) => void;
   onBackToReader: () => void;
   initialTab?: string;
 }
@@ -96,6 +98,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
   onOpenUserDirectory,
   onOpenRecentArticles,
   onOpenBureaucratsDirectory,
+  onOpenNavView,
   onBackToReader,
   initialTab = 'users',
 }) => {
@@ -332,6 +335,7 @@ export const DevAdminDashboard: React.FC<DevAdminDashboardProps> = ({
             onOpenUserDirectory={onOpenUserDirectory}
             onOpenRecentArticles={onOpenRecentArticles}
             onOpenBureaucratsDirectory={onOpenBureaucratsDirectory}
+            onOpenNavView={onOpenNavView}
             articles={allArticles}
             users={allUsers}
           />

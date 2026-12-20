@@ -235,7 +235,14 @@ export const LgpdMarcoCivilRules: React.FC<LgpdProps> = ({ currentUser }) => {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href="#/privacidade"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold transition-colors whitespace-nowrap"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Central Pública</span>
+            </a>
             <span className="text-xs font-mono font-medium text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded border border-emerald-200 flex items-center gap-1.5 shadow-2xs">
               <Cloud className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
               <span>Sincronizado no Firestore (compliance_records)</span>

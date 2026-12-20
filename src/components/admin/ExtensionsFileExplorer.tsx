@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { WikiExtension } from '../../types';
+import { UnifiedRootNavButton } from '../UnifiedRootNavPopover';
 import {
   classifyExtensionAsEditableAppFile,
   ExplorerSortDirection,
@@ -545,18 +546,15 @@ export const ExtensionsFileExplorer: React.FC<ExtensionsFileExplorerProps> = ({
                 data-testid="extensions-explorer-breadcrumb"
                 className="flex items-center gap-1 overflow-x-auto whitespace-nowrap text-xs font-mono"
               >
-                <button
-                  type="button"
-                  onClick={() => navigateToFolder('')}
-                  className={`px-1.5 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1 ${
+                <UnifiedRootNavButton
+                  onSelectLocalRoot={() => navigateToFolder('')}
+                  localRootLabel="Raiz das Extensões"
+                  className={`px-1.5 py-0.5 rounded hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer flex items-center gap-1 whitespace-nowrap shrink-0 ${
                     currentPath === ''
                       ? 'font-semibold text-blue-700 dark:text-blue-400'
                       : 'text-slate-600 dark:text-slate-300'
                   }`}
-                >
-                  <HardDrive className="w-3 h-3" />
-                  <span>Meu Sistema (/)</span>
-                </button>
+                />
                 {breadcrumbSegments.map(seg => (
                   <React.Fragment key={seg.path}>
                     <ChevronRight className="w-3 h-3 text-slate-400 shrink-0" />

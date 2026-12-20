@@ -102,6 +102,13 @@ import { FirebaseSync } from '../src/components/FirebaseSync';
 import { DevAdminDashboard } from '../src/components/DevAdminDashboard';
 import { AdminConsoleFileExplorer } from '../src/components/admin/AdminConsoleFileExplorer';
 import {
+  UNIFIED_EXPLORER_HASH,
+  UNIFIED_ROOT_NAV_ENTRIES,
+  getUnifiedRootNavEntries,
+} from '../src/services/unifiedRootExplorerCatalog';
+import { UnifiedRootNavButton } from '../src/components/UnifiedRootNavPopover';
+import { UnifiedRootExplorer } from '../src/components/UnifiedRootExplorer';
+import {
   ADMIN_EXPLORER_FOLDERS,
   ADMIN_EXPLORER_MODULES,
   classifyAdminConfigTab,
@@ -1527,5 +1534,114 @@ describe('Firebase File Explorer & JSON/Collection Classification', () => {
     expect(adminExplorerHtml).toContain('Todos os Usuários');
     expect(adminExplorerHtml).toContain('Artigos Recentes');
     expect(adminExplorerHtml).toContain('Burocratas');
+  });
+
+  it('unifies all explorers around the root directory linking to navigation pages', () => {
+    expect(UNIFIED_EXPLORER_HASH).toBe('#/navegador');
+    expect(UNIFIED_ROOT_NAV_ENTRIES.map(e => e.id)).toEqual([
+      'home',
+      'reader',
+      'recent_changes',
+      'special',
+      'directory',
+      'bureaucrats',
+      'editor',
+      'promo_video',
+      'import',
+      'dev_admin',
+    ]);
+
+    const publicEntries = getUnifiedRootNavEntries({ isAdminOrBureaucrat: false });
+    expect(publicEntries.some(e => e.id === 'import')).toBe(false);
+    expect(publicEntries.some(e => e.id === 'dev_admin')).toBe(false);
+    expect(publicEntries.some(e => e.id === 'home')).toBe(true);
+    expect(publicEntries.some(e => e.id === 'directory')).toBe(true);
+    expect(publicEntries.some(e => e.id === 'bureaucrats')).toBe(true);
+
+    // Keep the 24 internal admin modules intact
+    expect(ADMIN_EXPLORER_MODULES.length).toBe(24);
+
+    // UnifiedRootNavButton renders consistently across explorers
+    const rootBtnHtml = renderToStaticMarkup(
+      <UnifiedRootNavButton onSelectLocalRoot={vi.fn()} localRootLabel="Raiz local" />
+    );
+    expect(rootBtnHtml).toContain('data-testid="unified-root-btn"');
+    expect(rootBtnHtml).toContain('Meu Sistema (/)');
+
+    // AdminConsoleFileExplorer opened at root '/' displays all nav links alongside 'sistema'
+    const adminRootHtml = renderToStaticMarkup(
+      <AdminConsoleFileExplorer
+        activeTab=""
+        initialFolderPath=""
+        onSelectTab={vi.fn()}
+        tabEnabledMap={{}}
+        canImportArticles
+      />
+    );
+    expect(adminRootHtml).toContain('Início');
+    expect(adminRootHtml).toContain('Artigos');
+    expect(adminRootHtml).toContain('Mudanças Recentes');
+    expect(adminRootHtml).toContain('Páginas Especiais');
+    expect(adminRootHtml).toContain('Usuários');
+    expect(adminRootHtml).toContain('Burocratas');
+    expect(adminRootHtml).toContain('Editor');
+    expect(adminRootHtml).toContain('Vídeo Comercial');
+    expect(adminRootHtml).toContain('Importar');
+    expect(adminRootHtml).toContain('Administração');
+    expect(adminRootHtml).toContain('sistema');
+
+    // Standalone UnifiedRootExplorer renders cleanly
+    const standaloneHtml = renderToStaticMarkup(
+      <UnifiedRootExplorer
+        currentUser={{
+          id: 'u-admin',
+          username: 'AdminTeste',
+          role: 'bureaucrat',
+          editCount: 5,
+          avatar: 'AT',
+        }}
+        onNavigateView={vi.fn()}
+        onOpenAdminTab={vi.fn()}
+        onOpenUserPageTab={vi.fn()}
+        onOpenSpecialPage={vi.fn()}
+        onOpenRecentChanges={vi.fn()}
+        onOpenUserDirectory={vi.fn()}
+        onOpenRecentArticles={vi.fn()}
+        onOpenBureaucratsDirectory={vi.fn()}
+        onBackToHome={vi.fn()}
+      />
+    );
+    expect(standaloneHtml).toContain('data-testid="unified-root-explorer-page"');
+    expect(standaloneHtml).toContain('Navegador Unificado de Arquivos');
+    expect(standaloneHtml).toContain('Mudanças Recentes');
+
+    // Other explorers render the shared unified root button
+    const articlesBtnCheck = renderToStaticMarkup(
+      <ArticlesFileExplorer
+        months={[]}
+        activeMonthKey=""
+        onSelectMonth={vi.fn()}
+        articlesInMonth={[]}
+        totalArticlesCount={0}
+        hiddenArticlesCount={0}
+        onNavigateArticle={vi.fn()}
+        onOpenEdit={vi.fn()}
+      />
+    );
+    expect(articlesBtnCheck).toContain('data-testid="unified-root-btn"');
+
+    const usersBtnCheck = renderToStaticMarkup(
+      <UsersFileExplorer
+        scope="all_users"
+        months={[]}
+        activeMonthKey=""
+        onSelectMonth={vi.fn()}
+        usersInMonth={[]}
+        totalUsersCount={0}
+        hiddenUsersCount={0}
+        onOpenUserPage={vi.fn()}
+      />
+    );
+    expect(usersBtnCheck).toContain('data-testid="unified-root-btn"');
   });
 });

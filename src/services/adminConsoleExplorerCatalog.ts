@@ -48,6 +48,7 @@ export const SYSTEM_DATABASE_FIREBASE_FOLDER_PATH = 'sistema/banco_de_dados_fire
 export type AdminExplorerNodeKind = 'folder' | 'module';
 
 export type AdminExplorerCategoryGroup =
+  | 'navegacao_raiz'
   | 'pedidos_documentos'
   | 'normas_etica'
   | 'moderacao_config'
@@ -98,6 +99,7 @@ export interface AdminExplorerModuleNode {
 export type AdminExplorerNode = AdminExplorerFolderNode | AdminExplorerModuleNode;
 
 export const ADMIN_EXPLORER_GROUP_LABELS: Record<AdminExplorerCategoryGroup, string> = {
+  navegacao_raiz: 'Navegação Principal (/)',
   pedidos_documentos: 'Pedidos em Documentos',
   normas_etica: 'Normas, LGPD & Ética',
   moderacao_config: 'Moderação & Configurações do Wiki',

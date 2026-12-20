@@ -13,6 +13,7 @@ import {
   CloudUpload,
   Database,
   Download,
+  Edit3,
   ExternalLink,
   FileCode2,
   FileText,
@@ -24,6 +25,7 @@ import {
   HardDrive,
   HeartHandshake,
   History,
+  Home,
   Layers,
   LayoutGrid,
   Link2,
@@ -50,6 +52,7 @@ import {
   Upload,
   User,
   Users,
+  Video,
   X,
   Zap,
 } from 'lucide-react';
@@ -110,6 +113,12 @@ import {
   SYSTEM_ROOT_FOLDER_PATH,
   SYSTEM_VPN_TELEMETRY_FOLDER_PATH,
 } from '../../services/firestoreExplorerService';
+import {
+  UnifiedRootNavId,
+  getUnifiedRootNavEntries,
+  getUnifiedRootNavEntryById,
+  navigateToUnifiedRootEntry,
+} from '../../services/unifiedRootExplorerCatalog';
 
 export interface AdminConsoleFileExplorerProps {
   activeTab: string;
@@ -122,6 +131,8 @@ export interface AdminConsoleFileExplorerProps {
   onOpenUserDirectory?: () => void;
   onOpenRecentArticles?: () => void;
   onOpenBureaucratsDirectory?: () => void;
+  onOpenNavView?: (viewId: UnifiedRootNavId) => void;
+  initialFolderPath?: string;
   articles?: Article[];
   users?: UserSession[];
 }
@@ -300,8 +311,33 @@ function isBureaucratsMonthModule(tabId: string): boolean {
   return tabId === 'bureaucrats_month';
 }
 
+function isRootNavModule(tabId: string): boolean {
+  return tabId.startsWith('nav:');
+}
+
+function extractRootNavId(tabId: string): UnifiedRootNavId {
+  return tabId.replace('nav:', '') as UnifiedRootNavId;
+}
+
+const ROOT_NAV_ICON_MAP: Record<
+  UnifiedRootNavId,
+  React.ComponentType<{ className?: string }>
+> = {
+  home: Home,
+  reader: FileText,
+  recent_changes: Clock,
+  special: Layers,
+  directory: Users,
+  bureaucrats: Shield,
+  editor: Edit3,
+  promo_video: Video,
+  import: Upload,
+  dev_admin: Terminal,
+};
+
 function isExternalDirectoryModule(tabId: string): boolean {
   return (
+    isRootNavModule(tabId) ||
     isUserPageModule(tabId) ||
     isSpecialPageModule(tabId) ||
     isRecentChangesModule(tabId) ||
@@ -502,6 +538,9 @@ function extractSpecialPageId(tabId: string): string {
 }
 
 function getModuleIcon(tabId: string) {
+  if (isRootNavModule(tabId)) {
+    return ROOT_NAV_ICON_MAP[extractRootNavId(tabId)] || ExternalLink;
+  }
   if (isUserPageModule(tabId)) {
     return USER_PAGE_TAB_ICON_MAP[extractUserPageTab(tabId)] || FileText;
   }
@@ -525,6 +564,8 @@ function getModuleIcon(tabId: string) {
 
 function getModuleIconColor(group: AdminExplorerCategoryGroup): string {
   switch (group) {
+    case 'navegacao_raiz':
+      return 'text-blue-600 dark:text-blue-400';
     case 'pedidos_documentos':
       return 'text-purple-600 dark:text-purple-400';
     case 'normas_etica':
@@ -565,9 +606,32 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
   onOpenUserDirectory,
   onOpenRecentArticles,
   onOpenBureaucratsDirectory,
+  onOpenNavView,
+  initialFolderPath,
   articles = [],
   users = [],
 }) => {
+  const rootNavNodes = useMemo<AdminExplorerModuleNode[]>(() => {
+    const entries = getUnifiedRootNavEntries({
+      isAdminOrBureaucrat: canImportArticles,
+    });
+    return entries.map(entry => ({
+      id: `nav_${entry.id}`,
+      tabId: `nav:${entry.id}`,
+      kind: 'module',
+      name: entry.label,
+      fileName: entry.fileName,
+      path: entry.path,
+      parentPath: '',
+      categoryGroup: 'navegacao_raiz',
+      classification: entry.classification,
+      mimeType: entry.mimeType,
+      extension: entry.extension,
+      badge: entry.hash.replace('#', ''),
+      description: entry.description,
+      sortOrder: entry.sortOrder,
+    }));
+  }, [canImportArticles]);
   const articleMonthNodes = useMemo(
     () => buildArticleMonthNodes(articles),
     [articles]
@@ -585,7 +649,10 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
     [users]
   );
   const initialModule = getAdminExplorerModuleByTabId(activeTab);
-  const initialFolder = initialModule?.parentPath || SYSTEM_ADMIN_FOLDER_PATH;
+  const initialFolder =
+    initialFolderPath !== undefined
+      ? initialFolderPath
+      : initialModule?.parentPath || SYSTEM_ADMIN_FOLDER_PATH;
 
   const [currentPath, setCurrentPath] = useState<string>(initialFolder);
   const [historyStack, setHistoryStack] = useState<string[]>([initialFolder]);
@@ -669,6 +736,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
           f.path.toLowerCase().includes(trimmed)
       );
       const moduleMatches = [
+        ...rootNavNodes,
         ...ADMIN_EXPLORER_MODULES,
         ...USER_PAGE_MODULE_NODES,
         ...SPECIAL_PAGE_MODULE_NODES,
@@ -689,6 +757,11 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
             ADMIN_EXPLORER_GROUP_LABELS[m.categoryGroup].toLowerCase().includes(trimmed))
       );
       list = [...folderMatches, ...moduleMatches];
+    } else if (currentPath === '') {
+      list = [
+        ...getAdminExplorerChildren('', { canImportArticles }),
+        ...rootNavNodes,
+      ];
     } else if (currentPath === SYSTEM_ADMIN_USER_PAGE_FOLDER_PATH) {
       list = USER_PAGE_MODULE_NODES;
     } else if (currentPath === SYSTEM_ADMIN_SPECIAL_PAGES_FOLDER_PATH) {
@@ -736,6 +809,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
     canImportArticles,
     currentPath,
     recentArticleMonthNodes,
+    rootNavNodes,
     searchQuery,
     sortDirection,
     sortField,
@@ -745,6 +819,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
 
   const selectedNode = useMemo<AdminExplorerNode | null>(() => {
     const mod = [
+      ...rootNavNodes,
       ...ADMIN_EXPLORER_MODULES,
       ...USER_PAGE_MODULE_NODES,
       ...SPECIAL_PAGE_MODULE_NODES,
@@ -763,6 +838,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
     bureaucratsMonthNodes,
     currentFolder,
     recentArticleMonthNodes,
+    rootNavNodes,
     selectedPath,
     usersMonthNodes,
   ]);
@@ -779,6 +855,12 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
   const handleOpenNode = (node: AdminExplorerNode) => {
     if (node.kind === 'folder') {
       navigateToFolder(node.path);
+    } else if (isRootNavModule(node.tabId)) {
+      setSelectedPath(node.path);
+      const entry = getUnifiedRootNavEntryById(extractRootNavId(node.tabId));
+      if (entry) {
+        navigateToUnifiedRootEntry(entry, onOpenNavView);
+      }
     } else if (isUserPageModule(node.tabId)) {
       setSelectedPath(node.path);
       if (onOpenUserPageTab) {
@@ -855,6 +937,7 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
     ) {
       return (
         baseCount +
+        (folderPath === '' ? rootNavNodes.length : 0) +
         USER_PAGE_MODULE_NODES.length +
         SPECIAL_PAGE_MODULE_NODES.length +
         RECENT_CHANGES_MONTH_NODES.length +
@@ -1048,7 +1131,26 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
           </div>
           {renderTreeFolderButton('', 'Meu Sistema (/)')}
           <div className="pl-2 space-y-0.5 border-l border-slate-200 dark:border-slate-800 ml-3">
-            {renderTreeFolderButton(SYSTEM_ROOT_FOLDER_PATH, 'sistema')}
+            <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-slate-400 dark:text-slate-500">
+              Navegação (/)
+            </div>
+            {rootNavNodes.map(navNode => {
+              const NavIcon = getModuleIcon(navNode.tabId);
+              return (
+                <button
+                  key={navNode.path}
+                  type="button"
+                  onClick={() => handleOpenNode(navNode)}
+                  className="w-full px-2 py-1 rounded text-left text-xs flex items-center gap-1.5 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 cursor-pointer transition-colors"
+                >
+                  <NavIcon className="w-3 h-3 shrink-0 text-blue-600 dark:text-blue-400" />
+                  <span className="truncate flex-1">{navNode.name}</span>
+                </button>
+              );
+            })}
+            <div className="pt-1">
+              {renderTreeFolderButton(SYSTEM_ROOT_FOLDER_PATH, 'sistema')}
+            </div>
             <div className="pl-2 space-y-0.5 border-l border-slate-200 dark:border-slate-800 ml-3">
               {renderTreeFolderButton(SYSTEM_ADMIN_FOLDER_PATH, 'administração')}
               <div className="pl-2 space-y-0.5 border-l border-slate-200 dark:border-slate-800 ml-3">
@@ -1478,23 +1580,25 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
                   <>
                     <ExternalLink className="w-3.5 h-3.5" />
                     <span>
-                      {isUserPageModule(selectedNode.tabId)
-                        ? 'Abrir Aba na Página do Usuário'
-                        : isSpecialPageModule(selectedNode.tabId)
-                          ? 'Abrir Página Especial'
-                          : isRecentChangesModule(selectedNode.tabId)
-                            ? 'Abrir Mudanças Recentes (Por Mês)'
-                            : isArticlesMonthModule(selectedNode.tabId)
-                              ? 'Abrir Artigos (Por Mês)'
-                              : isRecentArticlesMonthModule(selectedNode.tabId)
-                                ? 'Abrir Artigos Recentes (Por Mês)'
-                                : isAllUsersMonthModule(selectedNode.tabId)
-                                  ? 'Abrir Todos os Usuários (Por Mês)'
-                                  : isBureaucratsMonthModule(selectedNode.tabId)
-                                    ? 'Abrir Burocratas (Por Mês)'
-                                    : selectedNode.tabId === activeTab
-                                      ? 'Painel Aberto Abaixo'
-                                      : 'Abrir Configuração'}
+                      {isRootNavModule(selectedNode.tabId)
+                        ? 'Abrir Página'
+                        : isUserPageModule(selectedNode.tabId)
+                          ? 'Abrir Aba na Página do Usuário'
+                          : isSpecialPageModule(selectedNode.tabId)
+                            ? 'Abrir Página Especial'
+                            : isRecentChangesModule(selectedNode.tabId)
+                              ? 'Abrir Mudanças Recentes (Por Mês)'
+                              : isArticlesMonthModule(selectedNode.tabId)
+                                ? 'Abrir Artigos (Por Mês)'
+                                : isRecentArticlesMonthModule(selectedNode.tabId)
+                                  ? 'Abrir Artigos Recentes (Por Mês)'
+                                  : isAllUsersMonthModule(selectedNode.tabId)
+                                    ? 'Abrir Todos os Usuários (Por Mês)'
+                                    : isBureaucratsMonthModule(selectedNode.tabId)
+                                      ? 'Abrir Burocratas (Por Mês)'
+                                      : selectedNode.tabId === activeTab
+                                        ? 'Painel Aberto Abaixo'
+                                        : 'Abrir Configuração'}
                     </span>
                   </>
                 )}
@@ -1515,11 +1619,13 @@ export const AdminConsoleFileExplorer: React.FC<AdminConsoleFileExplorerProps> =
       {/* Quiet Status Bar */}
       <div className="px-3 py-1.5 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-slate-500 dark:text-slate-400">
         <div>
-          {folderCount} pasta(s) · {moduleCount} configuração(ões)
+          {folderCount} pasta(s) · {moduleCount} item(ns)
           {selectedNode ? ` · Selecionado: ${selectedNode.name}` : ''}
         </div>
         <div>
-          Exibição ativa: {getAdminExplorerModuleByTabId(activeTab)?.name || activeTab}
+          Exibição ativa:{' '}
+          {getAdminExplorerModuleByTabId(activeTab)?.name ||
+            (currentPath === '' ? 'Diretório raiz (/)' : activeTab || 'Diretório raiz (/)')}
         </div>
       </div>
     </section>

@@ -11,7 +11,6 @@ import {
   FileText,
   Folder,
   FolderOpen,
-  HardDrive,
   History,
   LayoutGrid,
   List as ListIcon,
@@ -32,6 +31,7 @@ import {
   SYSTEM_ROOT_FOLDER_PATH,
 } from '../services/firestoreExplorerService';
 import { formatMonthLabelPtBr } from '../services/specialPagesExplorerCatalog';
+import { UnifiedRootNavButton } from './UnifiedRootNavPopover';
 
 export interface ArticlesFileExplorerProps {
   months: ArticleMonthlyBucket[];
@@ -224,10 +224,10 @@ export const ArticlesFileExplorer: React.FC<ArticlesFileExplorerProps> = ({
           aria-label="Caminho no navegador de artigos"
           className="flex-1 min-w-[200px] px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded flex items-center gap-1 overflow-x-auto text-xs"
         >
-          <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap shrink-0">
-            <HardDrive className="w-3.5 h-3.5" />
-            <span>Meu Sistema (/)</span>
-          </span>
+          <UnifiedRootNavButton
+            onSelectLocalRoot={() => setBrowsingRoot(true)}
+            localRootLabel={`Listar ${rootLabel}`}
+          />
           {breadcrumbs.map(crumb => {
             const isArticlesRoot =
               crumb.path === rootFolderPath ||

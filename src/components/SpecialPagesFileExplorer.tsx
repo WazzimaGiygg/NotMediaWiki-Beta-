@@ -14,7 +14,6 @@ import {
   Folder,
   FolderOpen,
   FolderTree,
-  HardDrive,
   Layers,
   LayoutGrid,
   Link2,
@@ -38,6 +37,7 @@ import {
   getSpecialPageExplorerItem,
   getSpecialPagesBreadcrumbs,
 } from '../services/specialPagesExplorerCatalog';
+import { UnifiedRootNavButton } from './UnifiedRootNavPopover';
 import {
   SYSTEM_ADMIN_FOLDER_PATH,
   SYSTEM_ROOT_FOLDER_PATH,
@@ -245,14 +245,10 @@ export const SpecialPagesFileExplorer: React.FC<SpecialPagesFileExplorerProps> =
           aria-label="Caminho no navegador de páginas especiais"
           className="flex-1 min-w-[200px] px-2.5 py-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded flex items-center gap-1 overflow-x-auto text-xs"
         >
-          <button
-            type="button"
-            onClick={() => navigateToFolder('')}
-            className="flex items-center gap-1 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white font-medium whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <HardDrive className="w-3.5 h-3.5 text-slate-500" />
-            <span>Meu Sistema (/)</span>
-          </button>
+          <UnifiedRootNavButton
+            onSelectLocalRoot={() => navigateToFolder('')}
+            localRootLabel="Raiz de Páginas Especiais"
+          />
           {breadcrumbs.map(crumb => (
             <React.Fragment key={crumb.path}>
               <ChevronRight className="w-3.5 h-3.5 text-slate-400 shrink-0" />

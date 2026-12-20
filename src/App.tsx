@@ -18,6 +18,8 @@ import { GoogleOneTapPopup } from './components/GoogleOneTapPopup';
 import { PromoVideoStudio } from './components/PromoVideoStudio';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ImportPage } from './components/ImportPage';
+import { UnifiedRootExplorer } from './components/UnifiedRootExplorer';
+import type { UnifiedRootNavId } from './services/unifiedRootExplorerCatalog';
 import { MessageSquare } from 'lucide-react';
 import { UserSession } from './types';
 import { api } from './api';
@@ -33,6 +35,8 @@ import { ExtensionsLoadFailureScreen } from './components/ExtensionsLoadFailureS
 import { hasBureaucratPrivileges } from './firebase';
 import { enforceFrameBusting } from './utils/frameGuard';
 import { WikiFooter } from './components/WikiFooter';
+import { PrivacyCenterPage, type PrivacyCenterTab } from './components/PrivacyCenterPage';
+import { PrivacyConsentBanner } from './components/PrivacyConsentBanner';
 import { LGPD_INVESTIGATION_SLUG } from './data/lgpdInvestigationArticle';
 import { ThemeSelectorModal } from './components/ThemeSelectorModal';
 import { WikidiotaParodyBanner } from './components/WikidiotaParodyBanner';
@@ -183,6 +187,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
   const [specialPageName, setSpecialPageName] = useState<string>('SpecialPages');
   const [userPageInitialTab, setUserPageInitialTab] = useState<UserPageTab>('pagina');
   const [activePortal, setActivePortal] = useState<'livros' | 'universitario' | 'jornal'>('livros');
+  const [privacyCenterTab, setPrivacyCenterTab] = useState<PrivacyCenterTab>('politica');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [isNewArticleModalOpen, setIsNewArticleModalOpen] = useState(false);
   const [pendingNewArticle, setPendingNewArticle] = useState<{
@@ -581,6 +586,25 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         hash === '#/importar-artigos'
       ) {
         setCurrentView('import');
+      } else if (hash === '#/navegador' || hash === '#/explorador') {
+        setCurrentView('explorer');
+      } else if (hash === '#/privacidade' || hash === '#/politica-de-privacidade') {
+        setPrivacyCenterTab('politica');
+        setCurrentView('privacy_center');
+      } else if (hash === '#/direitos-lgpd' || hash === '#/meus-dados') {
+        setPrivacyCenterTab('direitos');
+        setCurrentView('privacy_center');
+      } else if (hash === '#/cookies') {
+        setPrivacyCenterTab('cookies');
+        setCurrentView('privacy_center');
+      } else if (hash === '#/transparencia' || hash === '#/termos' || hash === '#/leis-europeias') {
+        setPrivacyCenterTab('leis');
+        setCurrentView('privacy_center');
+      } else if (hash === '#/dsa' || hash === '#/denunciar-conteudo') {
+        setPrivacyCenterTab('denuncia');
+        setCurrentView('privacy_center');
+      } else if (hash === '#/editor' || hash === '#/edit') {
+        setCurrentView('editor');
       } else if (hash === '#/admin' || hash === '#/dev_admin') {
         setAdminSubTab('users');
         setCurrentView('dev_admin');
@@ -749,6 +773,35 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
     setSearchQuery(query);
     setCurrentView('search');
     window.location.hash = `#/search?q=${encodeURIComponent(query)}`;
+  };
+
+  const handleUnifiedNavView = (view: UnifiedRootNavId) => {
+    if (view === 'recent_changes') {
+      setCurrentView('recent_changes');
+      window.location.hash = '#/mudancas-recentes';
+      return;
+    }
+    setCurrentView(view);
+    if (view === 'home') {
+      window.location.hash = '#/home';
+    } else if (view === 'reader') {
+      window.location.hash = `#/wiki/${encodeURIComponent(activeArticleSlug)}`;
+    } else if (view === 'special') {
+      setSpecialPageName('SpecialPages');
+      window.location.hash = '#/special/SpecialPages';
+    } else if (view === 'directory') {
+      window.location.hash = '#/usuarios';
+    } else if (view === 'bureaucrats') {
+      window.location.hash = '#/burocratas';
+    } else if (view === 'editor') {
+      window.location.hash = '#/editor';
+    } else if (view === 'import') {
+      window.location.hash = '#/importar';
+    } else if (view === 'promo_video') {
+      window.location.hash = '#/video-comercial';
+    } else if (view === 'dev_admin') {
+      window.location.hash = '#/admin';
+    }
   };
 
   if (isIframeBlocked) {
@@ -935,32 +988,7 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         <Header
           currentView={currentView}
           activeSpecialPage={specialPageName}
-          onSelectView={view => {
-            if (view === 'recent_changes') {
-              setCurrentView('recent_changes');
-              window.location.hash = '#/mudancas-recentes';
-              return;
-            }
-            setCurrentView(view);
-            if (view === 'home') {
-              window.location.hash = '#/home';
-            } else if (view === 'reader') {
-              window.location.hash = `#/wiki/${encodeURIComponent(activeArticleSlug)}`;
-            } else if (view === 'special') {
-              setSpecialPageName('SpecialPages');
-              window.location.hash = '#/special/SpecialPages';
-            } else if (view === 'directory') {
-              window.location.hash = '#/usuarios';
-            } else if (view === 'bureaucrats') {
-              window.location.hash = '#/burocratas';
-            } else if (view === 'import') {
-              window.location.hash = '#/importar';
-            } else if (view === 'promo_video') {
-              window.location.hash = '#/video-comercial';
-            } else if (view === 'dev_admin') {
-              window.location.hash = `#/admin`;
-            }
-          }}
+          onSelectView={view => handleUnifiedNavView(view as UnifiedRootNavId)}
           currentUser={currentUser}
           onUserChanged={setCurrentUser}
           onNavigateArticle={handleNavigateArticle}
@@ -1351,11 +1379,77 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
                 setCurrentView('bureaucrats');
                 window.location.hash = '#/burocratas';
               }}
+              onOpenNavView={handleUnifiedNavView}
               onBackToReader={() => {
                 setCurrentView('reader');
                 window.location.hash = `#/wiki/${encodeURIComponent(activeArticleSlug)}`;
               }}
               initialTab={adminSubTab}
+            />
+          </section>
+        )}
+
+        {currentView === 'explorer' && (
+          <section role="region" aria-label="Navegador unificado de arquivos">
+            <UnifiedRootExplorer
+              currentUser={currentUser}
+              onNavigateView={handleUnifiedNavView}
+              onOpenAdminTab={tabId => {
+                setAdminSubTab(tabId);
+                setCurrentView('dev_admin');
+                window.location.hash = '#/admin';
+              }}
+              onOpenUserPageTab={tab => {
+                const target = currentUser || {
+                  id: 'mafersao1100',
+                  username: 'Mafersao',
+                  userTag: '#1100',
+                  role: 'bureaucrat' as const,
+                  editCount: 5,
+                  avatar: 'MA',
+                  email: 'mafersao1100@gmail.com',
+                };
+                setSelectedUserForPage(target);
+                setUserPageInitialTab(tab);
+                setCurrentView('user_page');
+                window.location.hash = `#/usuario/${encodeURIComponent(target.username + (target.userTag || ''))}${tab !== 'pagina' ? `/${tab}` : ''}`;
+              }}
+              onOpenSpecialPage={pageId => {
+                if (pageId === 'Random') {
+                  handleRandomArticle();
+                  return;
+                }
+                if (pageId === 'Bureaucrats') {
+                  setCurrentView('bureaucrats');
+                  window.location.hash = '#/burocratas';
+                  return;
+                }
+                const targetPage = pageId === 'ExportXml' ? 'SpecialPages' : pageId;
+                setSpecialPageName(targetPage);
+                setCurrentView('special');
+                window.location.hash = `#/special/${encodeURIComponent(targetPage)}`;
+              }}
+              onOpenRecentChanges={() => {
+                setCurrentView('recent_changes');
+                window.location.hash = '#/mudancas-recentes';
+              }}
+              onOpenUserDirectory={() => {
+                setCurrentView('directory');
+                window.location.hash = '#/usuarios';
+              }}
+              onOpenRecentArticles={() => {
+                setCurrentView('home');
+                window.location.hash = '#/home';
+              }}
+              onOpenBureaucratsDirectory={() => {
+                setBureaucratInitialTab('bureaucrats');
+                setCurrentView('bureaucrats');
+                window.location.hash = '#/burocratas';
+              }}
+              onBackToHome={() => {
+                setCurrentView('home');
+                window.location.hash = '#/home';
+              }}
             />
           </section>
         )}
@@ -1478,6 +1572,20 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
             )}
           </section>
         )}
+        {currentView === 'privacy_center' && (
+          <section role="region" aria-label="Central de Privacidade, LGPD, Marco Civil e Leis Europeias">
+            <PrivacyCenterPage
+              currentUser={currentUser}
+              initialTab={privacyCenterTab}
+              onBackToHome={() => {
+                setCurrentView('home');
+                window.location.hash = '#/home';
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onNavigateLgpdArticle={() => handleNavigateArticle(LGPD_INVESTIGATION_SLUG)}
+            />
+          </section>
+        )}
       </main>
 
       {/* Global WikiZero / NotMediaWiki Footer with 88x31 Buttons & Display Mode Controls */}
@@ -1498,6 +1606,19 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
             setSpecialPageName('CategoryExplorer');
             setCurrentView('special');
             window.location.hash = '#/special/CategoryExplorer';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onOpenPrivacyCenter={(tab = 'politica') => {
+            const tabHashMap: Record<PrivacyCenterTab, string> = {
+              politica: '#/privacidade',
+              direitos: '#/direitos-lgpd',
+              cookies: '#/cookies',
+              leis: '#/transparencia',
+              denuncia: '#/denunciar-conteudo',
+            };
+            setPrivacyCenterTab(tab);
+            setCurrentView('privacy_center');
+            window.location.hash = tabHashMap[tab];
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           deviceMode={deviceMode}
@@ -1613,6 +1734,23 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
         </button>
       )}
+      <PrivacyConsentBanner
+        currentUser={currentUser}
+        onOpenPrivacyCenter={(tab = 'politica') => {
+          const tabHashMap: Record<PrivacyCenterTab, string> = {
+            politica: '#/privacidade',
+            direitos: '#/direitos-lgpd',
+            cookies: '#/cookies',
+            leis: '#/transparencia',
+            denuncia: '#/denunciar-conteudo',
+          };
+          setPrivacyCenterTab(tab);
+          setCurrentView('privacy_center');
+          window.location.hash = tabHashMap[tab];
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+      />
+
       {/* Startup Extension Config Loading Indicator (non-blocking tiny badge if still syncing initially) */}
       {isLoadingExtensions && (
         <span className="sr-only" role="status" aria-label="Status de carregamento das configurações de extensões">

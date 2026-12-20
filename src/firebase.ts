@@ -5278,3 +5278,151 @@ export function subscribeToCheckUserAuditLogsFromFirestore(
   );
 }
 
+// ==========================================
+// PRIVACY CONSENTS (LGPD / RGPD / ePrivacy) & DSA NOTICE-AND-ACTION
+// ==========================================
+
+export interface PrivacyConsentFirestoreDoc {
+  userId: string;
+  policyVersion: string;
+  cookieVersion: string;
+  necessary: boolean;
+  preferences: boolean;
+  analytics: boolean;
+  securityTelemetry: boolean;
+  jurisdiction: 'BR_LGPD' | 'EU_RGPD' | 'GLOBAL';
+  source: 'banner' | 'privacy_center' | 'api';
+  decidedAt: string;
+  updatedAt: string;
+}
+
+export interface DsaNoticeFirestoreDoc {
+  id: string;
+  protocolNumber: string;
+  reporterUid: string;
+  reporterName: string;
+  reporterEmail?: string;
+  category:
+    | 'dados_pessoais'
+    | 'conteudo_intimo_art21'
+    | 'direitos_autorais'
+    | 'difamacao_blp'
+    | 'conteudo_ilicito_dsa'
+    | 'discurso_odio'
+    | 'outro';
+  legalFramework: 'LGPD' | 'MARCO_CIVIL' | 'DSA_UE' | 'RGPD_UE' | 'MISTO';
+  targetUrlOrSlug: string;
+  description: string;
+  goodFaithConfirmed: boolean;
+  status: 'recebido' | 'em_analise' | 'acao_tomada' | 'rejeitado';
+  statementOfReasons?: string;
+  reviewedBy?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function savePrivacyConsentToFirestore(
+  consent: PrivacyConsentFirestoreDoc
+): Promise<boolean> {
+  const uid = auth.currentUser?.uid;
+  if (!uid || uid !== consent.userId) return false;
+  const path = `privacy_consents/${uid}`;
+  try {
+    await setDoc(doc(db, 'privacy_consents', uid), {
+      userId: uid,
+      policyVersion: String(consent.policyVersion).slice(0, 32),
+      cookieVersion: String(consent.cookieVersion).slice(0, 32),
+      necessary: true,
+      preferences: Boolean(consent.preferences),
+      analytics: Boolean(consent.analytics),
+      securityTelemetry: Boolean(consent.securityTelemetry),
+      jurisdiction: consent.jurisdiction,
+      source: consent.source,
+      decidedAt: String(consent.decidedAt).slice(0, 64),
+      updatedAt: String(consent.updatedAt).slice(0, 64),
+    });
+    return true;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+export async function fetchPrivacyConsentFromFirestore(
+  userId?: string
+): Promise<PrivacyConsentFirestoreDoc | null> {
+  const uid = userId || auth.currentUser?.uid;
+  if (!uid) return null;
+  const path = `privacy_consents/${uid}`;
+  try {
+    const snap = await getDoc(doc(db, 'privacy_consents', uid));
+    return snap.exists() ? (snap.data() as PrivacyConsentFirestoreDoc) : null;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+export async function deletePrivacyConsentFromFirestore(
+  userId?: string
+): Promise<void> {
+  const uid = userId || auth.currentUser?.uid;
+  if (!uid) return;
+  const path = `privacy_consents/${uid}`;
+  try {
+    await deleteDoc(doc(db, 'privacy_consents', uid));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+export async function createDsaNoticeInFirestore(
+  notice: Omit<DsaNoticeFirestoreDoc, 'id' | 'reporterUid' | 'status' | 'createdAt' | 'updatedAt'>
+): Promise<DsaNoticeFirestoreDoc> {
+  const uid = auth.currentUser?.uid;
+  if (!uid) {
+    throw new Error('Autenticação necessária para registrar notificação no banco de dados.');
+  }
+  const now = new Date().toISOString();
+  const id = `dsa_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const path = `dsa_notices/${id}`;
+  const payload: DsaNoticeFirestoreDoc = {
+    id,
+    protocolNumber: String(notice.protocolNumber).slice(0, 64),
+    reporterUid: uid,
+    reporterName: String(notice.reporterName).trim().slice(0, 160),
+    ...(notice.reporterEmail ? { reporterEmail: String(notice.reporterEmail).trim().slice(0, 255) } : {}),
+    category: notice.category,
+    legalFramework: notice.legalFramework,
+    targetUrlOrSlug: String(notice.targetUrlOrSlug).trim().slice(0, 500),
+    description: String(notice.description).trim().slice(0, 3000),
+    goodFaithConfirmed: true,
+    status: 'recebido',
+    createdAt: now,
+    updatedAt: now,
+  };
+  try {
+    await setDoc(doc(db, 'dsa_notices', id), payload);
+    return payload;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, path);
+  }
+}
+
+export async function fetchDsaNoticesFromFirestore(
+  maxItems = 100
+): Promise<DsaNoticeFirestoreDoc[]> {
+  const path = 'dsa_notices';
+  try {
+    const snap = await getDocs(
+      query(
+        collection(db, path),
+        orderBy('createdAt', 'desc'),
+        limit(Math.max(1, Math.min(200, maxItems)))
+      )
+    );
+    return snap.docs.map(d => d.data() as DsaNoticeFirestoreDoc);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+
