@@ -5,6 +5,10 @@ import { clientParsoid } from '../services/parsoid';
 import { templateService } from '../services/templateService';
 import { parseFootnoteTagsInHtml } from '../utils/citationParser';
 import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
+import {
+  handleYouTubeEmbedClick,
+  handleYouTubeEmbedKeyDown,
+} from '../utils/youtubeEmbed';
 import { parseTitle } from '../utils/namespaces';
 import { ArticleFootnotes } from './ArticleFootnotes';
 import { WikiReader } from './WikiReader';
@@ -249,6 +253,7 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
 
   // Modo B: Visualizador direto de Wikitext com expansão prévia via templateService
   const handleContentClick = (e: React.MouseEvent<HTMLElement>) => {
+    if (handleYouTubeEmbedClick(e)) return;
     const target = e.target as HTMLElement;
     const anchor = target.closest('a');
     if (!anchor) return;
@@ -294,6 +299,7 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
           !highlightDebugEnabled ? 'hide-template-debug-highlights' : ''
         }`.trim()}
         onClick={handleContentClick}
+        onKeyDown={handleYouTubeEmbedKeyDown}
         dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(directParsed?.html || '') }}
       />
       {wikitext && isParsoidEnabled && isCiteEnabled && (

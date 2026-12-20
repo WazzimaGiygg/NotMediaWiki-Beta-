@@ -121,6 +121,16 @@ export function createExpressApp() {
     max: 300,
     standardHeaders: true,
     legacyHeaders: false,
+    keyGenerator: (req: Request) => {
+      const cfIp = req.headers?.['cf-connecting-ip'];
+      if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
+      const xff = req.headers?.['x-forwarded-for'];
+      if (typeof xff === 'string' && xff.trim()) return xff.split(',')[0].trim();
+      if (Array.isArray(xff) && xff.length > 0 && typeof xff[0] === 'string') {
+        return xff[0].split(',')[0].trim();
+      }
+      return req.ip || req.socket?.remoteAddress || 'unknown-client';
+    },
     message: { error: 'Muitas requisições enviadas. Tente novamente mais tarde.' },
     validate: false,
   });

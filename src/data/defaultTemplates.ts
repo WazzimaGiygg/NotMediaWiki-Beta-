@@ -7935,6 +7935,53 @@ export const BUILTIN_MEDIAWIKI_TEMPLATES: WikiTemplateDefinition[] = [
       { name: 'limite', label: 'Limite (limit)', description: 'Quantidade máxima de itens.', placeholder: 'Ex: 5', defaultValue: '5' },
     ],
   },
+  {
+    id: 'tpl-youtube',
+    name: 'YouTube',
+    aliases: ['Youtube', 'Vídeo YouTube', 'Video YouTube', 'YT', 'YouTube embed'],
+    category: 'editorial',
+    kind: 'block',
+    description:
+      'Insere um player responsivo 16:9 do YouTube a partir da URL ou ID do vídeo, com carregamento sob clique (youtube-nocookie.com) compatível com LGPD/RGPD.',
+    exampleWikitext:
+      '{{YouTube|url=https://www.youtube.com/watch?v=dQw4w9WgXcQ|título=Demonstração em vídeo|inicio=0}}',
+    params: [
+      {
+        name: 'url',
+        label: 'URL ou ID do YouTube',
+        required: true,
+        description:
+          'Link completo (watch?v=, youtu.be/, shorts/, live/, embed/) ou ID de 11 caracteres do vídeo.',
+        placeholder: 'https://www.youtube.com/watch?v=...',
+      },
+      {
+        name: 'título',
+        label: 'Título / Legenda',
+        description: 'Título exibido abaixo do player e no texto alternativo de acessibilidade.',
+        placeholder: 'Ex: Aula introdutória',
+      },
+      {
+        name: 'inicio',
+        label: 'Tempo inicial',
+        description: 'Opcional. Aceita segundos (90), 1m30s ou 01:30.',
+        placeholder: 'Ex: 1m30s',
+      },
+      {
+        name: 'largura',
+        label: 'Largura máxima',
+        description: 'Opcional. Ex.: 640px, 80%, 100% (padrão).',
+        placeholder: '100%',
+        defaultValue: '100%',
+      },
+      {
+        name: 'alinhamento',
+        label: 'Alinhamento',
+        description: 'Opcional: centro (padrão), esquerda ou direita.',
+        placeholder: 'centro',
+        defaultValue: 'centro',
+      },
+    ],
+  },
 ];
 
 /**

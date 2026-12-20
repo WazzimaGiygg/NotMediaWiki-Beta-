@@ -2448,6 +2448,13 @@ const BUILTIN_PARAM_ALIASES: Record<string, Record<string, string[]>> = {
     ano: ['ano', 'data', 'year', 'date'],
     url: ['url', 'link'],
   },
+  youtube: {
+    url: ['url', 'link', 'id', 'video', 'vídeo', '1'],
+    título: ['título', 'titulo', 'title', 'legenda', 'caption', '2'],
+    inicio: ['inicio', 'início', 'start', 't'],
+    largura: ['largura', 'width'],
+    alinhamento: ['alinhamento', 'align'],
+  },
 };
 
 function stripAccents(value: string): string {

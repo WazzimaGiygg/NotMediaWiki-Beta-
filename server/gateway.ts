@@ -379,9 +379,14 @@ gatewayRouter.get('/search/suggest', (req: Request, res: Response) => {
 // 5. EVENTSTREAMS & EVENTGATE ROUTES
 // -----------------------------------------------------------------------------
 gatewayRouter.get('/events/history', (req: Request, res: Response) => {
-  const parsed = eventsHistorySchema.safeParse(req.query);
-  const limit = parsed.success ? parsed.data.limit : 50;
-  res.json({ events: eventStreamService.getHistory(limit) });
+  try {
+    const parsed = eventsHistorySchema.safeParse(req.query || {});
+    const limit = parsed.success ? parsed.data.limit : 50;
+    res.json({ events: eventStreamService.getHistory(limit) });
+  } catch (err: any) {
+    console.error('[EventStreams] Error reading history:', err?.message || err);
+    res.json({ events: [] });
+  }
 });
 
 gatewayRouter.get('/events/stream', (req: Request, res: Response) => {
@@ -1308,7 +1313,21 @@ gatewayRouter.post(
 // -----------------------------------------------------------------------------
 gatewayRouter.post('/security/checkuser/telemetry', requireAuth, (req: Request, res: Response) => {
   try {
-    const parsed = accountTelemetrySchema.safeParse(req.body || {});
+    let rawBody: Record<string, unknown> = {};
+    if (typeof req.body === 'string' && req.body.trim()) {
+      try {
+        const decodedBody = JSON.parse(req.body);
+        if (decodedBody && typeof decodedBody === 'object' && !Array.isArray(decodedBody)) {
+          rawBody = decodedBody as Record<string, unknown>;
+        }
+      } catch {
+        rawBody = {};
+      }
+    } else if (req.body && typeof req.body === 'object' && !Array.isArray(req.body)) {
+      rawBody = req.body as Record<string, unknown>;
+    }
+
+    const parsed = accountTelemetrySchema.safeParse(rawBody);
     if (!parsed.success) {
       return res.status(400).json({
         error: 'Dados de telemetria de sessão inválidos',
@@ -1328,8 +1347,18 @@ gatewayRouter.post('/security/checkuser/telemetry', requireAuth, (req: Request, 
       },
     });
   } catch (err: any) {
-    return res.status(500).json({
-      error: err?.message || 'Falha ao registrar telemetria CheckUser',
+    console.error('[CheckUserTelemetry] Non-fatal telemetry failure:', err?.message || err);
+    return res.status(200).json({
+      success: false,
+      degraded: true,
+      snapshot: {
+        userId: req.user?.id || '',
+        subnetPrefix: 'desconhecido',
+        userAgentFamily: 'Outro/OS',
+        hasCanvasVector: false,
+        hasWebglVector: false,
+        lastSeenAt: new Date().toISOString(),
+      },
     });
   }
 });

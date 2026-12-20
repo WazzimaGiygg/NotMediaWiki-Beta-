@@ -35,11 +35,14 @@ const auditLogStore: CheckUserAuditLog[] = [];
 let lastReport: AccountLinkEvaluationReport | null = null;
 
 function extractClientIpFromRequest(req: Request): string {
-  const xff = req.headers['x-forwarded-for'];
+  const xff = req.headers?.['x-forwarded-for'];
   if (typeof xff === 'string' && xff.trim()) {
     return xff.split(',')[0].trim();
   }
-  return req.ip || '127.0.0.1';
+  if (Array.isArray(xff) && xff.length > 0 && typeof xff[0] === 'string' && xff[0].trim()) {
+    return xff[0].split(',')[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || '127.0.0.1';
 }
 
 export function recordServerAccountTelemetry(
@@ -61,11 +64,14 @@ export function recordServerAccountTelemetry(
   const rawIp = extractClientIpFromRequest(req);
   const ipHash = hashTelemetryToken(`ip:${rawIp}`);
   const subnetPrefix = extractSubnetPrefix(rawIp);
-  const ua = String(req.headers['user-agent'] || 'Unknown/Browser');
+  const rawUa = req.headers?.['user-agent'];
+  const ua = Array.isArray(rawUa) ? String(rawUa[0] || 'Unknown/Browser') : String(rawUa || 'Unknown/Browser');
   const userAgentFamily = extractUserAgentFamily(ua);
   const tz = String(clientSignals?.browserTimezone || 'UTC').slice(0, 64);
   const screenProfile = String(clientSignals?.screenProfile || '1920x1080x24').slice(0, 64);
-  const language = String(clientSignals?.language || req.headers['accept-language'] || 'pt-BR')
+  const rawAcceptLang = req.headers?.['accept-language'];
+  const fallbackLang = Array.isArray(rawAcceptLang) ? rawAcceptLang[0] : rawAcceptLang;
+  const language = String(clientSignals?.language || fallbackLang || 'pt-BR')
     .split(',')[0]
     .trim()
     .slice(0, 32);

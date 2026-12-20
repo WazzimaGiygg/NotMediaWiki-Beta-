@@ -49,12 +49,16 @@ export function getFirebaseAdmin(): { app: any; auth: any; db: any; messaging: M
       authInstance = null;
     }
 
-    // On external serverless platforms (e.g., Vercel) without GCP IAM / service account credentials,
-    // Firestore Admin & FCM Admin SDK calls hang probing unreachable GCE metadata servers (169.254.169.254).
-    const isExternalServerlessWithoutCreds =
-      Boolean(process.env.VERCEL) && !process.env.GOOGLE_APPLICATION_CREDENTIALS;
+    // Server-side Firestore & FCM Admin SDK require explicit IAM / service account credentials.
+    // On Google-hosted (Starter Tier) projects and external serverless platforms (e.g., Vercel),
+    // probing them without credentials triggers PERMISSION_DENIED or GCE metadata hangs.
+    // Note: verifyIdToken(token) works on every project without IAM.
+    const hasAdminIamCredentials = Boolean(
+      process.env.GOOGLE_APPLICATION_CREDENTIALS ||
+        process.env.FIREBASE_ADMIN_ENABLE_FIRESTORE === 'true'
+    );
 
-    if (isExternalServerlessWithoutCreds) {
+    if (!hasAdminIamCredentials) {
       firestoreDb = null;
       messagingInstance = null;
     } else {

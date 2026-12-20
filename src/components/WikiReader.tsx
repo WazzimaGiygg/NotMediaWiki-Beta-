@@ -4,6 +4,10 @@ import { Article, RenderedArticleResponse, TocItem, Revision, UserSession } from
 import { api } from '../api';
 import { wrapExternalUrl } from '../utils/urlHelper';
 import { sanitizeWikiHtml } from '../utils/htmlSanitizer';
+import {
+  handleYouTubeEmbedClick,
+  handleYouTubeEmbedKeyDown,
+} from '../utils/youtubeEmbed';
 import { enhanceCodeBlocks } from '../utils/syntaxHighlighter';
 import { ArticleCategories } from './ArticleCategories';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -425,6 +429,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
 
   // Handle clicking links rendered in Parsoid HTML (with interactive footnote backlinks and jumping)
   const handleContentClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (handleYouTubeEmbedClick(e)) return;
     const target = e.target as HTMLElement;
     const anchor = target.closest('a');
     if (anchor) {
@@ -1380,6 +1385,7 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
                   : 'text-xl leading-loose'
               }`}
               onClick={handleContentClick}
+              onKeyDown={handleYouTubeEmbedKeyDown}
               dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(renderedHtml) }}
             />
           )}

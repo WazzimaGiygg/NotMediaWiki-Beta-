@@ -1,6 +1,11 @@
 import { Article, TemplateDiagnostic, TemplateDiagnosticType } from '../types';
 import { BUILTIN_MEDIAWIKI_TEMPLATES } from '../data/defaultTemplates';
 import { parseTitle } from './namespaces';
+import {
+  extractYouTubeVideoInfo,
+  formatYouTubeTimestamp,
+  sanitizeYouTubeWidth,
+} from './youtubeEmbed';
 
 export interface TemplateExpansionOptions {
   pageTitle?: string;
@@ -12257,6 +12262,62 @@ function renderBuiltinTemplate(
       missingParams,
       missingWarnHtml,
     });
+  }
+
+  // 456. {{YouTube}} / {{Vídeo YouTube}} / {{Video YouTube}} / {{YT}} / {{YouTube embed}}
+  if (
+    ['youtube', 'vídeo youtube', 'video youtube', 'yt', 'youtube embed'].includes(normalizedKey)
+  ) {
+    const rawUrl = getParam(call, ['url', 'link', 'id', 'video', 'vídeo', '1'], '').trim();
+    const rawTitle = getParam(
+      call,
+      ['título', 'titulo', 'title', 'legenda', 'caption', '2'],
+      ''
+    ).trim();
+    const rawStart = getParam(call, ['inicio', 'início', 'start', 't'], '').trim();
+    const rawWidth = getParam(call, ['largura', 'width'], '100%').trim();
+    const rawAlign = getParam(call, ['alinhamento', 'align'], 'centro')
+      .trim()
+      .toLowerCase();
+
+    if (!rawUrl) {
+      const diagId = registerMissingRequired?.('YouTube', ['url']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml(
+          'Parâmetro ausente em {{YouTube}}: url',
+          ['url'],
+          'missing_required_param',
+          'Informe a URL ou ID do vídeo do YouTube, ex.: {{YouTube|url=https://www.youtube.com/watch?v=...}}',
+          diagId,
+          true
+        );
+      }
+      return `<div class="wiki-template wiki-template-youtube-error not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-xs font-sans text-amber-900 dark:text-amber-200" data-template="YouTube"><strong>Predefinição {{YouTube}}:</strong> informe uma URL ou ID de vídeo válido (ex.: <code>{{YouTube|url=https://www.youtube.com/watch?v=dQw4w9WgXcQ}}</code>).</div>`;
+    }
+
+    const info = extractYouTubeVideoInfo(rawUrl, rawStart);
+    if (!info) {
+      return `<div class="wiki-template wiki-template-youtube-error not-prose my-4 rounded-lg border border-rose-300 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/35 px-4 py-3 text-xs font-sans text-rose-900 dark:text-rose-200" data-template="YouTube"><strong>URL do YouTube inválida:</strong> utilize um link oficial (<code>youtube.com</code> ou <code>youtu.be</code>) ou o ID de 11 caracteres do vídeo.</div>`;
+    }
+
+    const displayTitle = rawTitle || 'Vídeo do YouTube';
+    const safeTitleAttr = escapeHtmlAttr(displayTitle);
+    const safeTitleText = escapeTemplateHtml(displayTitle);
+    const safeMaxWidth = sanitizeYouTubeWidth(rawWidth);
+
+    let alignClass = 'mx-auto';
+    if (['esquerda', 'left'].includes(rawAlign)) {
+      alignClass = 'mr-auto';
+    } else if (['direita', 'right'].includes(rawAlign)) {
+      alignClass = 'ml-auto';
+    }
+
+    const startBadgeText =
+      info.startSeconds > 0 ? ` a partir de ${formatYouTubeTimestamp(info.startSeconds)}` : '';
+    const safeWatchUrl = escapeHtmlAttr(info.watchUrl);
+    const safeThumbUrl = escapeHtmlAttr(info.thumbnailUrl);
+
+    return `<figure class="wiki-template wiki-template-youtube not-prose my-5 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-sans shadow-sm ${alignClass}" data-template="YouTube" data-youtube-id="${info.videoId}" data-youtube-start="${info.startSeconds}" data-youtube-title="${safeTitleAttr}" style="max-width:${safeMaxWidth};width:100%;"><div data-youtube-stage="true" class="relative w-full overflow-hidden bg-slate-950" style="aspect-ratio:16/9;"><div role="button" tabindex="0" data-youtube-trigger="true" aria-label="Reproduzir vídeo do YouTube: ${safeTitleAttr}" class="group relative block w-full h-full cursor-pointer select-none overflow-hidden bg-slate-950 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-red-500"><img src="${safeThumbUrl}" alt="${safeTitleAttr}" loading="lazy" class="w-full h-full object-cover opacity-90 transition-opacity duration-200 group-hover:opacity-100" /><div class="absolute inset-0 bg-slate-950/35 transition-colors duration-200 group-hover:bg-slate-950/20 flex flex-col items-center justify-center gap-2.5 p-4"><span aria-hidden="true" class="flex items-center justify-center w-16 h-12 rounded-xl bg-red-600 shadow-lg transition-transform duration-200 group-hover:scale-105 group-hover:bg-red-500"><span style="display:block;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:18px solid #ffffff;margin-left:4px;"></span></span><span class="px-3 py-1 rounded-md bg-slate-950/80 text-white text-xs font-medium text-center leading-snug max-w-xs">Clique para reproduzir${startBadgeText}</span></div></div></div><figcaption class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300"><span class="font-medium text-slate-900 dark:text-slate-100">${safeTitleText}</span><span class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400"><span>Reprodução privada (LGPD)</span><a href="${safeWatchUrl}" target="_blank" rel="noopener noreferrer" data-youtube-external-link="true" class="font-medium text-blue-600 dark:text-blue-400 hover:underline">Abrir no YouTube</a></span></figcaption></figure>`;
   }
 
   return null;
