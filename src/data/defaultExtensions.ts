@@ -20,6 +20,8 @@ import {
 import { siteTitleExtension } from '../extensions/siteTitleExtension';
 import { themeAppearanceExtension } from '../extensions/themeAppearanceExtension';
 import { fileUploadExtension } from '../extensions/fileUploadExtension';
+import { memoryGuardExtension } from '../extensions/memoryGuardExtension';
+import { vandalismAlertExtension } from '../extensions/vandalismAlertExtension';
 import { WIKI_FEATURE_EXTENSIONS } from '../extensions/wikiFeatureExtensions';
 
 /**
@@ -856,6 +858,8 @@ export const DEFAULT_EXTENSIONS: WikiExtension[] = [
   chatbotBlockerExtension,
   geoIpBlockerExtension,
   fileUploadExtension,
+  memoryGuardExtension,
+  vandalismAlertExtension,
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,

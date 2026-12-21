@@ -37,6 +37,38 @@ export class RevisionService {
     return this.revisions.get(revId);
   }
 
+  public getRevisionCount(): number {
+    return this.revisions.size;
+  }
+
+  /**
+   * Remove apenas revisões excedentes antigas em memória, preservando sempre
+   * pelo menos as `maxPerArticle` revisões mais recentes de cada artigo.
+   */
+  public pruneOldRevisions(maxPerArticle: number = 50): number {
+    const safeMax = Math.max(5, Math.round(maxPerArticle));
+    const grouped = new Map<string, Revision[]>();
+    for (const rev of this.revisions.values()) {
+      const bucket = grouped.get(rev.articleSlug);
+      if (bucket) {
+        bucket.push(rev);
+      } else {
+        grouped.set(rev.articleSlug, [rev]);
+      }
+    }
+
+    let removed = 0;
+    for (const list of grouped.values()) {
+      if (list.length <= safeMax) continue;
+      list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      for (let i = safeMax; i < list.length; i++) {
+        this.revisions.delete(list[i].id);
+        removed++;
+      }
+    }
+    return removed;
+  }
+
   public createRevision(data: {
     articleSlug: string;
     parentRevisionId: string | null;

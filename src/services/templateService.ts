@@ -2455,6 +2455,19 @@ const BUILTIN_PARAM_ALIASES: Record<string, Record<string, string[]>> = {
     largura: ['largura', 'width'],
     alinhamento: ['alinhamento', 'align'],
   },
+  imagemjson: {
+    id: ['id', 'asset', 'arquivo', '1'],
+    título: ['título', 'titulo', 'title', 'legenda', 'caption', '2'],
+    largura: ['largura', 'width'],
+    alinhamento: ['alinhamento', 'align'],
+  },
+  'possível vandalismo': {
+    motivo: ['motivo', 'reason', 'detalhes', '1'],
+    autor: ['autor', 'usuário', 'usuario', 'user', '2'],
+    data: ['data', 'date', '3'],
+    protocolo: ['protocolo', 'protocol', 'id', '4'],
+    gravidade: ['gravidade', 'severity', 'nível', 'nivel'],
+  },
 };
 
 function stripAccents(value: string): string {

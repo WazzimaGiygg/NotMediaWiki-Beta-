@@ -9,6 +9,7 @@ import {
   handleYouTubeEmbedClick,
   handleYouTubeEmbedKeyDown,
 } from '../utils/youtubeEmbed';
+import { hydrateJsonImageContainers } from '../services/jsonImageService';
 import { parseTitle } from '../utils/namespaces';
 import { ArticleFootnotes } from './ArticleFootnotes';
 import { WikiReader } from './WikiReader';
@@ -213,6 +214,11 @@ export const ArticleViewer: React.FC<ArticleViewerProps> = ({
     isCiteEnabled,
     isInfoboxEnabled,
   ]);
+
+  useEffect(() => {
+    if (!articleContainerRef.current || !directParsed?.html) return;
+    void hydrateJsonImageContainers(articleContainerRef.current);
+  }, [directParsed?.html]);
 
   const directCategories = useMemo(() => {
     if (wikitext === undefined) return [];

@@ -2936,8 +2936,12 @@ export async function fetchEmergencyReportsFromFirestore(): Promise<EmergencyCon
 
 export async function saveEmergencyReportToFirestore(item: EmergencyContactReport): Promise<void> {
   const path = 'emergency_reports';
+  const payload: EmergencyContactReport = {
+    ...item,
+    ...(item.userId || auth.currentUser?.uid ? { userId: item.userId || auth.currentUser?.uid } : {}),
+  };
   try {
-    await setDoc(doc(db, path, item.id), item, { merge: true });
+    await setDoc(doc(db, path, payload.id), payload, { merge: true });
     await writeSystemLog({
       level: 'FATAL',
       service: 'EmergencySOS',

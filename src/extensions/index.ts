@@ -25,6 +25,16 @@ import {
   EXTENSION_FILE_UPLOAD_ENABLED,
 } from './fileUploadExtension';
 import {
+  memoryGuardExtension,
+  getMemoryGuardConfig,
+  EXTENSION_MEMORY_GUARD_ENABLED,
+} from './memoryGuardExtension';
+import {
+  vandalismAlertExtension,
+  getVandalismAlertConfig,
+  EXTENSION_VANDALISM_ALERT_ENABLED,
+} from './vandalismAlertExtension';
+import {
   getAntiSpamPolicyFromExtensions,
   evaluateClientSpam,
   recordClientSpamSuccess,
@@ -96,6 +106,12 @@ export {
   fileUploadExtension,
   getFileUploadConfig,
   EXTENSION_FILE_UPLOAD_ENABLED,
+  memoryGuardExtension,
+  getMemoryGuardConfig,
+  EXTENSION_MEMORY_GUARD_ENABLED,
+  vandalismAlertExtension,
+  getVandalismAlertConfig,
+  EXTENSION_VANDALISM_ALERT_ENABLED,
   getAntiSpamPolicyFromExtensions,
   evaluateClientSpam,
   recordClientSpamSuccess,
@@ -140,6 +156,8 @@ export const MANAGED_FEATURE_EXTENSIONS = [
   chatbotBlockerExtension,
   geoIpBlockerExtension,
   fileUploadExtension,
+  memoryGuardExtension,
+  vandalismAlertExtension,
   wikiLivrosExtension,
   wikiUniversitarioExtension,
   jornalWazzimaGiyggExtension,
@@ -191,7 +209,7 @@ export function isRuntimeExtensionEnabled(
  * prioritariamente as extensões ativas (seja no arquivo ou no estado persistido).
  */
 export function isFeatureExtensionEnabled(
-  featureId: 'logs' | 'mesh' | 'events' | 'migration' | 'workbench' | 'checklist' | 'bots' | 'support' | 'redirect' | 'maintenance' | 'chatbotBlocker' | 'geoIpBlocker' | 'fileUpload' | 'livros' | 'universitario' | 'jornal',
+  featureId: 'logs' | 'mesh' | 'events' | 'migration' | 'workbench' | 'checklist' | 'bots' | 'support' | 'redirect' | 'maintenance' | 'chatbotBlocker' | 'geoIpBlocker' | 'fileUpload' | 'memoryGuard' | 'vandalismAlert' | 'livros' | 'universitario' | 'jornal',
   runtimeExtensions?: { id: string; name?: string; enabled: boolean }[]
 ): boolean {
   const idMap: Record<string, { fileEnabled: boolean; extId: string }> = {
@@ -208,6 +226,8 @@ export function isFeatureExtensionEnabled(
     chatbotBlocker: { fileEnabled: EXTENSION_CHATBOT_BLOCKER_ENABLED, extId: chatbotBlockerExtension.id },
     geoIpBlocker: { fileEnabled: EXTENSION_GEO_IP_BLOCKER_ENABLED, extId: geoIpBlockerExtension.id },
     fileUpload: { fileEnabled: EXTENSION_FILE_UPLOAD_ENABLED, extId: fileUploadExtension.id },
+    memoryGuard: { fileEnabled: EXTENSION_MEMORY_GUARD_ENABLED, extId: memoryGuardExtension.id },
+    vandalismAlert: { fileEnabled: EXTENSION_VANDALISM_ALERT_ENABLED, extId: vandalismAlertExtension.id },
     livros: { fileEnabled: true, extId: wikiLivrosExtension.id },
     universitario: { fileEnabled: true, extId: wikiUniversitarioExtension.id },
     jornal: { fileEnabled: true, extId: jornalWazzimaGiyggExtension.id },

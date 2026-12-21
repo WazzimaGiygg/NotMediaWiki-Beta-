@@ -20,6 +20,11 @@ import {
   updateGeoIpBlockerPolicy,
 } from './middleware/geoIpBlocker.js';
 import {
+  executeMemoryGuardPurge,
+  getMemoryGuardStatus,
+  updateMemoryGuardPolicy,
+} from './middleware/memoryGuard.js';
+import {
   evaluateServerSpam,
   getAntiSpamStatus,
   resolveRequestActorKey,
@@ -67,6 +72,8 @@ import {
   trendingInternetImportSchema,
   externalUrlImportSchema,
   batchImportArticlesSchema,
+  memoryGuardPolicySchema,
+  vandalismAlertSchema,
 } from './validation/schemas.js';
 import {
   ArticleImportError,
@@ -1723,6 +1730,124 @@ gatewayRouter.post(
       failedCount: errors.length,
       importedSlugs,
       errors,
+    });
+  }
+);
+
+// -----------------------------------------------------------------------------
+// 14. MEMORY GUARD EXTENSION ROUTES (ext-memory-guard)
+// -----------------------------------------------------------------------------
+gatewayRouter.get('/security/memory-guard/status', (req: Request, res: Response) => {
+  const isBureaucrat = Boolean(
+    req.user &&
+      (isSuperAdmin(req.user.email) || ['sysop', 'bureaucrat'].includes(req.user.role || ''))
+  );
+  return res.json(getMemoryGuardStatus(isBureaucrat));
+});
+
+gatewayRouter.post(
+  '/security/memory-guard',
+  requireRole('sysop', 'bureaucrat'),
+  (req: Request, res: Response) => {
+    const parsed = memoryGuardPolicySchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Parâmetros inválidos para a extensão MemoryGuard',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+    const updated = updateMemoryGuardPolicy(parsed.data);
+    return res.json({
+      success: true,
+      policy: updated,
+      status: getMemoryGuardStatus(true),
+    });
+  }
+);
+
+gatewayRouter.post(
+  '/security/memory-guard/purge',
+  requireRole('sysop', 'bureaucrat'),
+  (_req: Request, res: Response) => {
+    const result = executeMemoryGuardPurge('manual');
+    return res.json({
+      success: true,
+      purge: result,
+      status: getMemoryGuardStatus(true),
+    });
+  }
+);
+
+// -----------------------------------------------------------------------------
+// 15. VANDALISM ALERT EXTENSION ROUTES (ext-vandalism-alert)
+// -----------------------------------------------------------------------------
+interface ServerVandalismAlertEntry {
+  id: string;
+  protocol: string;
+  articleSlug: string;
+  articleTitle: string;
+  authorId: string;
+  authorName: string;
+  riskScore: number;
+  severity: 'baixa' | 'media' | 'alta' | 'critica';
+  byteDropPercent: number;
+  reasons: string[];
+  matchedPatterns: string[];
+  templateInserted: boolean;
+  excerpt: string;
+  createdAt: string;
+}
+
+const MAX_VANDALISM_ALERT_LOGS = 100;
+const recentVandalismAlerts: ServerVandalismAlertEntry[] = [];
+
+gatewayRouter.get('/security/vandalism-alert/status', (req: Request, res: Response) => {
+  const isBureaucrat = Boolean(
+    req.user &&
+      (isSuperAdmin(req.user.email) || ['sysop', 'bureaucrat'].includes(req.user.role || ''))
+  );
+  return res.json({
+    extensionId: 'ext-vandalism-alert',
+    totalAlerts: recentVandalismAlerts.length,
+    ...(isBureaucrat ? { alerts: [...recentVandalismAlerts] } : {}),
+  });
+});
+
+gatewayRouter.post(
+  '/security/vandalism-alert',
+  writeMutationLimiter,
+  (req: Request, res: Response) => {
+    const parsed = vandalismAlertSchema.safeParse(req.body || {});
+    if (!parsed.success) {
+      return res.status(400).json({
+        error: 'Parâmetros inválidos para o alerta de possível vandalismo.',
+        details: parsed.error.issues.map(i => i.message),
+      });
+    }
+
+    const entry: ServerVandalismAlertEntry = {
+      id: `vandal-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      ...parsed.data,
+      authorId: req.user?.id || 'anonymous',
+      createdAt: new Date().toISOString(),
+    };
+
+    recentVandalismAlerts.unshift(entry);
+    if (recentVandalismAlerts.length > MAX_VANDALISM_ALERT_LOGS) {
+      recentVandalismAlerts.length = MAX_VANDALISM_ALERT_LOGS;
+    }
+
+    console.warn(
+      `[VandalismAlert][${entry.protocol}] Possível vandalismo ignorado em "${entry.articleTitle}" por "${entry.authorName}" (risco ${entry.riskScore}, gravidade ${entry.severity}).`
+    );
+
+    return res.status(201).json({
+      success: true,
+      alert: {
+        id: entry.id,
+        protocol: entry.protocol,
+        createdAt: entry.createdAt,
+      },
     });
   }
 );

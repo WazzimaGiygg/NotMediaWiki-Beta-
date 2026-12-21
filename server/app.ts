@@ -10,6 +10,10 @@ import {
   getServerRobotsTxtContent,
 } from './middleware/chatbotBlocker.js';
 import { geoIpBlockerMiddleware } from './middleware/geoIpBlocker.js';
+import {
+  memoryGuardMiddleware,
+  getMemoryGuardStatus,
+} from './middleware/memoryGuard.js';
 
 export function createExpressApp() {
   const app = express();
@@ -42,6 +46,9 @@ export function createExpressApp() {
 
   // 1.3. GeoIpBlocker Extension Middleware: Refuse connections from blocked cities (e.g. Santa Bárbara d'Oeste)
   app.use(geoIpBlockerMiddleware);
+
+  // 1.4. MemoryGuard Extension Middleware: Prevent memory overload via cache LRU pruning & load shedding
+  app.use(memoryGuardMiddleware);
 
   // 2. Security Headers via Helmet + CSP frame-ancestors allowing Google AI Studio
   app.use(
@@ -213,11 +220,17 @@ export function createExpressApp() {
 
   // 7. Health check endpoint
   app.get('/health', (_req: Request, res: Response) => {
+    const mem = getMemoryGuardStatus(false);
     res.json({
-      status: 'healthy',
+      status: mem.pressureLevel === 'critical' ? 'degraded' : 'healthy',
       platform: 'NotMediaWiki-Node-Microservices',
       canonicalDomain: 'core.wazzimagiygg.com',
       version: '1.0.0',
+      memoryGuard: {
+        enabled: mem.enabled,
+        pressureLevel: mem.pressureLevel,
+        heapUsagePercent: mem.snapshot.heapUsagePercent,
+      },
       timestamp: new Date().toISOString(),
     });
   });

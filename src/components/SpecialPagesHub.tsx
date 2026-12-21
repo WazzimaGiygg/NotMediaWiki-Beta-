@@ -34,6 +34,7 @@ import {
   LayoutList,
   Calendar,
   ChevronLeft,
+  Palette,
 } from 'lucide-react';
 import { SpecialPagesFileExplorer } from './SpecialPagesFileExplorer';
 import { ArticlesFileExplorer } from './ArticlesFileExplorer';
@@ -51,6 +52,7 @@ import { CategoryTreeView } from './CategoryTreeView';
 import { CategoryExplorer } from './CategoryExplorer';
 import { RecentChangesPage } from './RecentChangesPage';
 import { FileUploadPanel } from './FileUploadPanel';
+import { JsonImageEditor } from './JsonImageEditor';
 import { BUILTIN_MEDIAWIKI_TEMPLATES, TEMPLATE_CATEGORY_LABELS } from '../data/defaultTemplates';
 import { TEMPLATE_EXAMPLE_SLUG } from '../data/templateExampleArticle';
 import { extractTemplateDeclaredParams } from '../utils/templateEngine';
@@ -106,6 +108,11 @@ function resolveSpecialPageTarget(raw?: string): { page: string; contribFilter?:
     arquivo: 'Upload',
     arquivos: 'Upload',
     fileupload: 'Upload',
+    imageeditor: 'ImageEditor',
+    editordeimagem: 'ImageEditor',
+    editordeimagens: 'ImageEditor',
+    imagemjson: 'ImageEditor',
+    paint: 'ImageEditor',
   };
 
   return { page: map[normalized] || value || 'SpecialPages' };
@@ -494,6 +501,7 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
             { id: 'WhatLinksHere', label: 'Páginas afluentes (WhatLinksHere)', icon: Link2, visible: true },
             { id: 'Contributions', label: 'Contribuições de Usuário', icon: Users, visible: true },
             { id: 'Upload', label: 'Enviar Arquivo (5.0.0.XL.1)', icon: CloudUpload, visible: isFileUploadEnabled },
+            { id: 'ImageEditor', label: 'Editor de Imagens JSON', icon: Palette, visible: true },
             { id: 'Import', label: 'Importar Artigos & XML', icon: Upload, visible: canImportArticles },
           ]
             .filter(tab => tab.visible)
@@ -1553,6 +1561,15 @@ export const SpecialPagesHub: React.FC<SpecialPagesHubProps> = ({
       )}
       {activePage === 'Upload' && isFileUploadEnabled && (
         <FileUploadPanel currentUser={currentUser} mode="page" />
+      )}
+
+      {/* VIEW: SPECIAL:IMAGEEDITOR (Editor de Imagens JSON / Paint) */}
+      {activePage === 'ImageEditor' && (
+        <JsonImageEditor
+          currentUser={currentUser ?? null}
+          mode="standalone"
+          onBackToWiki={() => setActivePage('SpecialPages')}
+        />
       )}
     </div>
   );

@@ -9,6 +9,7 @@ import { getFirebaseAdmin } from '../firebaseAdmin.js';
 export class ContentService {
   private articles: Map<string, Article> = new Map();
   private htmlCache: Map<string, { html: string; parseTimeMs: number; toc: any[]; categories: string[] }> = new Map();
+  private maxHtmlCacheEntries: number = 80;
 
   constructor() {
     INITIAL_ARTICLES.forEach(art => {
@@ -55,6 +56,9 @@ export class ContentService {
 
     const cached = this.htmlCache.get(article.latestRevisionId);
     if (cached) {
+      // Atualiza recência LRU movendo a entrada para o final do Map
+      this.htmlCache.delete(article.latestRevisionId);
+      this.htmlCache.set(article.latestRevisionId, cached);
       article.views++;
       return { article, ...cached };
     }
@@ -66,10 +70,52 @@ export class ContentService {
       toc: parsed.toc,
       categories: parsed.categories,
     };
-    this.htmlCache.set(article.latestRevisionId, cacheEntry);
+    this.setHtmlCacheEntry(article.latestRevisionId, cacheEntry);
     article.views++;
 
     return { article, ...cacheEntry };
+  }
+
+  private setHtmlCacheEntry(
+    revisionId: string,
+    entry: { html: string; parseTimeMs: number; toc: any[]; categories: string[] }
+  ): void {
+    if (this.htmlCache.has(revisionId)) {
+      this.htmlCache.delete(revisionId);
+    }
+    this.htmlCache.set(revisionId, entry);
+    this.pruneHtmlCache(this.maxHtmlCacheEntries);
+  }
+
+  public setMaxHtmlCacheEntries(maxEntries: number): number {
+    const safe = Math.min(500, Math.max(10, Math.round(maxEntries || 80)));
+    this.maxHtmlCacheEntries = safe;
+    return this.pruneHtmlCache(safe);
+  }
+
+  public pruneHtmlCache(targetMax: number = this.maxHtmlCacheEntries): number {
+    const safeTarget = Math.max(0, Math.round(targetMax));
+    let removed = 0;
+    while (this.htmlCache.size > safeTarget) {
+      const oldestKey = this.htmlCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.htmlCache.delete(oldestKey);
+      removed++;
+    }
+    return removed;
+  }
+
+  public clearHtmlCache(): number {
+    const removed = this.htmlCache.size;
+    this.htmlCache.clear();
+    return removed;
+  }
+
+  public getHtmlCacheStats() {
+    return {
+      size: this.htmlCache.size,
+      maxEntries: this.maxHtmlCacheEntries,
+    };
   }
 
   public saveArticle(params: {
@@ -118,9 +164,9 @@ export class ContentService {
       searchService.indexArticle(existing);
       centralAuthService.incrementEditCount(currentUser.id);
 
-      // Invalidate and set cache
+      // Invalidate and set cache (respeitando limite LRU)
       this.htmlCache.delete(rev.parentRevisionId || '');
-      this.htmlCache.set(rev.id, {
+      this.setHtmlCacheEntry(rev.id, {
         html: parsed.html,
         parseTimeMs: parsed.parseTimeMs,
         toc: parsed.toc,
@@ -191,7 +237,7 @@ export class ContentService {
       searchService.indexArticle(newArticle);
       centralAuthService.incrementEditCount(currentUser.id);
 
-      this.htmlCache.set(rev.id, {
+      this.setHtmlCacheEntry(rev.id, {
         html: parsed.html,
         parseTimeMs: parsed.parseTimeMs,
         toc: parsed.toc,

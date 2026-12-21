@@ -18,6 +18,7 @@ import { GoogleOneTapPopup } from './components/GoogleOneTapPopup';
 import { PromoVideoStudio } from './components/PromoVideoStudio';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { ImportPage } from './components/ImportPage';
+import { JsonImageEditor } from './components/JsonImageEditor';
 import { UnifiedRootExplorer } from './components/UnifiedRootExplorer';
 import type { UnifiedRootNavId } from './services/unifiedRootExplorerCatalog';
 import { MessageSquare } from 'lucide-react';
@@ -588,6 +589,13 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
         setCurrentView('import');
       } else if (hash === '#/navegador' || hash === '#/explorador') {
         setCurrentView('explorer');
+      } else if (
+        hash === '#/editor-imagem' ||
+        hash === '#/editor-de-imagens' ||
+        hash === '#/imagem-json' ||
+        hash === '#/paint'
+      ) {
+        setCurrentView('image_editor');
       } else if (hash === '#/privacidade' || hash === '#/politica-de-privacidade') {
         setPrivacyCenterTab('politica');
         setCurrentView('privacy_center');
@@ -1287,6 +1295,19 @@ const WikiAppShell: React.FC<WikiAppShellProps> = ({ currentUser, setCurrentUser
               onOpenExtensionsManager={() => {
                 setCurrentView('bureaucrats');
                 window.location.hash = '#/burocratas';
+              }}
+            />
+          </section>
+        )}
+
+        {currentView === 'image_editor' && (
+          <section role="region" aria-label="Editor de Imagens JSON (Paint)" className="py-4 px-2 sm:px-4">
+            <JsonImageEditor
+              currentUser={currentUser}
+              mode="standalone"
+              onBackToWiki={() => {
+                setCurrentView('home');
+                window.location.hash = '#/home';
               }}
             />
           </section>

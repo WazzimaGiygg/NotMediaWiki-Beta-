@@ -239,5 +239,30 @@ export const batchImportArticlesSchema = z.object({
   articles: z.array(articleSaveSchema).min(1).max(100),
 });
 
+export const memoryGuardPolicySchema = z.object({
+  enabled: z.boolean().optional(),
+  softThresholdPercent: z.number().int().min(40).max(95).optional(),
+  criticalThresholdPercent: z.number().int().min(60).max(98).optional(),
+  maxHtmlCacheEntries: z.number().int().min(10).max(500).optional(),
+  maxEventHistory: z.number().int().min(20).max(500).optional(),
+  maxRssMb: z.number().int().min(128).max(4096).optional(),
+  shedHeavyRequests: z.boolean().optional(),
+  autoPurgeCooldownMs: z.number().int().min(2000).max(120000).optional(),
+});
+
+export const vandalismAlertSchema = z.object({
+  protocol: z.string().min(4).max(64),
+  articleSlug: z.string().min(1).max(255),
+  articleTitle: z.string().min(1).max(255),
+  authorName: z.string().min(1).max(128),
+  riskScore: z.number().min(0).max(100),
+  severity: z.enum(['baixa', 'media', 'alta', 'critica']),
+  byteDropPercent: z.number().min(0).max(100).optional().default(0),
+  reasons: z.array(z.string().max(400)).max(10).default([]),
+  matchedPatterns: z.array(z.string().max(120)).max(12).default([]),
+  templateInserted: z.boolean().default(true),
+  excerpt: z.string().max(500).optional().default(''),
+});
+
 
 

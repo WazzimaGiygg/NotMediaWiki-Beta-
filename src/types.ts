@@ -493,6 +493,7 @@ export interface DataRemovalRequest {
 
 export interface EmergencyContactReport {
   id: string;
+  userId?: string;
   protocol: string;
   category: 'vida_integridade' | 'crime_grave' | 'ordem_judicial' | 'vazamento_critico';
   title: string;

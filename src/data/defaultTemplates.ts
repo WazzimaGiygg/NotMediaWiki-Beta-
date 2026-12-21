@@ -7982,6 +7982,92 @@ export const BUILTIN_MEDIAWIKI_TEMPLATES: WikiTemplateDefinition[] = [
       },
     ],
   },
+  {
+    id: 'tpl-imagem-json',
+    name: 'ImagemJSON',
+    aliases: ['Imagem JSON', 'PaintJSON', 'Paint JSON', 'DesenhoJSON', 'JsonImage'],
+    category: 'editorial',
+    kind: 'block',
+    description:
+      'Exibe uma imagem exportada em JSON (wazzima-paint-json/v1) salva no banco de dados Firestore, renderizada com segurança via Canvas HTML5.',
+    exampleWikitext:
+      '{{ImagemJSON|id=pimg_exemplo|título=Diagrama ilustrativo|largura=100%}}',
+    params: [
+      {
+        name: 'id',
+        label: 'ID da imagem no banco',
+        required: true,
+        description:
+          'Identificador único retornado ao salvar a imagem no Editor de Imagens JSON (coleção wiki_image_assets).',
+        placeholder: 'pimg_...',
+      },
+      {
+        name: 'título',
+        label: 'Título / Legenda',
+        description: 'Legenda exibida abaixo da imagem e usada para acessibilidade.',
+        placeholder: 'Ex: Diagrama esquemático',
+      },
+      {
+        name: 'largura',
+        label: 'Largura máxima',
+        description: 'Opcional. Ex.: 640px, 80%, 100% (padrão).',
+        placeholder: '100%',
+        defaultValue: '100%',
+      },
+      {
+        name: 'alinhamento',
+        label: 'Alinhamento',
+        description: 'Opcional: centro (padrão), esquerda ou direita.',
+        placeholder: 'centro',
+        defaultValue: 'centro',
+      },
+    ],
+  },
+  {
+    id: 'tpl-possivel-vandalismo',
+    name: 'Possível vandalismo',
+    aliases: ['Possivel vandalismo', 'Possible vandalism', 'Vandalismo suspeito', 'Aviso possível vandalismo'],
+    category: 'administracao',
+    kind: 'block',
+    description:
+      'Marcação editorial aplicada quando uma edição sinalizada como possível vandalismo é mantida pelo usuário após o alerta, notificando automaticamente a Central dos Administradores.',
+    exampleWikitext:
+      '{{Possível vandalismo|motivo=Remoção expressiva de conteúdo sem justificativa|autor=Editor|data=2026-12-21|protocolo=VND-2026-1234|gravidade=alta}}',
+    params: [
+      {
+        name: 'motivo',
+        label: 'Motivo da sinalização',
+        description: 'Descrição objetiva dos indícios detectados na edição.',
+        placeholder: 'Ex: Remoção expressiva de conteúdo',
+        defaultValue: 'Edição sinalizada automaticamente para revisão editorial.',
+      },
+      {
+        name: 'autor',
+        label: 'Autor da edição',
+        description: 'Nome de usuário responsável pela edição sinalizada.',
+        placeholder: 'Ex: UsuarioExemplo',
+      },
+      {
+        name: 'data',
+        label: 'Data da sinalização',
+        description: 'Data/hora do alerta.',
+        placeholder: 'Ex: 2026-12-21',
+      },
+      {
+        name: 'protocolo',
+        label: 'Protocolo administrativo',
+        description: 'Identificador do alerta enviado à Central dos Administradores.',
+        placeholder: 'Ex: VND-2026-1234',
+      },
+      {
+        name: 'gravidade',
+        label: 'Gravidade',
+        description: 'Nível estimado de risco: baixa, media, alta ou critica.',
+        placeholder: 'media | alta | critica',
+        defaultValue: 'alta',
+      },
+    ],
+  },
 ];
 
 /**

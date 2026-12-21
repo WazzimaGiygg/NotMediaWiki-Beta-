@@ -73,6 +73,29 @@ export class EventStreamService {
   public getClientCount(): number {
     return this.clients.size;
   }
+
+  public setMaxHistory(maxHistory: number): number {
+    const safe = Math.min(500, Math.max(20, Math.round(maxHistory || 120)));
+    this.maxHistory = safe;
+    return this.trimHistory(safe);
+  }
+
+  public trimHistory(targetMax: number = this.maxHistory): number {
+    const safeTarget = Math.max(0, Math.round(targetMax));
+    if (this.events.length <= safeTarget) return 0;
+    const removed = this.events.length - safeTarget;
+    this.events.splice(0, removed);
+    return removed;
+  }
+
+  public getHistoryStats() {
+    return {
+      storedEvents: this.events.length,
+      maxHistory: this.maxHistory,
+      connectedClients: this.clients.size,
+      maxClients: this.maxClients,
+    };
+  }
 }
 
 export const eventStreamService = new EventStreamService();

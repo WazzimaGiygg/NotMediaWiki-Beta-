@@ -33,6 +33,16 @@ import {
   getFileUploadConfig,
   FileUploadExtensionConfig,
 } from '../extensions/fileUploadExtension';
+import {
+  getMemoryGuardConfig,
+  MemoryGuardConfig,
+  runClientMemoryGuardCleanup,
+  syncMemoryGuardPolicyToServer,
+} from '../extensions/memoryGuardExtension';
+import {
+  getVandalismAlertConfig,
+  VandalismAlertConfig,
+} from '../extensions/vandalismAlertExtension';
 import { auth } from '../firebase';
 import {
   applyWikiThemeToDocument,
@@ -94,6 +104,8 @@ export interface ExtensionsContextValue {
   chatbotBlockerConfig?: ChatbotBlockerConfig;
   geoIpBlockerConfig?: GeoIpBlockerConfig;
   fileUploadConfig?: FileUploadExtensionConfig;
+  memoryGuardConfig?: MemoryGuardConfig;
+  vandalismAlertConfig?: VandalismAlertConfig;
   externalRedirectConfig: ReturnType<typeof getExternalRedirectConfig>;
   supportTicketsConfig: ReturnType<typeof getSupportTicketsConfig>;
   portalsConfig: ReturnType<typeof getPortalsConfig>;
@@ -137,6 +149,8 @@ const defaultContextValue: ExtensionsContextValue = {
   chatbotBlockerConfig: getChatbotBlockerConfig(DEFAULT_EXTENSIONS),
   geoIpBlockerConfig: getGeoIpBlockerConfig(DEFAULT_EXTENSIONS),
   fileUploadConfig: getFileUploadConfig(DEFAULT_EXTENSIONS),
+  memoryGuardConfig: getMemoryGuardConfig(DEFAULT_EXTENSIONS),
+  vandalismAlertConfig: getVandalismAlertConfig(DEFAULT_EXTENSIONS),
   externalRedirectConfig: getExternalRedirectConfig(DEFAULT_EXTENSIONS),
   supportTicketsConfig: getSupportTicketsConfig(DEFAULT_EXTENSIONS),
   portalsConfig: getPortalsConfig(DEFAULT_EXTENSIONS),
@@ -310,6 +324,17 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
         }
       }
 
+      if (saved.id === 'ext-memory-guard') {
+        try {
+          const nextMemConfig = getMemoryGuardConfig([saved]);
+          runClientMemoryGuardCleanup(nextMemConfig);
+          const idToken = await auth.currentUser?.getIdToken?.();
+          await syncMemoryGuardPolicyToServer(nextMemConfig, idToken);
+        } catch {
+          // Ignore sync failures in offline/test contexts
+        }
+      }
+
       return saved;
     },
     [currentUser]
@@ -431,11 +456,40 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
   const chatbotBlockerConfig = useMemo(() => getChatbotBlockerConfig(extensions), [extensions]);
   const geoIpBlockerConfig = useMemo(() => getGeoIpBlockerConfig(extensions), [extensions]);
   const fileUploadConfig = useMemo(() => getFileUploadConfig(extensions), [extensions]);
+  const memoryGuardConfig = useMemo(() => getMemoryGuardConfig(extensions), [extensions]);
+  const vandalismAlertConfig = useMemo(() => getVandalismAlertConfig(extensions), [extensions]);
   const externalRedirectConfig = useMemo(() => getExternalRedirectConfig(extensions), [extensions]);
 
   useEffect(() => {
     applyChatbotMetaProtection(chatbotBlockerConfig);
   }, [chatbotBlockerConfig]);
+
+  useEffect(() => {
+    if (!memoryGuardConfig.isActive || !memoryGuardConfig.clientAutoCleanup) return;
+    if (typeof window === 'undefined') return;
+
+    const runTick = (hiddenTab = false) => {
+      try {
+        runClientMemoryGuardCleanup(memoryGuardConfig, { hiddenTab });
+      } catch {
+        // Ignora falhas silenciosas de limpeza preventiva
+      }
+    };
+
+    runTick(false);
+    const intervalId = window.setInterval(() => runTick(false), 30_000);
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        runTick(true);
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [memoryGuardConfig]);
   const supportTicketsConfig = useMemo(() => getSupportTicketsConfig(extensions), [extensions]);
   const portalsConfig = useMemo(() => getPortalsConfig(extensions), [extensions]);
 
@@ -462,6 +516,8 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
       chatbotBlockerConfig,
       geoIpBlockerConfig,
       fileUploadConfig,
+      memoryGuardConfig,
+      vandalismAlertConfig,
       externalRedirectConfig,
       supportTicketsConfig,
       portalsConfig,
@@ -494,6 +550,8 @@ export const ExtensionsProvider: React.FC<ExtensionsProviderProps> = ({
       chatbotBlockerConfig,
       geoIpBlockerConfig,
       fileUploadConfig,
+      memoryGuardConfig,
+      vandalismAlertConfig,
       externalRedirectConfig,
       supportTicketsConfig,
       portalsConfig,

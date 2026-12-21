@@ -6,6 +6,10 @@ import {
   formatYouTubeTimestamp,
   sanitizeYouTubeWidth,
 } from './youtubeEmbed';
+import {
+  sanitizeJsonImageId,
+  sanitizeJsonImageWidth,
+} from './paintProject';
 
 export interface TemplateExpansionOptions {
   pageTitle?: string;
@@ -12318,6 +12322,101 @@ function renderBuiltinTemplate(
     const safeThumbUrl = escapeHtmlAttr(info.thumbnailUrl);
 
     return `<figure class="wiki-template wiki-template-youtube not-prose my-5 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-sans shadow-sm ${alignClass}" data-template="YouTube" data-youtube-id="${info.videoId}" data-youtube-start="${info.startSeconds}" data-youtube-title="${safeTitleAttr}" style="max-width:${safeMaxWidth};width:100%;"><div data-youtube-stage="true" class="relative w-full overflow-hidden bg-slate-950" style="aspect-ratio:16/9;"><div role="button" tabindex="0" data-youtube-trigger="true" aria-label="Reproduzir vídeo do YouTube: ${safeTitleAttr}" class="group relative block w-full h-full cursor-pointer select-none overflow-hidden bg-slate-950 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-red-500"><img src="${safeThumbUrl}" alt="${safeTitleAttr}" loading="lazy" class="w-full h-full object-cover opacity-90 transition-opacity duration-200 group-hover:opacity-100" /><div class="absolute inset-0 bg-slate-950/35 transition-colors duration-200 group-hover:bg-slate-950/20 flex flex-col items-center justify-center gap-2.5 p-4"><span aria-hidden="true" class="flex items-center justify-center w-16 h-12 rounded-xl bg-red-600 shadow-lg transition-transform duration-200 group-hover:scale-105 group-hover:bg-red-500"><span style="display:block;width:0;height:0;border-top:10px solid transparent;border-bottom:10px solid transparent;border-left:18px solid #ffffff;margin-left:4px;"></span></span><span class="px-3 py-1 rounded-md bg-slate-950/80 text-white text-xs font-medium text-center leading-snug max-w-xs">Clique para reproduzir${startBadgeText}</span></div></div></div><figcaption class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300"><span class="font-medium text-slate-900 dark:text-slate-100">${safeTitleText}</span><span class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400"><span>Reprodução privada (LGPD)</span><a href="${safeWatchUrl}" target="_blank" rel="noopener noreferrer" data-youtube-external-link="true" class="font-medium text-blue-600 dark:text-blue-400 hover:underline">Abrir no YouTube</a></span></figcaption></figure>`;
+  }
+
+  // 457. {{Possível vandalismo}} / {{Possivel vandalismo}} / {{Possible vandalism}} / {{Vandalismo suspeito}}
+  if (
+    [
+      'possível vandalismo',
+      'possivel vandalismo',
+      'possible vandalism',
+      'vandalismo suspeito',
+      'aviso possível vandalismo',
+      'aviso possivel vandalismo',
+    ].includes(normalizedKey)
+  ) {
+    const motivo = getParam(
+      call,
+      ['motivo', 'reason', 'detalhes', '1'],
+      'Edição sinalizada automaticamente para revisão editorial.'
+    ).trim();
+    const autor = getParam(call, ['autor', 'usuário', 'usuario', 'user', '2'], '').trim();
+    const data = getParam(call, ['data', 'date', '3'], '').trim();
+    const protocolo = getParam(call, ['protocolo', 'protocol', 'id', '4'], '').trim();
+    const gravidadeRaw = getParam(call, ['gravidade', 'severity', 'nível', 'nivel'], 'alta')
+      .trim()
+      .toLowerCase();
+    const isCritical = gravidadeRaw === 'critica' || gravidadeRaw === 'crítica' || gravidadeRaw === 'critical';
+    const boxClasses = isCritical
+      ? 'border-rose-300 dark:border-rose-800/80 bg-rose-50/95 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100'
+      : 'border-amber-300 dark:border-amber-700/80 bg-amber-50/95 dark:bg-amber-950/40 text-amber-950 dark:text-amber-100';
+    const metaParts = [
+      autor ? `Autor: ${escapeTemplateHtml(autor)}` : '',
+      data ? `Data: ${escapeTemplateHtml(data)}` : '',
+      protocolo ? `Protocolo: ${escapeTemplateHtml(protocolo)}` : '',
+      `Gravidade: ${escapeTemplateHtml(gravidadeRaw || 'alta')}`,
+    ].filter(Boolean);
+
+    return `<section class="wiki-template wiki-template-admin wiki-template-possible-vandalism not-prose my-4 rounded-lg border ${boxClasses} p-4 text-xs font-sans space-y-1.5" data-template="Possível vandalismo"${protocolo ? ` data-vandalism-protocol="${escapeHtmlAttr(protocolo)}"` : ''} role="note" aria-label="Aviso de possível vandalismo"><div class="font-bold text-sm">Possível vandalismo em revisão pela Central dos Administradores</div><p class="leading-relaxed">Esta versão foi publicada após o usuário optar por ignorar o alerta preventivo de possível vandalismo. <strong>Motivo sinalizado:</strong> ${escapeTemplateHtml(motivo)}</p>${metaParts.length > 0 ? `<div class="text-[11px] opacity-85 font-mono">${metaParts.join(' · ')}</div>` : ''}<p class="text-[11px] opacity-90">A Central dos Administradores foi notificada para avaliar o histórico e, se a edição for legítima, remover esta predefinição.</p></section>`;
+  }
+
+  // 458. {{ImagemJSON}} / {{Imagem JSON}} / {{PaintJSON}} / {{DesenhoJSON}} / {{JsonImage}}
+  if (
+    [
+      'imagemjson',
+      'imagem json',
+      'paintjson',
+      'paint json',
+      'desenhojson',
+      'desenho json',
+      'jsonimage',
+      'json image',
+    ].includes(normalizedKey)
+  ) {
+    const rawId = getParam(call, ['id', 'asset', 'arquivo', '1'], '').trim();
+    const rawTitle = getParam(
+      call,
+      ['título', 'titulo', 'title', 'legenda', 'caption', '2'],
+      ''
+    ).trim();
+    const rawWidth = getParam(call, ['largura', 'width'], '100%').trim();
+    const rawAlign = getParam(call, ['alinhamento', 'align'], 'centro')
+      .trim()
+      .toLowerCase();
+
+    if (!rawId) {
+      const diagId = registerMissingRequired?.('ImagemJSON', ['id']);
+      if (highlightDiagnostics) {
+        return buildMissingParamHtml(
+          'Parâmetro ausente em {{ImagemJSON}}: id',
+          ['id'],
+          'missing_required_param',
+          'Informe o ID salvo no Editor de Imagens JSON, ex.: {{ImagemJSON|id=pimg_exemplo|título=Diagrama}}',
+          diagId,
+          true
+        );
+      }
+      return `<div class="wiki-template wiki-template-json-image-error not-prose my-4 rounded-lg border border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 text-xs font-sans text-amber-900 dark:text-amber-200" data-template="ImagemJSON"><strong>Predefinição {{ImagemJSON}}:</strong> informe o identificador da imagem salva no banco de dados (ex.: <code>{{ImagemJSON|id=pimg_exemplo|título=Ilustração}}</code>).</div>`;
+    }
+
+    const safeId = sanitizeJsonImageId(rawId);
+    if (!safeId) {
+      return `<div class="wiki-template wiki-template-json-image-error not-prose my-4 rounded-lg border border-rose-300 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/35 px-4 py-3 text-xs font-sans text-rose-900 dark:text-rose-200" data-template="ImagemJSON"><strong>ID de imagem JSON inválido:</strong> utilize apenas letras, números, hífen ou sublinhado.</div>`;
+    }
+
+    const displayTitle = rawTitle || 'Imagem JSON';
+    const safeTitleAttr = escapeHtmlAttr(displayTitle);
+    const safeTitleText = escapeTemplateHtml(displayTitle);
+    const safeMaxWidth = sanitizeJsonImageWidth(rawWidth);
+
+    let alignClass = 'mx-auto';
+    if (['esquerda', 'left'].includes(rawAlign)) {
+      alignClass = 'mr-auto';
+    } else if (['direita', 'right'].includes(rawAlign)) {
+      alignClass = 'ml-auto';
+    }
+
+    return `<figure class="wiki-template wiki-template-json-image not-prose my-5 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 font-sans shadow-sm ${alignClass}" data-template="ImagemJSON" data-json-image-id="${safeId}" data-json-image-title="${safeTitleAttr}" style="max-width:${safeMaxWidth};width:100%;"><div data-json-image-stage="true" class="w-full min-h-[120px] bg-white dark:bg-slate-950 flex items-center justify-center"><span class="px-4 py-6 text-xs text-slate-500 dark:text-slate-400">Carregando imagem JSON (${escapeTemplateHtml(safeId)})...</span></div><figcaption class="px-3.5 py-2.5 bg-slate-50 dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-300"><span class="font-medium text-slate-900 dark:text-slate-100">${safeTitleText}</span><span data-json-image-meta="true" class="text-[11px] font-mono text-slate-500 dark:text-slate-400">wazzima-paint-json/v1 · ${escapeTemplateHtml(safeId)}</span></figcaption></figure>`;
   }
 
   return null;

@@ -887,6 +887,44 @@
         "createdAt",
         "updatedAt"
       ]
+    },
+    "WikiJsonImageAsset": {
+      "title": "WikiJsonImageAsset",
+      "description": "Exported JSON image project (wazzima-paint-json/v1) stored in Firestore for embedding inside wiki articles via {{ImagemJSON}}",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "schema": { "type": "string", "enum": ["wazzima-paint-json/v1"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "fileName": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 500 },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "backgroundColor": { "type": "string", "maxLength": 16 },
+        "operationCount": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "payloadJson": { "type": "string", "maxLength": 860000 },
+        "uploaderUid": { "type": "string", "maxLength": 128 },
+        "uploaderName": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "schema",
+        "title",
+        "fileName",
+        "width",
+        "height",
+        "backgroundColor",
+        "operationCount",
+        "sizeBytes",
+        "payloadJson",
+        "uploaderUid",
+        "uploaderName",
+        "createdAt",
+        "updatedAt"
+      ]
     }
   },
   "firestore": {
@@ -1037,6 +1075,10 @@
     "/dsa_notices/{noticeId}": {
       "schema": { "$ref": "#/entities/DsaNotice" },
       "description": "DSA Art. 16 Notice-and-Action and Marco Civil Art. 21 illegal content notices"
+    },
+    "/wiki_image_assets/{assetId}": {
+      "schema": { "$ref": "#/entities/WikiJsonImageAsset" },
+      "description": "Exported JSON image projects (wazzima-paint-json/v1) persisted in Firestore and rendered safely in articles"
     }
   }
 }

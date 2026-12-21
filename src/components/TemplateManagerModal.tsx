@@ -28,6 +28,7 @@ import {
   handleYouTubeEmbedClick,
   handleYouTubeEmbedKeyDown,
 } from '../utils/youtubeEmbed';
+import { hydrateJsonImageContainers } from '../services/jsonImageService';
 import { templateService } from '../services/templateService';
 import { parseTitle } from '../utils/namespaces';
 import {
@@ -644,6 +645,11 @@ export const TemplateManagerModal: React.FC<TemplateManagerModalProps> = ({
                       <div
                         className="wiki-content p-4 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/60 overflow-x-auto flow-root"
                         data-testid="template-live-preview"
+                        ref={el => {
+                          if (el && livePreviewHtml.includes('data-json-image-id')) {
+                            void hydrateJsonImageContainers(el);
+                          }
+                        }}
                         onClick={handleYouTubeEmbedClick}
                         onKeyDown={handleYouTubeEmbedKeyDown}
                         dangerouslySetInnerHTML={{ __html: sanitizeWikiHtml(livePreviewHtml) }}

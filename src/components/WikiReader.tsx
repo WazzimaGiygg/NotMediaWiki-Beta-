@@ -8,6 +8,7 @@ import {
   handleYouTubeEmbedClick,
   handleYouTubeEmbedKeyDown,
 } from '../utils/youtubeEmbed';
+import { hydrateJsonImageContainers } from '../services/jsonImageService';
 import { enhanceCodeBlocks } from '../utils/syntaxHighlighter';
 import { ArticleCategories } from './ArticleCategories';
 import { Breadcrumbs } from './Breadcrumbs';
@@ -414,13 +415,16 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
     return parsed;
   }, [data?.html, isParsoidEnabled, isCiteExtEnabled]);
 
-  // Enhance all code blocks inside .wiki-content with header bar, language badge, line numbers toggle, and Copy to Clipboard button
+  // Enhance all code blocks & hydrate JSON images inside .wiki-content
   useEffect(() => {
-    if (!contentRef.current || !renderedHtml || !isSyntaxEnabled || !isParsoidEnabled) return;
+    if (!contentRef.current || !renderedHtml) return;
 
     const timer = setTimeout(() => {
       if (contentRef.current) {
-        enhanceCodeBlocks(contentRef.current);
+        if (isSyntaxEnabled && isParsoidEnabled) {
+          enhanceCodeBlocks(contentRef.current);
+        }
+        void hydrateJsonImageContainers(contentRef.current);
       }
     }, 10);
 
