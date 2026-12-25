@@ -13,6 +13,7 @@ import {
 import { clientParsoid } from '../services/parsoid';
 import {
   ADMINISTRATIVE_CATEGORY_TREE,
+  GENERAL_CATEGORY_TREE,
   categoryLookupKey,
   extractCategoriesAndSortKeys,
   normalizeCategoryName,
@@ -328,6 +329,47 @@ export const PageMetadataModal: React.FC<PageMetadataModalProps> = ({
                   ))}
                 </div>
               )}
+
+              {/* Quick-assign general encyclopedic categories & subcategories (GEW.19.C.1323.7EA) */}
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-blue-800 dark:text-blue-300">
+                  <Tag className="w-3.5 h-3.5" />
+                  <span>Categorias e Subcategorias Gerais (clique para vincular)</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                  {GENERAL_CATEGORY_TREE.map(group => (
+                    <div
+                      key={group.name}
+                      className="p-2 rounded border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 space-y-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onUpdateWikitext(addWikitextCategory(wikitext, group.name))}
+                        className="font-semibold text-[11px] text-slate-900 dark:text-slate-100 hover:underline text-left cursor-pointer"
+                      >
+                        + {group.name}
+                      </button>
+                      <div className="flex flex-wrap gap-1">
+                        {group.subcategories.slice(0, 6).map(sub => (
+                          <button
+                            key={sub.name}
+                            type="button"
+                            title={sub.description || sub.name}
+                            onClick={() =>
+                              onUpdateWikitext(
+                                addWikitextCategory(wikitext, `${group.name} > ${sub.name}`)
+                              )
+                            }
+                            className="px-1.5 py-0.5 text-[10px] rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-blue-500 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer"
+                          >
+                            + {sub.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
               {/* Quick-assign administrative categories & subcategories (GEW.19.C.1324.7EA) */}
               <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">

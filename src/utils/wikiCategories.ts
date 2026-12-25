@@ -24,12 +24,12 @@ export const CATEGORY_HIERARCHY_PARENTS: Record<string, string> = {
   'Algoritmos': 'Ciência da Computação',
   'Parsers': 'Wikimedia technology',
   'Wikimedia technology': 'Wikimedia Foundation',
-  'História do Brasil': 'Brasil',
-  'Geografia do Brasil': 'Brasil',
+  'História do Brasil': 'Brasil e Lusofonia',
+  'Geografia do Brasil': 'Brasil e Lusofonia',
   'Física Quântica': 'Física',
   'Astrofísica': 'Física',
-  'História': 'Ciências Humanas',
-  'Geografia': 'Ciências Humanas',
+  'História': 'Ciências Humanas e Sociais',
+  'Geografia': 'Ciências Humanas e Sociais',
   'Biologia': 'Ciências da Natureza',
   'Química': 'Ciências da Natureza',
   'Matemática': 'Ciências Exatas',
@@ -119,6 +119,16 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
         description: 'Acompanhamento de medidas disciplinares e restrições parciais.',
         adminHash: '#/admin',
       },
+      {
+        name: 'Reabilitação de contas',
+        description: 'Avaliação de retorno gradual de editores após cumprimento de bloqueio.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Desbloqueio de IP dinâmico',
+        description: 'Liberação de endereços IP compartilhados afetados por bloqueios colaterais.',
+        adminHash: '#/admin',
+      },
     ],
   },
   {
@@ -147,6 +157,16 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
         description: 'Políticas de contenção de sub-redes e provedores abusivos.',
         adminHash: '#/admin',
       },
+      {
+        name: 'Solicitações de verificação de identidade',
+        description: 'Pedidos voluntários de confirmação de autoria e contas oficiais.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auditorias de acesso suspeito',
+        description: 'Análise preventiva de logins anômalos, proxies e tentativas de invasão.',
+        adminHash: '#/admin',
+      },
     ],
   },
   {
@@ -168,6 +188,16 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
       {
         name: 'Decisões vinculativas',
         description: 'Deliberações finais e precedentes normativos da comunidade.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Recursos ao Conselho',
+        description: 'Contestações formais de medidas administrativas anteriores.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Acordos comunitários',
+        description: 'Termos de conduta editorial pactuados após mediação.',
         adminHash: '#/admin',
       },
     ],
@@ -198,6 +228,16 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
         description: 'Controles preventivos contra proxies abertos e anonimizadores.',
         adminHash: '#/vpn',
       },
+      {
+        name: 'Filtros de abuso e regex',
+        description: 'Ajustes de regras automáticas contra spam, vandalismo e links abusivos.',
+        adminHash: '#/antispam',
+      },
+      {
+        name: 'Quarentena de links externos',
+        description: 'Domínios em revisão antes de serem liberados ou bloqueados na wiki.',
+        adminHash: '#/antispam',
+      },
     ],
   },
   {
@@ -225,6 +265,16 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
         name: 'Ética e biografias de pessoas vivas',
         description: 'Revisões sensíveis sob as políticas de BLP e difamação.',
         adminHash: '#/blp',
+      },
+      {
+        name: 'Pedidos de acesso a dados (Art. 18 LGPD)',
+        description: 'Solicitações de portabilidade, confirmação e correção de dados pessoais.',
+        adminHash: '#/direitos-lgpd',
+      },
+      {
+        name: 'Relatórios de transparência',
+        description: 'Publicações periódicas de solicitações legais e moderação.',
+        adminHash: '#/transparencia',
       },
     ],
   },
@@ -254,6 +304,16 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
         description: 'Consultas e propostas estruturais em debate.',
         adminHash: '#/burocratas',
       },
+      {
+        name: 'Nomeação de administradores',
+        description: 'Candidaturas e avaliações para atribuição de permissões de sysop.',
+        adminHash: '#/burocratas',
+      },
+      {
+        name: 'Revisão de bots e scripts automáticos',
+        description: 'Autorização e acompanhamento de tarefas automatizadas na wiki.',
+        adminHash: '#/burocratas',
+      },
     ],
   },
   {
@@ -274,9 +334,295 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
         name: 'Páginas sem fontes',
         description: 'Artigos sinalizados que precisam de referências verificáveis.',
       },
+      {
+        name: 'Esboços e expansão',
+        description: 'Artigos curtos aguardando aprofundamento e estruturação editorial.',
+      },
+      {
+        name: 'Revisão ortográfica e estilo',
+        description: 'Verbetes em adequação às convenções de redação da enciclopédia.',
+      },
+      {
+        name: 'Verificação de fontes e referências',
+        description: 'Checagem de citações, links quebrados e confiabilidade bibliográfica.',
+      },
+    ],
+  },
+  {
+    name: 'Suporte e Atendimento Administrativo',
+    description:
+      'Canal administrativo para atendimento a editores, tickets técnicos e relatos de falhas.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Tickets e suporte técnico',
+        description: 'Chamados de ajuda sobre acesso, recursos e conta na plataforma.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Dúvidas de novos editores',
+        description: 'Orientação sobre edição, formatação wikitexto e políticas da wiki.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Relato de bugs e falhas',
+        description: 'Registro de problemas encontrados em páginas, editor ou extensões.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Sugestões de melhorias',
+        description: 'Propostas de novas funcionalidades e ajustes de usabilidade.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Auditoria e Logs do Sistema',
+    description:
+      'Acompanhamento de logs técnicos, ações administrativas e desempenho do Wiki-site.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Registros de bloqueio e desbloqueio',
+        description: 'Histórico auditável de sanções aplicadas e revertidas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Logs de exclusão e restauração',
+        description: 'Registro de páginas eliminadas, fundidas ou recuperadas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Monitoramento de desempenho e memória',
+        description: 'Alertas e otimizações do guardião de memória da plataforma.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Histórico de alterações de permissões',
+        description: 'Auditoria de promoções, rebaixamentos e ajustes de cargos.',
+        adminHash: '#/burocratas',
+      },
     ],
   },
 ];
+
+export interface GeneralCategorySubDefinition {
+  name: string;
+  description?: string;
+}
+
+export interface GeneralCategoryGroupDefinition {
+  name: string;
+  description: string;
+  subcategories: GeneralCategorySubDefinition[];
+}
+
+/**
+ * Taxonomia enciclopédica geral de categorias e subcategorias (GEW.19.C.1323.7EA).
+ */
+export const GENERAL_CATEGORY_TREE: GeneralCategoryGroupDefinition[] = [
+  {
+    name: 'Ciência e Tecnologia',
+    description: 'Descobertas científicas, computação, engenharia e inovações tecnológicas.',
+    subcategories: [
+      { name: 'Ciência da Computação', description: 'Algoritmos, teoria da computação e dados.' },
+      { name: 'Computação', description: 'Hardware, sistemas operacionais e redes.' },
+      { name: 'Tecnologia', description: 'Inovação aplicada, ferramentas digitais e padrões.' },
+      { name: 'Software', description: 'Aplicativos, sistemas livres e engenharia de software.' },
+      { name: 'Software Livre', description: 'Projetos e licenças de código aberto.' },
+      { name: 'Inteligência Artificial', description: 'Aprendizado de máquina, modelos e IA.' },
+      { name: 'Internet e Web', description: 'Protocolos web, navegadores e plataformas online.' },
+      { name: 'Engenharia', description: 'Engenharia civil, elétrica, mecânica e de produção.' },
+      { name: 'Robótica e Automação', description: 'Sistemas autônomos, sensores e mecatrônica.' },
+      { name: 'Eletrônica', description: 'Circuitos, semicondutores e dispositivos embarcados.' },
+      { name: 'Cibersegurança', description: 'Criptografia, defesa digital e segurança da informação.' },
+    ],
+  },
+  {
+    name: 'Ciências Exatas',
+    description: 'Matemática, física, estatística e astronomia.',
+    subcategories: [
+      { name: 'Matemática', description: 'Fundamentos, teoremas e estruturas matemáticas.' },
+      { name: 'Álgebra', description: 'Equações, matrizes e estruturas algébricas.' },
+      { name: 'Cálculo e Análise', description: 'Derivadas, integrais e equações diferenciais.' },
+      { name: 'Estatística', description: 'Probabilidade, inferência e análise de dados.' },
+      { name: 'Física', description: 'Mecânica, termodinâmica, eletromagnetismo e óptica.' },
+      { name: 'Física Quântica', description: 'Mecânica quântica e física de partículas.' },
+      { name: 'Astrofísica', description: 'Física de estrelas, galáxias e cosmologia.' },
+      { name: 'Astronomia', description: 'Planetas, sistemas solares e observação espacial.' },
+    ],
+  },
+  {
+    name: 'Ciências da Natureza',
+    description: 'Biologia, ecologia, química e ciências da Terra.',
+    subcategories: [
+      { name: 'Biologia', description: 'Seres vivos, evolução e fisiologia.' },
+      { name: 'Genética', description: 'DNA, hereditariedade e biotecnologia.' },
+      { name: 'Ecologia e Meio Ambiente', description: 'Ecossistemas, biodiversidade e sustentabilidade.' },
+      { name: 'Botânica', description: 'Plantas, flora e fotossíntese.' },
+      { name: 'Zoologia', description: 'Fauna, comportamento e classificação animal.' },
+      { name: 'Química', description: 'Elementos, ligações e reações químicas.' },
+      { name: 'Química Orgânica', description: 'Compostos de carbono e síntese molecular.' },
+      { name: 'Geociências', description: 'Geologia, clima, meteorologia e oceanografia.' },
+    ],
+  },
+  {
+    name: 'Ciências Humanas e Sociais',
+    description: 'História, geografia, psicologia, sociologia e arqueologia.',
+    subcategories: [
+      { name: 'História', description: 'Eventos, civilizações e transformações históricas.' },
+      { name: 'História Antiga', description: 'Antiguidade clássica e primeiras civilizações.' },
+      { name: 'História Medieval', description: 'Idade Média na Europa, Ásia e África.' },
+      { name: 'História Contemporânea', description: 'Séculos XIX, XX e XXI.' },
+      { name: 'Geografia', description: 'Território, cartografia e populações.' },
+      { name: 'Sociologia', description: 'Estruturas sociais, cultura e instituições.' },
+      { name: 'Antropologia', description: 'Diversidade cultural e origens humanas.' },
+      { name: 'Psicologia', description: 'Comportamento humano, cognição e mente.' },
+      { name: 'Arqueologia', description: 'Vestígios materiais e culturas passadas.' },
+    ],
+  },
+  {
+    name: 'Artes, Cultura e Mídia',
+    description: 'Expressões artísticas, literatura, música, cinema e comunicação.',
+    subcategories: [
+      { name: 'Artes Visuais', description: 'Pintura, escultura, desenho e design.' },
+      { name: 'Literatura', description: 'Obras literárias, gêneros e movimentos.' },
+      { name: 'Música', description: 'Teoria musical, gêneros, bandas e compositores.' },
+      { name: 'Cinema e Televisão', description: 'Filmes, séries, direção e dramaturgia.' },
+      { name: 'Teatro e Dança', description: 'Artes cênicas, coreografia e dramaturgia.' },
+      { name: 'Arquitetura', description: 'Estilos arquitetônicos, urbanismo e obras.' },
+      { name: 'Fotografia', description: 'Técnicas, história e linguagem fotográfica.' },
+      { name: 'Comunicação e Jornalismo', description: 'Mídia, imprensa e comunicação digital.' },
+    ],
+  },
+  {
+    name: 'Entretenimento, Jogos e Esportes',
+    description: 'Jogos digitais, esportes, cultura pop e lazer.',
+    subcategories: [
+      { name: 'Jogos Eletrônicos', description: 'Videogames, consoles, estúdios e gêneros.' },
+      { name: 'Jogos de Tabuleiro e RPG', description: 'Tabuleiro, cartas e interpretação de papéis.' },
+      { name: 'Esportes', description: 'Modalidades esportivas, torneios e atletas.' },
+      { name: 'Futebol', description: 'Clubes, seleções, campeonatos e história.' },
+      { name: 'Olimpíadas', description: 'Jogos Olímpicos antigos e modernos.' },
+      { name: 'Cultura Pop e Animação', description: 'Quadrinhos, mangás, animes e franquias.' },
+    ],
+  },
+  {
+    name: 'Saúde e Medicina',
+    description: 'Cuidados médicos, saúde pública, farmácia e nutrição.',
+    subcategories: [
+      { name: 'Medicina', description: 'Especialidades, diagnósticos e tratamentos.' },
+      { name: 'Saúde Pública', description: 'Prevenção, epidemiologia e sistemas de saúde.' },
+      { name: 'Farmacologia', description: 'Medicamentos, vacinas e bioquímica clínica.' },
+      { name: 'Nutrição', description: 'Alimentação, metabolismo e dietética.' },
+      { name: 'Neurociência', description: 'Sistema nervoso, cérebro e cognição.' },
+      { name: 'Enfermagem', description: 'Práticas assistenciais e cuidado em saúde.' },
+    ],
+  },
+  {
+    name: 'Direito, Política e Sociedade',
+    description: 'Legislação, sistemas políticos, cidadania e direitos humanos.',
+    subcategories: [
+      { name: 'Direito', description: 'Constitucional, civil, penal e digital.' },
+      { name: 'Política', description: 'Ideologias, partidos e administração pública.' },
+      { name: 'Relações Internacionais', description: 'Diplomacia, tratados e geopolítica.' },
+      { name: 'Direitos Humanos', description: 'Liberdades civis, garantias e convenções.' },
+      { name: 'Cidadania', description: 'Participação social e deveres cívicos.' },
+      { name: 'Movimentos Sociais', description: 'Iniciativas coletivas e causas comunitárias.' },
+    ],
+  },
+  {
+    name: 'Economia, Negócios e Trabalho',
+    description: 'Economia, finanças, gestão, comércio e indústria.',
+    subcategories: [
+      { name: 'Economia', description: 'Macroeconomia, microeconomia e mercados.' },
+      { name: 'Finanças', description: 'Investimentos, bancos e políticas monetárias.' },
+      { name: 'Administração e Gestão', description: 'Organizações, estratégia e projetos.' },
+      { name: 'Empreendedorismo', description: 'Startups, modelos de negócio e inovação.' },
+      { name: 'Comércio', description: 'Varejo, comércio eletrônico e logística.' },
+      { name: 'Indústria', description: 'Manufatura, energia e cadeias produtivas.' },
+    ],
+  },
+  {
+    name: 'Educação, Filosofia e Religião',
+    description: 'Ensino, pensamento filosófico, linguística e tradições culturais.',
+    subcategories: [
+      { name: 'Educação', description: 'Sistemas de ensino, universidades e pesquisa.' },
+      { name: 'Pedagogia', description: 'Métodos de aprendizagem e didática.' },
+      { name: 'Filosofia', description: 'Escolas filosóficas, metafísica e epistemologia.' },
+      { name: 'Lógica', description: 'Raciocínio formal, argumentos e falácias.' },
+      { name: 'Ética', description: 'Filosofia moral, bioética e ética digital.' },
+      { name: 'Religião e Mitologia', description: 'Crenças, tradições religiosas e mitos.' },
+      { name: 'Linguística e Idiomas', description: 'Línguas naturais, gramática e etimologia.' },
+    ],
+  },
+  {
+    name: 'Biografias e Personalidades',
+    description: 'Perfis biográficos de figuras relevantes da história e atualidade.',
+    subcategories: [
+      { name: 'Cientistas e Inventores', description: 'Pesquisadores e criadores de tecnologias.' },
+      { name: 'Artistas e Escritores', description: 'Pintores, músicos, cineastas e autores.' },
+      { name: 'Líderes Históricos', description: 'Estadistas, pensadores e personalidades históricas.' },
+      { name: 'Figuras Contemporâneas', description: 'Personalidades de destaque no cenário atual.' },
+    ],
+  },
+  {
+    name: 'Brasil e Lusofonia',
+    description: 'Cultura, história, geografia e idioma dos países lusófonos.',
+    subcategories: [
+      { name: 'História do Brasil', description: 'Período colonial, imperial e republicano.' },
+      { name: 'Geografia do Brasil', description: 'Biomas, regiões, rios e cidades.' },
+      { name: 'Estados do Brasil', description: 'Unidades federativas e capitais brasileiras.' },
+      { name: 'Cultura Brasileira', description: 'Manifestações culturais, culinária e folclore.' },
+      { name: 'Política Brasileira', description: 'Instituições, constituição e história política.' },
+      { name: 'Países Lusófonos', description: 'Portugal, Angola, Moçambique, Cabo Verde e outros.' },
+      { name: 'Língua Portuguesa', description: 'Ortografia, literatura e variantes da língua.' },
+    ],
+  },
+  {
+    name: 'Ecossistema WazzimaGiygg e Wikis',
+    description: 'Projetos, documentação, extensões e recursos da comunidade.',
+    subcategories: [
+      { name: 'NotMediaWiki', description: 'Recursos, arquitetura e atualizações do motor.' },
+      { name: 'MediaWiki e Extensões', description: 'Módulos, Parser, Parsoid e extensões.' },
+      { name: 'Projetos Comunitários', description: 'Iniciativas colaborativas do ecossistema.' },
+      { name: 'Documentação e Tutoriais', description: 'Guias de uso, sintaxe wikitexto e ajuda.' },
+      { name: 'Predefinições e Módulos', description: 'Templates reutilizáveis e infoboxes.' },
+    ],
+  },
+];
+
+const GENERAL_CATEGORY_META_MAP = new Map<
+  string,
+  { description?: string; parentName: string; isGroup: boolean }
+>();
+
+for (const group of GENERAL_CATEGORY_TREE) {
+  GENERAL_CATEGORY_META_MAP.set(categoryLookupKeyInternal(group.name), {
+    description: group.description,
+    parentName: '',
+    isGroup: true,
+  });
+  for (const sub of group.subcategories) {
+    GENERAL_CATEGORY_META_MAP.set(categoryLookupKeyInternal(sub.name), {
+      description: sub.description,
+      parentName: group.name,
+      isGroup: false,
+    });
+  }
+}
+
+export function isKnownGeneralCategory(rawName: string): boolean {
+  return GENERAL_CATEGORY_META_MAP.has(categoryLookupKeyInternal(rawName));
+}
+
+export function getGeneralCategoryMeta(rawName: string): {
+  description?: string;
+  parentName: string;
+  isGroup: boolean;
+} | null {
+  return GENERAL_CATEGORY_META_MAP.get(categoryLookupKeyInternal(rawName)) || null;
+}
 
 const ADMIN_CATEGORY_META_MAP = new Map<
   string,
@@ -733,12 +1079,12 @@ export function resolveArticleDisplayCategories(
 
 /**
  * Constrói o índice completo de categorias, membros e hierarquia pai/filho de toda a wiki.
- * Quando `includeAdminTaxonomy` está ativo, inclui também todas as categorias e subcategorias
- * administrativas (GEW.19.C.1324.7EA) mesmo antes de receberem páginas vinculadas.
+ * - `includeAdminTaxonomy`: inclui todas as categorias e subcategorias administrativas (GEW.19.C.1324.7EA).
+ * - `includeGeneralTaxonomy`: inclui a taxonomia enciclopédica geral de categorias e subcategorias (GEW.19.C.1323.7EA).
  */
 export function buildCategoryIndex(
   allArticles: Article[],
-  options?: { includeAdminTaxonomy?: boolean }
+  options?: { includeAdminTaxonomy?: boolean; includeGeneralTaxonomy?: boolean }
 ): Map<string, CategoryIndexEntry> {
   const index = new Map<string, CategoryIndexEntry>();
 
@@ -748,6 +1094,7 @@ export function buildCategoryIndex(
     const key = categoryLookupKey(displayName);
     if (!index.has(key)) {
       const adminMeta = getAdminCategoryMeta(displayName);
+      const generalMeta = !adminMeta ? getGeneralCategoryMeta(displayName) : null;
       index.set(key, {
         key,
         displayName,
@@ -758,14 +1105,49 @@ export function buildCategoryIndex(
         subcategoryKeys: new Set<string>(),
         parentNames: [],
         isAdministrative: Boolean(adminMeta),
-        description: adminMeta?.description,
+        description: adminMeta?.description || generalMeta?.description,
         adminHash: adminMeta?.adminHash,
       });
     }
     return index.get(key)!;
   };
 
-  // 0. Registrar taxonomia administrativa oficial quando solicitado (GEW.19.C.1324.7EA)
+  // 0a. Registrar taxonomia enciclopédica geral oficial quando solicitado (GEW.19.C.1323.7EA)
+  if (options?.includeGeneralTaxonomy) {
+    for (const group of GENERAL_CATEGORY_TREE) {
+      const groupEntry = ensureEntry(group.name);
+      for (const sub of group.subcategories) {
+        const subEntry = ensureEntry(sub.name);
+        if (groupEntry && subEntry && subEntry.key !== groupEntry.key) {
+          // Respeita mapeamentos mais específicos (ex.: Software Livre -> Software) quando presentes no mesmo grupo
+          const mapped = CATEGORY_HIERARCHY_PARENTS[subEntry.displayName];
+          const mappedEntry =
+            mapped && mapped !== group.name && mapped !== sub.name ? ensureEntry(mapped) : null;
+          const targetParent =
+            mappedEntry && mappedEntry.key !== subEntry.key && !mappedEntry.isAdministrative
+              ? mappedEntry
+              : groupEntry;
+
+          if (targetParent.key !== groupEntry.key) {
+            groupEntry.subcategoryKeys.add(targetParent.key);
+            if (
+              !targetParent.parentNames.some(p => categoryLookupKey(p) === groupEntry.key) &&
+              targetParent.displayName !== groupEntry.displayName
+            ) {
+              targetParent.parentNames.push(groupEntry.displayName);
+            }
+          }
+
+          targetParent.subcategoryKeys.add(subEntry.key);
+          if (!subEntry.parentNames.some(p => categoryLookupKey(p) === targetParent.key)) {
+            subEntry.parentNames.push(targetParent.displayName);
+          }
+        }
+      }
+    }
+  }
+
+  // 0b. Registrar taxonomia administrativa oficial quando solicitado (GEW.19.C.1324.7EA)
   if (options?.includeAdminTaxonomy) {
     const rootAdmin = ensureEntry(ADMIN_CATEGORY_SCOPE_ROOT);
     for (const group of ADMINISTRATIVE_CATEGORY_TREE) {
@@ -910,7 +1292,10 @@ export function buildFullCategoryDirectory(
   allArticles: Article[],
   options?: { includeHidden?: boolean }
 ): FullCategoryDirectory {
-  const index = buildCategoryIndex(allArticles, { includeAdminTaxonomy: true });
+  const index = buildCategoryIndex(allArticles, {
+    includeAdminTaxonomy: true,
+    includeGeneralTaxonomy: true,
+  });
   const includeHidden = Boolean(options?.includeHidden);
 
   const buildNode = (entry: CategoryIndexEntry, visited: Set<string>): CategoryDirectoryNode => {
@@ -1006,7 +1391,11 @@ export function getCategoryPageDetails(
   const categoryName = normalizeCategoryName(rawCategoryName);
   const key = categoryLookupKey(categoryName);
   const isAdmin = isAdministrativeCategory(categoryName);
-  const index = buildCategoryIndex(allArticles, { includeAdminTaxonomy: isAdmin });
+  const isGeneral = isKnownGeneralCategory(categoryName);
+  const index = buildCategoryIndex(allArticles, {
+    includeAdminTaxonomy: isAdmin,
+    includeGeneralTaxonomy: isGeneral,
+  });
   const currentEntry = index.get(key);
 
   const subcategories: CategorySubcategoryItem[] = [];

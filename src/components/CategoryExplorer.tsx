@@ -76,7 +76,11 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
   const [showHidden, setShowHidden] = useState(false);
 
   const categoryIndex = useMemo(
-    () => buildCategoryIndex(articles, { includeAdminTaxonomy: true }),
+    () =>
+      buildCategoryIndex(articles, {
+        includeAdminTaxonomy: true,
+        includeGeneralTaxonomy: true,
+      }),
     [articles]
   );
 

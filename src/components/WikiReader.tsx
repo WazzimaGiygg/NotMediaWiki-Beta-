@@ -11,6 +11,7 @@ import {
 import { hydrateJsonImageContainers } from '../services/jsonImageService';
 import { enhanceCodeBlocks } from '../utils/syntaxHighlighter';
 import { ArticleCategories } from './ArticleCategories';
+import { ArticleCategoriesSidebar } from './ArticleCategoriesSidebar';
 import { Breadcrumbs } from './Breadcrumbs';
 import { RelatedArticles } from './RelatedArticles';
 import { TableOfContents } from './TableOfContents';
@@ -1059,39 +1060,14 @@ export const WikiReader: React.FC<WikiReaderProps> = ({
         {/* Left Column: Article Directory / Quick Switcher (Hidden in Zen/Reader Mode) */}
         {!isDistractionFree && (
           <div className="no-print hidden xl:block xl:col-span-2 space-y-6">
-          {/* Quick Wiki Article Directory */}
-          <div className="border border-slate-200 dark:border-slate-800 rounded p-4 bg-white dark:bg-slate-900 text-xs">
-            <div className="font-semibold text-slate-800 dark:text-slate-200 mb-2.5 pb-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-              <span>Artigos na Malha</span>
-              {onNewArticle ? (
-                <button
-                  onClick={onNewArticle}
-                  className="text-[11px] text-blue-600 dark:text-blue-400 font-medium hover:underline flex items-center gap-0.5 cursor-pointer"
-                >
-                  + Nova Página
-                </button>
-              ) : (
-                <span className="text-[10px] text-slate-400 dark:text-slate-500 font-mono">{allArticles.length} páginas</span>
-              )}
-            </div>
-            <ul className="space-y-1">
-              {allArticles.map(a => (
-                <li key={a.slug}>
-                  <button
-                    onClick={() => onNavigate(a.slug)}
-                    className={`w-full text-left px-2 py-1.5 rounded transition-colors truncate flex items-center justify-between cursor-pointer ${
-                      a.slug === slug
-                        ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-semibold'
-                        : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-200'
-                    }`}
-                  >
-                    <span className="truncate">{a.title}</span>
-                    {a.isProtected && <Shield className="w-3 h-3 text-amber-500 shrink-0 ml-1" />}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {/* Hierarchical Categories & Subcategories Directory (replaces flat all-articles list) */}
+          <ArticleCategoriesSidebar
+            allArticles={allArticles}
+            currentSlug={slug}
+            currentCategories={effectiveCategories}
+            onNavigate={onNavigate}
+            onNewArticle={onNewArticle}
+          />
 
           {/* Related Articles Sidebar Component */}
           {isRelatedExtEnabled && (

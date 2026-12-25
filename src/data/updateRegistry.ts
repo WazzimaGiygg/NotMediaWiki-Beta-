@@ -36,6 +36,7 @@ export const WIKI_UPDATES_REGISTRY: WikiUpdateRecord[] = [
       'src/components/UpdateIdBadge.tsx',
       'src/components/WikiFooter.tsx',
       'src/components/ArticleCategories.tsx',
+      'src/components/ArticleCategoriesSidebar.tsx',
       'src/components/CategoryExplorer.tsx',
       'src/components/CategoryTreeView.tsx',
       'src/components/PageMetadataModal.tsx',
@@ -81,6 +82,7 @@ export const WIKI_UPDATES_REGISTRY: WikiUpdateRecord[] = [
     registeredAt: '25/12/2026, 13:22',
     resources: [
       'src/components/ArticleCategories.tsx',
+      'src/components/ArticleCategoriesSidebar.tsx',
       'src/components/WikiReader.tsx',
     ],
   },

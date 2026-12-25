@@ -53,7 +53,10 @@ export const CategoryTreeView: React.FC<CategoryTreeViewProps> = ({
   const [scopeFilter, setScopeFilter] = useState<TreeScopeFilter>('all');
 
   const categoryTree = useMemo(() => {
-    const index = buildCategoryIndex(articles, { includeAdminTaxonomy: true });
+    const index = buildCategoryIndex(articles, {
+      includeAdminTaxonomy: true,
+      includeGeneralTaxonomy: true,
+    });
     const allNodes = new Map<string, CategoryNode>();
 
     const getOrCreateNode = (catName: string): CategoryNode => {

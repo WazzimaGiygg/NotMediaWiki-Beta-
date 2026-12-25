@@ -9,15 +9,18 @@ import {
 import {
   ADMIN_CATEGORY_SCOPE_ROOT,
   ADMINISTRATIVE_CATEGORY_TREE,
+  GENERAL_CATEGORY_TREE,
   buildCategoryIndex,
   buildFullCategoryDirectory,
   extractInlineSubcategoryEdges,
   getAdminCategoryMeta,
   getCategoryPageDetails,
   isAdministrativeCategory,
+  isKnownGeneralCategory,
   parseCategoryTag,
 } from '../src/utils/wikiCategories';
 import { ArticleCategories } from '../src/components/ArticleCategories';
+import { ArticleCategoriesSidebar } from '../src/components/ArticleCategoriesSidebar';
 import { CategoryExplorer } from '../src/components/CategoryExplorer';
 import { CategoryTreeView } from '../src/components/CategoryTreeView';
 import { UpdatesReportModal } from '../src/components/UpdateIdBadge';
@@ -79,7 +82,7 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(removeWikitextCategory(next, 'Software Livre')).toBe('Corpo');
   });
 
-  it('GEW.19.C.1324.7EA — provides administrative categories and subcategories while preserving default index compatibility', () => {
+  it('GEW.19.C.1324.7EA — provides expanded administrative & general taxonomies while preserving default index compatibility', () => {
     const articles = [
       makeArticle({
         slug: 'Node.js',
@@ -90,17 +93,27 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
 
     const defaultIndex = buildCategoryIndex(articles);
     expect(defaultIndex.has('administracao da wiki')).toBe(false);
+    expect(defaultIndex.has('artes, cultura e midia')).toBe(false);
 
-    const adminIndex = buildCategoryIndex(articles, { includeAdminTaxonomy: true });
-    expect(adminIndex.has('administracao da wiki')).toBe(true);
-    expect(adminIndex.has('discussao e desbloqueio')).toBe(true);
-    expect(adminIndex.has('pedidos de desbloqueio')).toBe(true);
-    expect(adminIndex.has('verificacao de contas')).toBe(true);
-    expect(adminIndex.has('checkuser e auditoria de contas')).toBe(true);
+    const fullIndex = buildCategoryIndex(articles, {
+      includeAdminTaxonomy: true,
+      includeGeneralTaxonomy: true,
+    });
+    expect(fullIndex.has('administracao da wiki')).toBe(true);
+    expect(fullIndex.has('discussao e desbloqueio')).toBe(true);
+    expect(fullIndex.has('pedidos de desbloqueio')).toBe(true);
+    expect(fullIndex.has('verificacao de contas')).toBe(true);
+    expect(fullIndex.has('suporte e atendimento administrativo')).toBe(true);
+    expect(fullIndex.has('auditoria e logs do sistema')).toBe(true);
+    expect(fullIndex.has('artes, cultura e midia')).toBe(true);
+    expect(fullIndex.has('entretenimento, jogos e esportes')).toBe(true);
+    expect(fullIndex.has('saude e medicina')).toBe(true);
 
-    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(7);
+    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(9);
+    expect(GENERAL_CATEGORY_TREE.length).toBe(13);
     expect(isAdministrativeCategory('Discussão e Desbloqueio')).toBe(true);
-    expect(isAdministrativeCategory('verificacao de contas')).toBe(true);
+    expect(isAdministrativeCategory('Auditoria e Logs do Sistema')).toBe(true);
+    expect(isKnownGeneralCategory('Saúde e Medicina')).toBe(true);
     expect(isAdministrativeCategory('Botânica')).toBe(false);
 
     const meta = getAdminCategoryMeta('Pedidos de desbloqueio');
@@ -110,6 +123,7 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     const details = getCategoryPageDetails('Discussão e Desbloqueio', articles);
     expect(details.parentCategories).toContain(ADMIN_CATEGORY_SCOPE_ROOT);
     expect(details.subcategories.some(s => s.name === 'Pedidos de desbloqueio')).toBe(true);
+    expect(details.subcategories.some(s => s.name === 'Reabilitação de contas')).toBe(true);
   });
 
   it('GEW.19.C.1322.7EA — builds complete directory of categories and subcategories across all pages', () => {
@@ -127,10 +141,44 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     ];
 
     const dir = buildFullCategoryDirectory(articles);
-    expect(dir.adminParents.length).toBe(7);
-    expect(dir.generalParents.length).toBeGreaterThanOrEqual(1);
-    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(20);
+    expect(dir.adminParents.length).toBe(9);
+    expect(dir.generalParents.length).toBeGreaterThanOrEqual(13);
+    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(100);
     expect(dir.totalArticlesIndexed).toBe(2);
+  });
+
+  it('renders ArticleCategoriesSidebar with categories/subcategories instead of listing all articles at once', () => {
+    const articles = [
+      makeArticle({
+        slug: 'Artigo_Oculto_1',
+        title: 'Artigo Secreto Alfa',
+        wikitext: '[[Categoria:Ciência e Tecnologia > Software]]',
+      }),
+      makeArticle({
+        slug: 'Artigo_Oculto_2',
+        title: 'Artigo Secreto Beta',
+        wikitext: '[[Categoria:Artes, Cultura e Mídia > Música]]',
+      }),
+    ];
+
+    const html = renderToStaticMarkup(
+      <ArticleCategoriesSidebar
+        allArticles={articles}
+        currentSlug="Artigo_Oculto_1"
+        currentCategories={['Software']}
+        onNavigate={() => {}}
+      />
+    );
+
+    expect(html).toContain('article-categories-sidebar');
+    expect(html).toContain('GEW.19.C.1322.7EA');
+    expect(html).toContain('Ciência e Tecnologia');
+    expect(html).toContain('Artes, Cultura e Mídia');
+    expect(html).toContain('Discussão e Desbloqueio');
+    expect(html).toContain('Auditoria e Logs do Sistema');
+    // Articles must NOT be dumped all at once in the sidebar before expanding a category
+    expect(html).not.toContain('Artigo Secreto Alfa');
+    expect(html).not.toContain('Artigo Secreto Beta');
   });
 
   it('renders full directory, scope tabs, and Update ID badges in ArticleCategories', () => {
@@ -163,7 +211,8 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(html).toContain('Discussão e Desbloqueio');
     expect(html).toContain('Pedidos de desbloqueio');
     expect(html).toContain('Verificação de Contas');
-    expect(html).toContain('Administrativas (7)');
+    expect(html).toContain('Suporte e Atendimento Administrativo');
+    expect(html).toContain('Administrativas (9)');
   });
 
   it('renders CategoryExplorer, CategoryTreeView, and UpdatesReportModal with admin taxonomy and GEW IDs', () => {
@@ -181,6 +230,7 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(explorerHtml).toContain('GEW.19.C.1323.7EA');
     expect(explorerHtml).toContain('GEW.19.C.1324.7EA');
     expect(explorerHtml).toContain('Verificação de Contas');
+    expect(explorerHtml).toContain('Saúde e Medicina');
     expect(explorerHtml).toContain('Administrativas');
 
     const treeHtml = renderToStaticMarkup(
@@ -190,6 +240,7 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(treeHtml).toContain('GEW.19.C.1324.7EA');
     expect(treeHtml).toContain('Administração da Wiki');
     expect(treeHtml).toContain('Discussão e Desbloqueio');
+    expect(treeHtml).toContain('Entretenimento, Jogos e Esportes');
 
     const modalHtml = renderToStaticMarkup(<UpdatesReportModal isOpen onClose={() => {}} />);
     expect(modalHtml).toContain('updates-report-modal');

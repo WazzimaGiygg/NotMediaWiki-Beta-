@@ -76,7 +76,11 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
   const [categoryActionError, setCategoryActionError] = useState<string | null>(null);
 
   const categoryIndex = useMemo(
-    () => buildCategoryIndex(allArticles, { includeAdminTaxonomy: true }),
+    () =>
+      buildCategoryIndex(allArticles, {
+        includeAdminTaxonomy: true,
+        includeGeneralTaxonomy: true,
+      }),
     [allArticles]
   );
 
