@@ -4,6 +4,7 @@ import {
   Globe,
   Plus,
   Settings,
+  Shield,
   SlidersHorizontal,
   Tag,
   Trash2,
@@ -11,10 +12,12 @@ import {
 } from 'lucide-react';
 import { clientParsoid } from '../services/parsoid';
 import {
+  ADMINISTRATIVE_CATEGORY_TREE,
   categoryLookupKey,
   extractCategoriesAndSortKeys,
   normalizeCategoryName,
 } from '../utils/wikiCategories';
+import { UpdateIdBadge } from './UpdateIdBadge';
 
 export type PageMetadataTab =
   | 'categories'
@@ -82,13 +85,24 @@ export function toggleWikitextMagicWord(wikitext: string, magicWord: string, ena
 }
 
 export function addWikitextCategory(wikitext: string, category: string): string {
-  const clean = normalizeCategoryName(category);
-  if (!clean) return wikitext;
+  const raw = (category || '').trim();
+  if (!raw) return wikitext;
+  const formatted = raw.includes('>')
+    ? raw
+        .split('>')
+        .map(s => normalizeCategoryName(s))
+        .filter(Boolean)
+        .join(' > ')
+    : normalizeCategoryName(raw);
+  if (!formatted) return wikitext;
   const existing = extractWikitextMetadata(wikitext).categories;
-  const targetKey = categoryLookupKey(clean);
+  const targetLeaf = formatted.includes('>')
+    ? formatted.split('>').pop()!.trim()
+    : formatted;
+  const targetKey = categoryLookupKey(targetLeaf);
   if (existing.some(c => categoryLookupKey(c) === targetKey)) return wikitext;
   const trimmed = wikitext.trimEnd();
-  const tag = `[[Categoria:${clean}]]`;
+  const tag = `[[Categoria:${formatted}]]`;
   return trimmed ? `${trimmed}\n${tag}` : tag;
 }
 
@@ -98,7 +112,8 @@ export function removeWikitextCategory(wikitext: string, category: string): stri
   const targetKey = categoryLookupKey(clean);
   return wikitext
     .replace(/\n?\[\[\s*(?:Category|Categoria)\s*:([^\]]+)\]\]/gi, (full, inner) => {
-      return categoryLookupKey(inner) === targetKey ? '' : full;
+      const leaf = inner.split('|')[0].split('>').pop() || inner;
+      return categoryLookupKey(leaf) === targetKey ? '' : full;
     })
     .replace(/^\n+/, '')
     .trimEnd();
@@ -252,6 +267,16 @@ export const PageMetadataModal: React.FC<PageMetadataModalProps> = ({
         <div className="p-5 overflow-y-auto space-y-4 flex-1">
           {activeTab === 'categories' && (
             <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span>
+                  Use <code className="font-mono text-slate-700 dark:text-slate-200">Pai &gt; Subcategoria</code> para criar subcategorias hierárquicas.
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact />
+                  <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact />
+                </div>
+              </div>
+
               <form
                 onSubmit={e => {
                   e.preventDefault();
@@ -265,12 +290,12 @@ export const PageMetadataModal: React.FC<PageMetadataModalProps> = ({
                   type="text"
                   value={newCategory}
                   onChange={e => setNewCategory(e.target.value)}
-                  placeholder="Adicionar categoria (ex.: Enciclopédia, Software, História)"
+                  placeholder="Ex.: Software > Software Livre ou Discussão e Desbloqueio > Pedidos de desbloqueio"
                   className="flex-1 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded px-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 outline-none focus:border-blue-600"
                 />
                 <button
                   type="submit"
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-semibold flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar
@@ -289,7 +314,7 @@ export const PageMetadataModal: React.FC<PageMetadataModalProps> = ({
                       className="flex items-center justify-between gap-2 px-3 py-2 rounded border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60"
                     >
                       <span className="font-medium text-slate-800 dark:text-slate-100 truncate">
-                        [[Category:{cat}]]
+                        [[Categoria:{cat}]]
                       </span>
                       <button
                         type="button"
@@ -303,6 +328,47 @@ export const PageMetadataModal: React.FC<PageMetadataModalProps> = ({
                   ))}
                 </div>
               )}
+
+              {/* Quick-assign administrative categories & subcategories (GEW.19.C.1324.7EA) */}
+              <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-800 dark:text-indigo-300">
+                  <Shield className="w-3.5 h-3.5" />
+                  <span>Categorias e Subcategorias Administrativas (clique para vincular)</span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
+                  {ADMINISTRATIVE_CATEGORY_TREE.map(group => (
+                    <div
+                      key={group.name}
+                      className="p-2 rounded border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-1.5"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onUpdateWikitext(addWikitextCategory(wikitext, group.name))}
+                        className="font-semibold text-[11px] text-indigo-800 dark:text-indigo-300 hover:underline text-left cursor-pointer"
+                      >
+                        + {group.name}
+                      </button>
+                      <div className="flex flex-wrap gap-1">
+                        {group.subcategories.map(sub => (
+                          <button
+                            key={sub.name}
+                            type="button"
+                            title={sub.description}
+                            onClick={() =>
+                              onUpdateWikitext(
+                                addWikitextCategory(wikitext, `${group.name} > ${sub.name}`)
+                              )
+                            }
+                            className="px-1.5 py-0.5 text-[10px] rounded bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-slate-700 dark:text-slate-300 hover:border-indigo-500 hover:text-indigo-700 dark:hover:text-indigo-300 cursor-pointer"
+                          >
+                            + {sub.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </div>
           )}
 

@@ -28,7 +28,311 @@ export const CATEGORY_HIERARCHY_PARENTS: Record<string, string> = {
   'Geografia do Brasil': 'Brasil',
   'Física Quântica': 'Física',
   'Astrofísica': 'Física',
+  'História': 'Ciências Humanas',
+  'Geografia': 'Ciências Humanas',
+  'Biologia': 'Ciências da Natureza',
+  'Química': 'Ciências da Natureza',
+  'Matemática': 'Ciências Exatas',
+  'Física': 'Ciências Exatas',
+  'Tecnologia': 'Ciência e Tecnologia',
+  'Ciência da Computação': 'Ciência e Tecnologia',
+  'Computação': 'Ciência e Tecnologia',
+  'Software': 'Tecnologia',
+  // Categorias e subcategorias administrativas (GEW.19.C.1324.7EA)
+  'Discussão e Desbloqueio': 'Administração da Wiki',
+  'Pedidos de desbloqueio': 'Discussão e Desbloqueio',
+  'Revisão de bloqueios': 'Discussão e Desbloqueio',
+  'Discussões de apelação': 'Discussão e Desbloqueio',
+  'Sanções e suspensões temporárias': 'Discussão e Desbloqueio',
+  'Verificação de Contas': 'Administração da Wiki',
+  'CheckUser e auditoria de contas': 'Verificação de Contas',
+  'Contas alternativas declaradas': 'Verificação de Contas',
+  'Investigação de fantoches': 'Verificação de Contas',
+  'Bloqueios de faixa CIDR e ASN': 'Verificação de Contas',
+  'Arbitragem e Mediação': 'Administração da Wiki',
+  'Casos do Conselho de Arbitragem': 'Arbitragem e Mediação',
+  'Mediação de conflitos editoriais': 'Arbitragem e Mediação',
+  'Decisões vinculativas': 'Arbitragem e Mediação',
+  'Segurança e Anti-Vandalismo': 'Administração da Wiki',
+  'Alertas de possível vandalismo': 'Segurança e Anti-Vandalismo',
+  'Incidentes de anti-spam': 'Segurança e Anti-Vandalismo',
+  'Proteção de páginas': 'Segurança e Anti-Vandalismo',
+  'Verificação de VPN e proxy': 'Segurança e Anti-Vandalismo',
+  'Privacidade e Conformidade Legal': 'Administração da Wiki',
+  'Remoção de dados (LGPD)': 'Privacidade e Conformidade Legal',
+  'Notificações DSA e Marco Civil': 'Privacidade e Conformidade Legal',
+  'Supressão e Oversight': 'Privacidade e Conformidade Legal',
+  'Ética e biografias de pessoas vivas': 'Privacidade e Conformidade Legal',
+  'Governança e Permissões': 'Administração da Wiki',
+  'Ações de burocratas e sysops': 'Governança e Permissões',
+  'Gestão de extensões e módulos': 'Governança e Permissões',
+  'Políticas e diretrizes internas': 'Governança e Permissões',
+  'Discussões de consenso comunitário': 'Governança e Permissões',
+  'Manutenção Editorial': 'Administração da Wiki',
+  'Eliminação rápida': 'Manutenção Editorial',
+  'Fusões e redirecionamentos': 'Manutenção Editorial',
+  'Páginas sem fontes': 'Manutenção Editorial',
 };
+
+export interface AdminCategorySubDefinition {
+  name: string;
+  description: string;
+  adminHash?: string;
+}
+
+export interface AdminCategoryGroupDefinition {
+  name: string;
+  description: string;
+  adminHash?: string;
+  subcategories: AdminCategorySubDefinition[];
+}
+
+export const ADMIN_CATEGORY_SCOPE_ROOT = 'Administração da Wiki';
+
+/**
+ * Taxonomia oficial de categorias e subcategorias administrativas (GEW.19.C.1324.7EA).
+ */
+export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
+  {
+    name: 'Discussão e Desbloqueio',
+    description:
+      'Discussões, revisões e pedidos de desbloqueio de contas, IPs e faixas bloqueadas.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Pedidos de desbloqueio',
+        description: 'Fila de solicitações formais de desbloqueio enviadas por usuários.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de bloqueios',
+        description: 'Análise administrativa de bloqueios contestados ou expirados.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Discussões de apelação',
+        description: 'Registros deliberativos entre editores e administradores sobre recursos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Sanções e suspensões temporárias',
+        description: 'Acompanhamento de medidas disciplinares e restrições parciais.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Verificação de Contas',
+    description:
+      'Auditorias CheckUser, verificação de vínculos entre contas e controle de contas alternativas.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'CheckUser e auditoria de contas',
+        description: 'Consultas técnicas registradas para prevenção de abuso e evasão de bloqueio.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Contas alternativas declaradas',
+        description: 'Registro transparente de contas secundárias legítimas vinculadas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Investigação de fantoches',
+        description: 'Casos de suspeita de sockpuppet em análise pela equipe CheckUser.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Bloqueios de faixa CIDR e ASN',
+        description: 'Políticas de contenção de sub-redes e provedores abusivos.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Arbitragem e Mediação',
+    description:
+      'Processos do Conselho de Arbitragem, mediação editorial e decisões vinculativas.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Casos do Conselho de Arbitragem',
+        description: 'Dossiês em votação ou encerrados pelos árbitros da wiki.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Mediação de conflitos editoriais',
+        description: 'Tentativas formais de consenso em disputas de conteúdo.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Decisões vinculativas',
+        description: 'Deliberações finais e precedentes normativos da comunidade.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Segurança e Anti-Vandalismo',
+    description:
+      'Monitoramento de vandalismo, filtros anti-spam, proteção de páginas e verificação de VPN.',
+    adminHash: '#/antispam',
+    subcategories: [
+      {
+        name: 'Alertas de possível vandalismo',
+        description: 'Revisão de edições publicadas após ignorar o alerta preventivo.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Incidentes de anti-spam',
+        description: 'Registros bloqueados ou sinalizados pelo motor anti-spam.',
+        adminHash: '#/antispam',
+      },
+      {
+        name: 'Proteção de páginas',
+        description: 'Páginas em semiproteção, proteção total ou exclusiva de sysops.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Verificação de VPN e proxy',
+        description: 'Controles preventivos contra proxies abertos e anonimizadores.',
+        adminHash: '#/vpn',
+      },
+    ],
+  },
+  {
+    name: 'Privacidade e Conformidade Legal',
+    description:
+      'Demandas LGPD, Marco Civil da Internet, DSA/RGPD europeu e diretrizes éticas de BLP.',
+    adminHash: '#/privacidade',
+    subcategories: [
+      {
+        name: 'Remoção de dados (LGPD)',
+        description: 'Solicitações de exclusão ou anonimização de dados pessoais.',
+        adminHash: '#/direitos-lgpd',
+      },
+      {
+        name: 'Notificações DSA e Marco Civil',
+        description: 'Comunicações legais de conteúdo ilícito e decisões motivadas.',
+        adminHash: '#/dsa',
+      },
+      {
+        name: 'Supressão e Oversight',
+        description: 'Ocultação técnica de revisões com exposição indevida de dados.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Ética e biografias de pessoas vivas',
+        description: 'Revisões sensíveis sob as políticas de BLP e difamação.',
+        adminHash: '#/blp',
+      },
+    ],
+  },
+  {
+    name: 'Governança e Permissões',
+    description:
+      'Gestão administrativa de burocratas, sysops, extensões e políticas internas.',
+    adminHash: '#/burocratas',
+    subcategories: [
+      {
+        name: 'Ações de burocratas e sysops',
+        description: 'Concessão de cargos, registros globais e avisos do sistema.',
+        adminHash: '#/burocratas',
+      },
+      {
+        name: 'Gestão de extensões e módulos',
+        description: 'Configuração de extensões ativas no motor da wiki.',
+        adminHash: '#/burocratas',
+      },
+      {
+        name: 'Políticas e diretrizes internas',
+        description: 'Regras oficiais de conduta, edição e uso administrativo.',
+        adminHash: '#/transparencia',
+      },
+      {
+        name: 'Discussões de consenso comunitário',
+        description: 'Consultas e propostas estruturais em debate.',
+        adminHash: '#/burocratas',
+      },
+    ],
+  },
+  {
+    name: 'Manutenção Editorial',
+    description:
+      'Filas administrativas de higiene editorial, eliminação, fusões e verificabilidade.',
+    adminHash: '#/special/SpecialPages',
+    subcategories: [
+      {
+        name: 'Eliminação rápida',
+        description: 'Páginas propostas para remoção sumária conforme critérios.',
+      },
+      {
+        name: 'Fusões e redirecionamentos',
+        description: 'Organização de títulos duplicados e redirecionamentos.',
+      },
+      {
+        name: 'Páginas sem fontes',
+        description: 'Artigos sinalizados que precisam de referências verificáveis.',
+      },
+    ],
+  },
+];
+
+const ADMIN_CATEGORY_META_MAP = new Map<
+  string,
+  { description: string; adminHash?: string; parentName: string; isGroup: boolean }
+>();
+
+ADMIN_CATEGORY_META_MAP.set(categoryLookupKeyInternal(ADMIN_CATEGORY_SCOPE_ROOT), {
+  description:
+    'Raiz de todas as categorias e subcategorias administrativas e de uso interno (GEW.19.C.1324.7EA).',
+  adminHash: '#/admin',
+  parentName: '',
+  isGroup: true,
+});
+
+for (const group of ADMINISTRATIVE_CATEGORY_TREE) {
+  ADMIN_CATEGORY_META_MAP.set(categoryLookupKeyInternal(group.name), {
+    description: group.description,
+    adminHash: group.adminHash,
+    parentName: ADMIN_CATEGORY_SCOPE_ROOT,
+    isGroup: true,
+  });
+  for (const sub of group.subcategories) {
+    ADMIN_CATEGORY_META_MAP.set(categoryLookupKeyInternal(sub.name), {
+      description: sub.description,
+      adminHash: sub.adminHash || group.adminHash,
+      parentName: group.name,
+      isGroup: false,
+    });
+  }
+}
+
+function categoryLookupKeyInternal(raw: string): string {
+  return (raw || '')
+    .split('|')[0]
+    .trim()
+    .replace(/^:?(?:Categoria|Category):/i, '')
+    .replace(/_/g, ' ')
+    .replace(/\s+/g, ' ')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+export function isAdministrativeCategory(rawName: string): boolean {
+  const key = categoryLookupKeyInternal(rawName);
+  return ADMIN_CATEGORY_META_MAP.has(key);
+}
+
+export function getAdminCategoryMeta(rawName: string): {
+  description: string;
+  adminHash?: string;
+  parentName: string;
+  isGroup: boolean;
+} | null {
+  return ADMIN_CATEGORY_META_MAP.get(categoryLookupKeyInternal(rawName)) || null;
+}
 
 export interface ParsedCategoryTag {
   name: string;
@@ -45,6 +349,31 @@ export interface CategoryIndexEntry {
   memberMatchSources: Map<string, 'tag' | 'link' | 'both'>;
   subcategoryKeys: Set<string>;
   parentNames: string[];
+  isAdministrative?: boolean;
+  description?: string;
+  adminHash?: string;
+}
+
+export interface CategoryDirectoryNode {
+  key: string;
+  displayName: string;
+  slug: string;
+  isHidden: boolean;
+  isAdministrative: boolean;
+  description?: string;
+  adminHash?: string;
+  pageCount: number;
+  memberArticles: Article[];
+  subcategories: CategoryDirectoryNode[];
+}
+
+export interface FullCategoryDirectory {
+  allParents: CategoryDirectoryNode[];
+  generalParents: CategoryDirectoryNode[];
+  adminParents: CategoryDirectoryNode[];
+  totalCategories: number;
+  totalSubcategories: number;
+  totalArticlesIndexed: number;
 }
 
 export interface CategoryMemberPageItem {
@@ -120,19 +449,55 @@ export function buildCategorySlug(categoryName: string): string {
 }
 
 /**
- * Faz o parse do conteúdo interno de [[Categoria:Nome|ChaveDeOrdenação]].
+ * Faz o parse do conteúdo interno de [[Categoria:Nome|ChaveDeOrdenação]]
+ * ou de caminhos hierárquicos [[Categoria:Pai > Subcategoria]].
  */
 export function parseCategoryTag(rawInner: string): ParsedCategoryTag {
   const pipeIdx = (rawInner || '').indexOf('|');
-  if (pipeIdx === -1) {
-    return { name: normalizeCategoryName(rawInner) };
+  const rawPath = pipeIdx === -1 ? rawInner : rawInner.slice(0, pipeIdx);
+  const rawSort = pipeIdx === -1 ? undefined : rawInner.slice(pipeIdx + 1).trim();
+
+  if (rawPath.includes('>')) {
+    const segments = rawPath
+      .split('>')
+      .map(s => normalizeCategoryName(s))
+      .filter(Boolean);
+    if (segments.length >= 2) {
+      return {
+        name: segments[segments.length - 1],
+        sortKey: rawSort,
+      };
+    }
   }
-  const rawName = rawInner.slice(0, pipeIdx);
-  const rawSort = rawInner.slice(pipeIdx + 1);
+
   return {
-    name: normalizeCategoryName(rawName),
-    sortKey: rawSort.trim(),
+    name: normalizeCategoryName(rawPath),
+    ...(rawSort !== undefined ? { sortKey: rawSort } : {}),
   };
+}
+
+/**
+ * Extrai arestas explícitas pai -> subcategoria de tags [[Categoria:Pai > Subcategoria]] no wikitexto.
+ */
+export function extractInlineSubcategoryEdges(
+  wikitext: string
+): Array<{ parent: string; child: string }> {
+  const cleaned = stripMaskedCodeForCategoryScan(wikitext);
+  const edges: Array<{ parent: string; child: string }> = [];
+  const regex = /\[\[\s*(?:Category|Categoria)\s*:([^\]|]+)(?:\|[^\]]*)?\]\]/gi;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(cleaned)) !== null) {
+    const rawPath = match[1];
+    if (!rawPath.includes('>')) continue;
+    const segments = rawPath
+      .split('>')
+      .map(s => normalizeCategoryName(s))
+      .filter(Boolean);
+    for (let i = 0; i < segments.length - 1; i += 1) {
+      edges.push({ parent: segments[i], child: segments[i + 1] });
+    }
+  }
+  return edges;
 }
 
 /**
@@ -368,8 +733,13 @@ export function resolveArticleDisplayCategories(
 
 /**
  * Constrói o índice completo de categorias, membros e hierarquia pai/filho de toda a wiki.
+ * Quando `includeAdminTaxonomy` está ativo, inclui também todas as categorias e subcategorias
+ * administrativas (GEW.19.C.1324.7EA) mesmo antes de receberem páginas vinculadas.
  */
-export function buildCategoryIndex(allArticles: Article[]): Map<string, CategoryIndexEntry> {
+export function buildCategoryIndex(
+  allArticles: Article[],
+  options?: { includeAdminTaxonomy?: boolean }
+): Map<string, CategoryIndexEntry> {
   const index = new Map<string, CategoryIndexEntry>();
 
   const ensureEntry = (rawName: string): CategoryIndexEntry | null => {
@@ -377,6 +747,7 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
     if (!displayName) return null;
     const key = categoryLookupKey(displayName);
     if (!index.has(key)) {
+      const adminMeta = getAdminCategoryMeta(displayName);
       index.set(key, {
         key,
         displayName,
@@ -386,10 +757,36 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
         memberMatchSources: new Map<string, 'tag' | 'link' | 'both'>(),
         subcategoryKeys: new Set<string>(),
         parentNames: [],
+        isAdministrative: Boolean(adminMeta),
+        description: adminMeta?.description,
+        adminHash: adminMeta?.adminHash,
       });
     }
     return index.get(key)!;
   };
+
+  // 0. Registrar taxonomia administrativa oficial quando solicitado (GEW.19.C.1324.7EA)
+  if (options?.includeAdminTaxonomy) {
+    const rootAdmin = ensureEntry(ADMIN_CATEGORY_SCOPE_ROOT);
+    for (const group of ADMINISTRATIVE_CATEGORY_TREE) {
+      const groupEntry = ensureEntry(group.name);
+      if (rootAdmin && groupEntry && groupEntry.key !== rootAdmin.key) {
+        rootAdmin.subcategoryKeys.add(groupEntry.key);
+        if (!groupEntry.parentNames.some(p => categoryLookupKey(p) === rootAdmin.key)) {
+          groupEntry.parentNames.push(rootAdmin.displayName);
+        }
+      }
+      for (const sub of group.subcategories) {
+        const subEntry = ensureEntry(sub.name);
+        if (groupEntry && subEntry && subEntry.key !== groupEntry.key) {
+          groupEntry.subcategoryKeys.add(subEntry.key);
+          if (!subEntry.parentNames.some(p => categoryLookupKey(p) === groupEntry.key)) {
+            subEntry.parentNames.push(groupEntry.displayName);
+          }
+        }
+      }
+    }
+  }
 
   // 1. Registrar páginas explícitas do namespace 14 (Categoria: / Category:)
   for (const art of allArticles) {
@@ -405,16 +802,31 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
         entry.displayName = catBase.trim() || entry.displayName;
         entry.slug = buildCategorySlug(entry.displayName);
         entry.isHidden = isHiddenCategoryWikitext(art.wikitext);
+        if (art.summary && !entry.description) {
+          entry.description = art.summary;
+        }
       }
     }
   }
 
-  // 2. Registrar associações de artigos (via tag [[Categoria:...]], article.categories, ou link [[:Categoria:...]] no texto) e subcategorias
+  // 2. Registrar associações de artigos (tag, article.categories, link e caminho Pai > Sub)
   for (const art of allArticles) {
     const parsed = parseTitle(art.slug || art.title);
     const effectiveCats = getEffectiveArticleCategories(art);
     const linkedCats = extractCategoryLinksFromWikitext(art.wikitext || '').map(c => c.name);
+    const inlineEdges = extractInlineSubcategoryEdges(art.wikitext || '');
     const isCategoryNamespace = parsed.namespaceId === 14 || art.namespace === 14;
+
+    for (const edge of inlineEdges) {
+      const parentEntry = ensureEntry(edge.parent);
+      const childEntry = ensureEntry(edge.child);
+      if (parentEntry && childEntry && parentEntry.key !== childEntry.key) {
+        parentEntry.subcategoryKeys.add(childEntry.key);
+        if (!childEntry.parentNames.some(p => categoryLookupKey(p) === parentEntry.key)) {
+          childEntry.parentNames.push(parentEntry.displayName);
+        }
+      }
+    }
 
     if (isCategoryNamespace) {
       const catBase =
@@ -491,6 +903,100 @@ export function buildCategoryIndex(allArticles: Article[]): Map<string, Category
 }
 
 /**
+ * Monta o diretório hierárquico completo de categorias e subcategorias (gerais + administrativas)
+ * de todas as páginas e artigos (GEW.19.C.1322.7EA / GEW.19.C.1323.7EA / GEW.19.C.1324.7EA).
+ */
+export function buildFullCategoryDirectory(
+  allArticles: Article[],
+  options?: { includeHidden?: boolean }
+): FullCategoryDirectory {
+  const index = buildCategoryIndex(allArticles, { includeAdminTaxonomy: true });
+  const includeHidden = Boolean(options?.includeHidden);
+
+  const buildNode = (entry: CategoryIndexEntry, visited: Set<string>): CategoryDirectoryNode => {
+    const nextVisited = new Set(visited);
+    nextVisited.add(entry.key);
+
+    const subcategories: CategoryDirectoryNode[] = [];
+    for (const subKey of entry.subcategoryKeys) {
+      if (nextVisited.has(subKey)) continue;
+      const subEntry = index.get(subKey);
+      if (!subEntry) continue;
+      if (!includeHidden && subEntry.isHidden) continue;
+      subcategories.push(buildNode(subEntry, nextVisited));
+    }
+
+    subcategories.sort((a, b) =>
+      a.displayName.localeCompare(b.displayName, 'pt-BR', { sensitivity: 'base' })
+    );
+
+    return {
+      key: entry.key,
+      displayName: entry.displayName,
+      slug: entry.slug,
+      isHidden: entry.isHidden,
+      isAdministrative: Boolean(entry.isAdministrative),
+      description: entry.description,
+      adminHash: entry.adminHash,
+      pageCount: entry.memberArticles.length,
+      memberArticles: entry.memberArticles,
+      subcategories,
+    };
+  };
+
+  const visibleEntries = Array.from(index.values()).filter(
+    entry => includeHidden || !entry.isHidden
+  );
+  const adminRootKey = categoryLookupKey(ADMIN_CATEGORY_SCOPE_ROOT);
+
+  const generalParents = visibleEntries
+    .filter(
+      entry =>
+        !entry.isAdministrative &&
+        entry.parentNames.filter(p => index.has(categoryLookupKey(p))).length === 0
+    )
+    .map(entry => buildNode(entry, new Set()))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, 'pt-BR', { sensitivity: 'base' }));
+
+  const adminParents = visibleEntries
+    .filter(
+      entry =>
+        entry.isAdministrative &&
+        entry.key !== adminRootKey &&
+        entry.parentNames.some(p => categoryLookupKey(p) === adminRootKey)
+    )
+    .map(entry => buildNode(entry, new Set([adminRootKey])))
+    .sort((a, b) => a.displayName.localeCompare(b.displayName, 'pt-BR', { sensitivity: 'base' }));
+
+  const allParents = [...generalParents, ...adminParents];
+
+  let totalSubcategories = 0;
+  const countSubs = (nodes: CategoryDirectoryNode[]) => {
+    for (const node of nodes) {
+      totalSubcategories += node.subcategories.length;
+      countSubs(node.subcategories);
+    }
+  };
+  countSubs(allParents);
+
+  const uniqueArticleSlugs = new Set<string>();
+  for (const entry of visibleEntries) {
+    for (const art of entry.memberArticles) {
+      uniqueArticleSlugs.add(art.slug.toLowerCase());
+    }
+  }
+
+  return {
+    allParents,
+    generalParents,
+    adminParents,
+    totalCategories: allParents.length,
+    totalSubcategories,
+    totalArticlesIndexed: uniqueArticleSlugs.size,
+  };
+}
+
+/**
  * Gera todos os dados estruturados para exibir uma página Categoria:<Nome> no estilo Wikipédia.
  */
 export function getCategoryPageDetails(
@@ -499,7 +1005,8 @@ export function getCategoryPageDetails(
 ): CategoryPageDetails {
   const categoryName = normalizeCategoryName(rawCategoryName);
   const key = categoryLookupKey(categoryName);
-  const index = buildCategoryIndex(allArticles);
+  const isAdmin = isAdministrativeCategory(categoryName);
+  const index = buildCategoryIndex(allArticles, { includeAdminTaxonomy: isAdmin });
   const currentEntry = index.get(key);
 
   const subcategories: CategorySubcategoryItem[] = [];

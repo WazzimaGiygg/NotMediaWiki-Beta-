@@ -11,6 +11,7 @@ import {
   ArrowUpDown,
   Tag,
   ExternalLink,
+  Shield,
 } from 'lucide-react';
 import { Article } from '../types';
 import {
@@ -21,6 +22,7 @@ import {
   resolvePageSortKey,
 } from '../utils/wikiCategories';
 import { parseTitle } from '../utils/namespaces';
+import { UpdateIdBadge } from './UpdateIdBadge';
 
 export interface CategoryExplorerProps {
   articles: Article[];
@@ -30,6 +32,7 @@ export interface CategoryExplorerProps {
 }
 
 type CategorySortMode = 'alpha' | 'count';
+type CategoryScopeFilter = 'all' | 'general' | 'admin';
 
 function formatShortDate(iso?: string): string {
   if (!iso) return '—';
@@ -69,20 +72,28 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
   const [categoryFilter, setCategoryFilter] = useState('');
   const [articleFilter, setArticleFilter] = useState('');
   const [sortMode, setSortMode] = useState<CategorySortMode>('alpha');
+  const [scopeFilter, setScopeFilter] = useState<CategoryScopeFilter>('all');
   const [showHidden, setShowHidden] = useState(false);
 
-  const categoryIndex = useMemo(() => buildCategoryIndex(articles), [articles]);
+  const categoryIndex = useMemo(
+    () => buildCategoryIndex(articles, { includeAdminTaxonomy: true }),
+    [articles]
+  );
 
   const allCategories = useMemo(() => {
-    const entries = Array.from(categoryIndex.values()).filter(entry =>
-      showHidden ? true : !entry.isHidden
-    );
+    const entries = Array.from(categoryIndex.values()).filter(entry => {
+      if (!showHidden && entry.isHidden) return false;
+      if (scopeFilter === 'general' && entry.isAdministrative) return false;
+      if (scopeFilter === 'admin' && !entry.isAdministrative) return false;
+      return true;
+    });
 
     const normalizedQuery = categoryFilter.trim().toLowerCase();
     const matching = normalizedQuery
       ? entries.filter(
           entry =>
             entry.displayName.toLowerCase().includes(normalizedQuery) ||
+            (entry.description || '').toLowerCase().includes(normalizedQuery) ||
             entry.memberArticles.some(art =>
               (art.title || art.slug).toLowerCase().includes(normalizedQuery)
             )
@@ -96,7 +107,7 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
       }
       return a.displayName.localeCompare(b.displayName, 'pt-BR', { sensitivity: 'base' });
     });
-  }, [categoryIndex, categoryFilter, sortMode, showHidden]);
+  }, [categoryIndex, categoryFilter, sortMode, showHidden, scopeFilter]);
 
   const hiddenCount = useMemo(
     () => Array.from(categoryIndex.values()).filter(entry => entry.isHidden).length,
@@ -177,16 +188,50 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
       {/* Header */}
       <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
             <Tag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <span>Explorador de Categorias (CategoryExplorer)</span>
+            <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact />
+            <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact />
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-            Selecione uma categoria para listar todos os artigos, subcategorias e metadados associados.
+            Explore categorias e subcategorias enciclopédicas e administrativas (desbloqueio, verificação de contas e governança).
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div
+            role="tablist"
+            aria-label="Filtrar escopo das categorias"
+            className="inline-flex rounded border border-slate-200 dark:border-slate-700 overflow-hidden"
+          >
+            {(
+              [
+                { id: 'all', label: 'Todas' },
+                { id: 'general', label: 'Gerais' },
+                { id: 'admin', label: 'Administrativas' },
+              ] as Array<{ id: CategoryScopeFilter; label: string }>
+            ).map(tab => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={scopeFilter === tab.id}
+                onClick={() => setScopeFilter(tab.id)}
+                className={`px-2.5 py-1 inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors ${
+                  scopeFilter === tab.id
+                    ? tab.id === 'admin'
+                      ? 'bg-indigo-600 text-white font-semibold'
+                      : 'bg-blue-600 text-white font-semibold'
+                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'
+                }`}
+              >
+                {tab.id === 'admin' && <Shield className="w-3 h-3" />}
+                <span>{tab.label}</span>
+              </button>
+            ))}
+          </div>
+
           <span className="font-mono tabular-nums text-slate-500 dark:text-slate-400 px-2.5 py-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded">
             {allCategories.length} {allCategories.length === 1 ? 'categoria' : 'categorias'}
           </span>
@@ -263,7 +308,15 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      {isSelected ? (
+                      {entry.isAdministrative ? (
+                        <Shield
+                          className={`w-4 h-4 shrink-0 ${
+                            isSelected
+                              ? 'text-indigo-600 dark:text-indigo-400'
+                              : 'text-indigo-500/80 dark:text-indigo-400/80'
+                          }`}
+                        />
+                      ) : isSelected ? (
                         <FolderOpen className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
                       ) : (
                         <Folder className="w-4 h-4 text-slate-400 shrink-0" />
@@ -271,6 +324,11 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
                       <div className="min-w-0">
                         <div className="text-xs font-semibold truncate flex items-center gap-1.5">
                           <span className="truncate">{entry.displayName}</span>
+                          {entry.isAdministrative && (
+                            <span className="text-[10px] font-mono text-indigo-700 dark:text-indigo-300 shrink-0">
+                              Adm
+                            </span>
+                          )}
                           {entry.isHidden && (
                             <span className="text-[10px] font-mono text-amber-700 dark:text-amber-400">
                               (oculta)
@@ -331,19 +389,30 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
                     </h3>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => onNavigateArticle(selectedEntry.slug)}
-                    className="px-3 py-1.5 text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <span>Abrir página da categoria</span>
-                    <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedEntry.adminHash && (
+                      <a
+                        href={selectedEntry.adminHash}
+                        className="px-3 py-1.5 text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 rounded flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                      >
+                        <Shield className="w-3.5 h-3.5" />
+                        <span>Abrir painel adm</span>
+                      </a>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => onNavigateArticle(selectedEntry.slug)}
+                      className="px-3 py-1.5 text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800 rounded flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      <span>Abrir página da categoria</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
 
-                {selectedEntry.categoryArticle?.summary && (
+                {(selectedEntry.categoryArticle?.summary || selectedEntry.description) && (
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    {selectedEntry.categoryArticle.summary}
+                    {selectedEntry.categoryArticle?.summary || selectedEntry.description}
                   </p>
                 )}
 

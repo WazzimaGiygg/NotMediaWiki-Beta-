@@ -1,10 +1,11 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Smartphone, Monitor, Tv, Palette, Heart, ExternalLink, Download } from 'lucide-react';
 import { wrapExternalUrl } from '../utils/urlHelper';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useAppPlatformMode } from '../hooks/usePWAInstall';
 import { openPrivacyPreferencesDialog } from '../services/privacyComplianceService';
 import type { PrivacyCenterTab } from './PrivacyCenterPage';
+import { UpdatesReportModal } from './UpdateIdBadge';
 
 export type FooterDeviceMode = 'auto' | 'mobile' | 'desktop' | 'tv';
 
@@ -30,6 +31,7 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
   onOpenAppOptions,
 }) => {
   const { deviceMode: sharedDeviceMode, setDeviceMode: setSharedDeviceMode } = useAppPlatformMode();
+  const [isUpdatesModalOpen, setIsUpdatesModalOpen] = useState(false);
 
   const {
     isExtensionEnabled,
@@ -307,6 +309,15 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
               >
                 Denunciar Conteúdo
               </a>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <button
+                type="button"
+                data-testid="footer-updates-id-btn"
+                onClick={() => setIsUpdatesModalOpen(true)}
+                className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold font-mono whitespace-nowrap cursor-pointer"
+              >
+                IDs de Update (GEW)
+              </button>
             </div>
             <p
               data-testid="wiki-footer-ecosystem-description"
@@ -597,6 +608,10 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
           </div>
         </div>
       </div>
+      <UpdatesReportModal
+        isOpen={isUpdatesModalOpen}
+        onClose={() => setIsUpdatesModalOpen(false)}
+      />
     </footer>
   );
 };
