@@ -109,11 +109,98 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(fullIndex.has('entretenimento, jogos e esportes')).toBe(true);
     expect(fullIndex.has('saude e medicina')).toBe(true);
 
-    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(9);
-    expect(GENERAL_CATEGORY_TREE.length).toBe(13);
+    expect(fullIndex.has('direitos autorais e licenciamento')).toBe(true);
+    expect(fullIndex.has('gestao de midia e arquivos')).toBe(true);
+    expect(fullIndex.has('qualidade e curadoria editorial')).toBe(true);
+    expect(fullIndex.has('comunicacao e alertas do sistema')).toBe(true);
+    expect(fullIndex.has('mundo e continentes')).toBe(true);
+    expect(fullIndex.has('transportes, energia e infraestrutura')).toBe(true);
+    expect(fullIndex.has('gastronomia e culinaria')).toBe(true);
+    expect(fullIndex.has('agronegocio, meio ambiente e clima')).toBe(true);
+
+    expect(fullIndex.has('importacao, exportacao e backups')).toBe(true);
+    expect(fullIndex.has('traducao e localizacao (i18n)')).toBe(true);
+    expect(fullIndex.has('acessibilidade e inclusao')).toBe(true);
+    expect(fullIndex.has('seo, indexacao e busca')).toBe(true);
+    expect(fullIndex.has('bots, apis e automacoes')).toBe(true);
+    expect(fullIndex.has('transparencia, etica e integridade')).toBe(true);
+    expect(fullIndex.has('exploracao espacial e cosmologia')).toBe(true);
+    expect(fullIndex.has('militar, defesa e estrategia')).toBe(true);
+    expect(fullIndex.has('folclore, mitologias e tradicoes populares')).toBe(true);
+    expect(fullIndex.has('referencia, metodos e ciencia aberta')).toBe(true);
+
+    expect(fullIndex.has('patrulha e revisao de edicoes')).toBe(true);
+    expect(fullIndex.has('predefinicoes, modulos lua e interface')).toBe(true);
+    expect(fullIndex.has('namespaces, redirecionamentos e desambiguacao')).toBe(true);
+    expect(fullIndex.has('incidentes, disponibilidade e infraestrutura')).toBe(true);
+    expect(fullIndex.has('onboarding, mentoria e comunidade')).toBe(true);
+    expect(fullIndex.has('classificacao etaria e conteudo sensivel')).toBe(true);
+    expect(fullIndex.has('geologia, mineracao e recursos naturais')).toBe(true);
+    expect(fullIndex.has('engenharia de software e desenvolvimento')).toBe(true);
+    expect(fullIndex.has('telecomunicacoes, redes e protocolos')).toBe(true);
+    expect(fullIndex.has('ciencia politica, estado e administracao publica')).toBe(true);
+    expect(fullIndex.has('literatura mundial e generos literarios')).toBe(true);
+    expect(fullIndex.has('esportes individuais, aquaticos e da mente')).toBe(true);
+
+    expect(fullIndex.has('paginas de usuario e espaco pessoal')).toBe(true);
+    expect(fullIndex.has('fontes, citacoes e verificabilidade tecnica')).toBe(true);
+    expect(fullIndex.has('interwiki, dados estruturados e ontologia')).toBe(true);
+    expect(fullIndex.has('arquitetura de seguranca e controle de acesso')).toBe(true);
+    expect(fullIndex.has('preservacao historica, versoes e arquivamento')).toBe(true);
+    expect(fullIndex.has('cinema mundial, generos e producao audiovisual')).toBe(true);
+    expect(fullIndex.has('musica popular, generos e industria musical')).toBe(true);
+    expect(fullIndex.has('televisao, streaming e cultura de massa')).toBe(true);
+    expect(fullIndex.has('esportes coletivos, olimpicos e regionais')).toBe(true);
+    expect(fullIndex.has('ciencias cognitivas, linguagem e mente')).toBe(true);
+    expect(fullIndex.has('astronomia observacional e sistema solar')).toBe(true);
+    expect(fullIndex.has('antropologia cultural, etnologia e povos')).toBe(true);
+    expect(fullIndex.has('design, moda, tipografia e interiores')).toBe(true);
+    expect(fullIndex.has('organizacoes, instituicoes, empresas e premios')).toBe(true);
+
+    expect(fullIndex.has('monitoramento de spam, seo abusivo e fraude')).toBe(true);
+    expect(fullIndex.has('parcerias, instituicoes e glam')).toBe(true);
+    expect(fullIndex.has('qualidade tecnica, performance e web vitals')).toBe(true);
+    expect(fullIndex.has('politicas de uso justo, cotas e limites')).toBe(true);
+    expect(fullIndex.has('mediawiki xml, extensoes e compatibilidade')).toBe(true);
+    expect(fullIndex.has('direitos de resposta, retificacoes e ouvidoria')).toBe(true);
+    expect(fullIndex.has('historia da ciencia, descobertas e invencoes')).toBe(true);
+    expect(fullIndex.has('fisica aplicada, optica e acustica')).toBe(true);
+    expect(fullIndex.has('quimica aplicada, materiais e laboratorio')).toBe(true);
+    expect(fullIndex.has('geografia fisica, biomas e fenomenos naturais')).toBe(true);
+    expect(fullIndex.has('musica brasileira, regional e folclorica')).toBe(true);
+    expect(fullIndex.has('cidades, patrimonio arquitetonico e pontos turisticos')).toBe(true);
+
+    expect(fullIndex.has('monitoramento de guerras de edicao e conflitos')).toBe(true);
+    expect(fullIndex.has('gestao de tags, rotulos e metadados de pagina')).toBe(true);
+    expect(fullIndex.has('verificacao de identidade, selos e perfis oficiais')).toBe(true);
+    expect(fullIndex.has('conformidade regulatoria, auditorias e contratos')).toBe(true);
+    expect(fullIndex.has('gestao de conteudo multimidia e audio/video')).toBe(true);
+    expect(fullIndex.has('planejamento, roadmap e governanca de produto')).toBe(true);
+    expect(fullIndex.has('biologia molecular, celular e evolucao')).toBe(true);
+    expect(fullIndex.has('ecologia, biodiversidade e conservacao marinha')).toBe(true);
+    expect(fullIndex.has('neurociencias, comportamento animal e etologia')).toBe(true);
+    expect(fullIndex.has('direito internacional, penal, civil e constitucional')).toBe(true);
+    expect(fullIndex.has('energia, combustiveis e transicao energetica')).toBe(true);
+    expect(fullIndex.has('jornalismo, liberdade de imprensa e checagem')).toBe(true);
+
+    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(42);
+    expect(GENERAL_CATEGORY_TREE.length).toBe(70);
     expect(isAdministrativeCategory('Discussão e Desbloqueio')).toBe(true);
     expect(isAdministrativeCategory('Auditoria e Logs do Sistema')).toBe(true);
+    expect(isAdministrativeCategory('Direitos Autorais e Licenciamento')).toBe(true);
+    expect(isAdministrativeCategory('Bots, APIs e Automações')).toBe(true);
+    expect(isAdministrativeCategory('Patrulha e Revisão de Edições')).toBe(true);
+    expect(isAdministrativeCategory('Incidentes, Disponibilidade e Infraestrutura')).toBe(true);
+    expect(isAdministrativeCategory('Arquitetura de Segurança e Controle de Acesso')).toBe(true);
+    expect(isAdministrativeCategory('Parcerias, Instituições e GLAM')).toBe(true);
+    expect(isAdministrativeCategory('Conformidade Regulatória, Auditorias e Contratos')).toBe(true);
     expect(isKnownGeneralCategory('Saúde e Medicina')).toBe(true);
+    expect(isKnownGeneralCategory('Mundo e Continentes')).toBe(true);
+    expect(isKnownGeneralCategory('Exploração Espacial e Cosmologia')).toBe(true);
+    expect(isKnownGeneralCategory('Engenharia de Software e Desenvolvimento')).toBe(true);
+    expect(isKnownGeneralCategory('Cinema Mundial, Gêneros e Produção Audiovisual')).toBe(true);
+    expect(isKnownGeneralCategory('História da Ciência, Descobertas e Invenções')).toBe(true);
+    expect(isKnownGeneralCategory('Biologia Molecular, Celular e Evolução')).toBe(true);
     expect(isAdministrativeCategory('Botânica')).toBe(false);
 
     const meta = getAdminCategoryMeta('Pedidos de desbloqueio');
@@ -141,9 +228,9 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     ];
 
     const dir = buildFullCategoryDirectory(articles);
-    expect(dir.adminParents.length).toBe(9);
-    expect(dir.generalParents.length).toBeGreaterThanOrEqual(13);
-    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(100);
+    expect(dir.adminParents.length).toBe(42);
+    expect(dir.generalParents.length).toBeGreaterThanOrEqual(70);
+    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(660);
     expect(dir.totalArticlesIndexed).toBe(2);
   });
 
@@ -212,7 +299,13 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(html).toContain('Pedidos de desbloqueio');
     expect(html).toContain('Verificação de Contas');
     expect(html).toContain('Suporte e Atendimento Administrativo');
-    expect(html).toContain('Administrativas (9)');
+    expect(html).toContain('Direitos Autorais e Licenciamento');
+    expect(html).toContain('Acessibilidade e Inclusão');
+    expect(html).toContain('Patrulha e Revisão de Edições');
+    expect(html).toContain('Preservação Histórica, Versões e Arquivamento');
+    expect(html).toContain('Direitos de Resposta, Retificações e Ouvidoria');
+    expect(html).toContain('Planejamento, Roadmap e Governança de Produto');
+    expect(html).toContain('Administrativas (42)');
   });
 
   it('renders CategoryExplorer, CategoryTreeView, and UpdatesReportModal with admin taxonomy and GEW IDs', () => {

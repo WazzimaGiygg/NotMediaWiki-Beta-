@@ -1,39 +1,83 @@
 # NotMediaWiki — Projetos WazzimaGiygg
 
-> Enciclopédia colaborativa moderna inspirada no ecossistema Wikimedia/MediaWiki, construída com **React 19**, **Vite**, **Tailwind CSS v4**, **Express + TypeScript**, **Parser Parsoid AST** e **Firebase (Auth, Firestore e FCM)**.
+> Enciclopédia colaborativa full-stack inspirada no ecossistema Wikimedia/MediaWiki, construída com **React 19**, **Vite 8**, **Tailwind CSS v4**, **Express + TypeScript**, **Parser Parsoid AST** e **Firebase (Auth, Firestore e FCM)**.
 
 ---
 
 ## 📋 Visão Geral
 
-O **NotMediaWiki** (`core.wazzimagiygg.com`) converte conceitos centrais da arquitetura MediaWiki para uma aplicação full-stack em TypeScript com sincronização em tempo real via Cloud Firestore, editor visual/Wikitexto completo, histórico imutável de revisões e controles de governança administrativa.
+O **NotMediaWiki** (`core.wazzimagiygg.com`) converte a arquitetura MediaWiki para uma aplicação moderna em TypeScript com sincronização em tempo real via Cloud Firestore, editor dual (Visual + Wikitexto), editor integrado de imagens JSON com redimensionamento, player de vídeo do YouTube, **112 categorias principais e 716 subcategorias** (gerais e administrativas), extensões de segurança (anti-vandalismo, memória, anti-spam, anti-chatbot, geo-bloqueio e CheckUser), registro oficial de IDs de Update (GEW) e governança administrativa completa.
 
-### Principais Funcionalidades
+---
 
-#### 📝 Leitura, Escrita e Formatação MediaWiki
-- **Editor Dual (`WikiEditor` + `RichFormattedEditor`):** Alternância fluida entre edição **Visual** e **Código-fonte (Wikitexto)** com rascunho automático (`draftService`), localizar/substituir (`Ctrl+F`) e desfazer/refazer (`Ctrl+Z` / `Ctrl+Y`).
-- **Hierarquia, Ênfase e Blocos Inseríveis:** Suporte a título da página (`Ctrl+1`), cabeçalho e subtítulos (`Ctrl+2` a `Ctrl+6`), parágrafo (`Ctrl+0`), pré-formatado (`Ctrl+7`), citação (`Ctrl+8`), negrito/itálico/sublinhado/tachado/código/sobrescrito/subscrito, links internos/externos (`Ctrl+K`), citações (`<ref>` / `<references />`), tabelas, galerias, predefinições, comentários (`Ctrl+Alt+M`), assinatura, bloco de código (PrismJS), hieróglifos, partitura, fórmulas química e matemática (estilo LaTeX), mapas e gráficos.
-- **Menu de Caracteres Especiais (`SpecialCharactersMenu`):** Inserção na posição exata do cursor no `WikiEditor`, organizado em grupos (Usados recentemente, Símbolos, Latino / Latino estendido, AFI/IPA, Grego, Cirílico, Árabe, Hebraico, Devanágari, entre outros sistemas de escrita).
-- **Parser Parsoid AST (`server/services/parsoid.ts` & `src/services/parsoid.ts`):** Conversão de Wikitexto e sintaxe Wikidot para HTML5 semântico com sanitização estrita anti-XSS (`sanitize-html`), geração automática de sumário (TOC), infoboxes (`Infobox`, `Infobox Software`, `Infobox Usuário`), notas de rodapé e metadados semânticos.
-- **Exportação e Leitura:** Modo leitura imersivo (Zen Mode), alinhamento configurável, temas claro/escuro e exportação para PDF (`html2pdf.js` / impressão).
+## 🧩 Registro de Atualizações (GEW)
 
-#### 🗂️ Categorias, Páginas Especiais e Mudanças Recentes
-- **Páginas de Categorias (`Categoria:...` / Namespace 14 — `CategoryPageView`):** Listagem automática em **ordem alfabética (`A–Z`, `pt-BR`)** de todas as subcategorias e páginas associadas, incluindo tanto artigos marcados com tag (`[[Categoria:...]]` / `[[Category:...]]` / campo `categories`) quanto artigos que citam o link da categoria no corpo do texto (`[[:Categoria:...]]`, `{{#categorytree:...}}` ou links HTML/Markdown), com atualização em tempo real via Firestore.
-- **Explorador de Categorias (`CategoryExplorer`) & Árvore (`CategoryTreeView`):** Navegação master-detail por todas as categorias existentes, busca interna, contagem de artigos e visualização hierárquica de categorias-mãe e subcategorias.
-- **Mudanças Recentes (`RecentChangesPage`):** Fluxo dedicado (`#/mudancas-recentes` / `Especial:MudancasRecentes`) com filtros por tipo de evento, namespace, usuário e atualização em tempo real via EventStreams (SSE) e Firestore.
-- **Central de Páginas Especiais (`SpecialPagesHub`):** Índice unificado para *Todas as páginas*, *Mudanças recentes*, *Explorador de categorias*, *Árvore de categorias*, *Predefinições*, *Dados semânticos*, *Páginas afluentes*, *Contribuições*, *Páginas vigiadas*, *Artigo aleatório* e *Importação/Exportação XML*.
-- **Páginas de Usuário e Contribuições (`UserPageView` & `UserDirectory`):** Perfis com userboxes, página de discussão pública e aba dedicada de **Contribuições** listando edições e criações do usuário.
+A plataforma mantém rastreabilidade oficial dos updates em `src/data/updateRegistry.ts`, exibida por selos (`UpdateIdBadge`) nos componentes afetados e no modal **IDs de Update (GEW)** (`UpdatesReportModal`) acessível pelo rodapé (`WikiFooter`):
 
-#### 🛡️ Segurança, Anti-Chatbot e Governança
-- **Extensão Anti-Chatbot (`ChatbotBlocker`):** Middleware Express (`server/middleware/chatbotBlocker.ts`), guarda de cliente (`src/utils/chatbotGuard.ts`) e `/robots.txt` dinâmico para impedir que crawlers e fetchers de chatbots/IA abram links do Wiki-site, com modos configuráveis pelos Burocratas.
-- **Blindagem HTTP e Framing:** `helmet`, `express-rate-limit`, proteção de arquivos sensíveis (`firestore.rules`, `.env`, configurações internas), cabeçalhos `X-Robots-Tag` / meta `noai` e `Content-Security-Policy` (`frame-ancestors`) compatível com Google AI Studio.
-- **CentralAuth & Governança (`BureaucratPage`, `DevAdminDashboard`, `admin/*`):** Controle de acesso baseado em papéis (`reader`, `editor`, `moderator`, `sysop`, `bureaucrat`, `bot`), gestão de extensões (`ExtensionsManager`), domínios permitidos (`AllowedDomainsManager`), conselho de arbitragem (ArbCom), CheckUser, detecção de VPN, recursos de desbloqueio e conformidade LGPD/Marco Civil.
-- **Auditoria e Revisões:** Histórico de versões com hash SHA-256, cálculo de diff (algoritmo de Myers) e reversão (*rollback*).
+| ID do Update | Escopo Principal |
+|---|---|
+| `GEW.19.C.132458.7EA` | Exibição e rastreamento do ID do Update nos recursos implementados e corrigidos |
+| `GEW.19.C.1324.7EA` | Taxonomia oficial de categorias e subcategorias administrativas (desbloqueio, verificação de contas, governança, auditoria e mais) |
+| `GEW.19.C.1323.7EA` | Estrutura hierárquica de categorias e subcategorias enciclopédicas (suporte a `Pai > Subcategoria`) |
+| `GEW.19.C.1322.7EA` | Lista hierárquica recolhida de categorias e subcategorias de todas as páginas e artigos diretamente na aba **Artigo** |
 
-#### 🤖 Bots, IA e Notificações em Tempo Real
-- **Motor de Bots (`BotEngine` & `BotExecutionService`):** Automação para verificação de citações (com integração server-side `@google/genai` usando `gemini-4-hydrogen` e fallback heurístico), detecção de vandalismo com reversão automática, auditoria LGPD e verificação de links.
-- **Busca Fundamentada:** Pesquisa com *Google Search Grounding* no endpoint `/api/v1/search/grounded` quando `GEMINI_API_KEY` está configurada no servidor.
-- **Watchlist, Chat Direto e PWA:** Assinatura de páginas vigiadas com notificações Web Push (FCM), chat direto em tempo real entre editores, suporte offline com Service Worker e instalação como PWA.
+---
+
+## ✨ Todas as Funcionalidades
+
+### 📝 Leitura, Escrita e Formatação MediaWiki
+- **Editor Dual (`WikiEditor` + `RichFormattedEditor`):** Alternância fluida entre edição **Visual** e **Código-fonte (Wikitexto)** com rascunho automático (`draftService`), localizar/substituir (`Ctrl+F`), desfazer/refazer (`Ctrl+Z` / `Ctrl+Y`), aviso de pré-visualização e proteção contra perda de alterações.
+- **Hierarquia, Ênfase e Blocos Inseríveis:** Suporte a título (`Ctrl+1`), cabeçalho e subtítulos (`Ctrl+2` a `Ctrl+6`), parágrafo (`Ctrl+0`), pré-formatado (`Ctrl+7`), citação (`Ctrl+8`), negrito, itálico, sublinhado, tachado, código, sobrescrito, subscrito, links internos/externos (`Ctrl+K`), tabelas, galerias, predefinições, comentários (`Ctrl+Alt+M`), assinatura, blocos de código com cópia e destaque (PrismJS), hieróglifos, partitura, fórmulas química e matemática (estilo LaTeX), mapas e gráficos.
+- **Predefinição de Player do YouTube (`youtubeEmbed.ts`):** Inserção simplificada de URLs do YouTube nos artigos para renderizar o player incorporado de forma segura e responsiva.
+- **Gerenciador de Referências e Notas (`ReferenceManagerModal` & `ArticleFootnotes`):** Criação, organização e validação de citações `<ref>` / `<references />` e notas de rodapé.
+- **Menu de Caracteres Especiais (`SpecialCharactersMenu`):** Inserção na posição exata do cursor no `WikiEditor`, organizado em grupos (Usados recentemente, Símbolos, Latino/Latino estendido, AFI/IPA, Grego, Cirílico, Árabe, Hebraico, Devanágari e outros sistemas de escrita).
+- **Predefinições, Infoboxes e Depuração:**
+  - Motor de predefinições (`templateEngine.ts`) e catálogo gerenciável (`TemplateManagerModal`, `TemplateManagementPanel`, `DevAdminTemplatesManager`).
+  - Infoboxes enciclopédicas e administrativas (`Infobox`, `Infobox Software`, `Infobox Usuário`, `InfoboxTutorialPanel`).
+  - Inspetor de depuração com destaque (`TemplateDebugInspector`) e assistente de correção automática (`TemplateFixAssistantPanel`).
+- **Parser Parsoid AST (`server/services/parsoid.ts` & `src/services/parsoid.ts`):** Conversão de Wikitexto e sintaxe Wikidot (`wikidotSyntax.ts`) para HTML5 semântico com sanitização estrita anti-XSS (`sanitize-html`), geração automática de sumário (`TableOfContents`), metadados semânticos (`SemanticFactbox`) e categorias.
+- **Experiência de Leitura (`WikiReader` & `ArticleViewer`):** Modo leitura imersivo (Zen Mode), alinhamento de texto configurável, temas claro/escuro (`ThemeSelectorModal`), breadcrumbs semânticos (`Breadcrumbs`), artigos relacionados (`RelatedArticles`) e exportação para PDF (`html2pdf.js` / `printPdfExporter.ts` / `pdfDownloader.ts`).
+
+### 🎨 Editor de Imagens JSON, Mídia e Estúdio Visual
+- **Editor de Imagens JSON (`JsonImageEditor` & `jsonImageService.ts` / `paintProject.ts`):** Aplicativo integrado para criação e edição de imagens no formato JSON exportável/importável, com suporte a **anexação no banco de dados (Firestore `wiki_image_assets`)**, reutilização direta em artigos/páginas, download (`jsonImageDownload.ts`) e **opção de redimensionamento da imagem**.
+- **Upload de Arquivos (`FileUploadPanel` & `fileUploadService.ts`):** Envio, validação e gerenciamento de arquivos e mídias anexas (`uploaded_files`).
+- **Estúdio de Vídeo/GIF Promocional (`PromoVideoStudio`, `promoVideoEngine.ts`, `gifEncoder.ts`):** Geração de prévias animadas e exportação em GIF/vídeo promocional diretamente no navegador.
+
+### 🗂️ Categorias, Subcategorias, Importação e Páginas Especiais
+- **Taxonomia Completa e Expansível (`src/utils/wikiCategories.ts`):**
+  - **112 categorias principais** e **716 subcategorias** organizadas em árvore:
+    - **42 grupos administrativos** (**245 subcategorias**): *Discussão e Desbloqueio*, *Verificação de Contas*, *Arbitragem e Mediação*, *Segurança e Anti-Vandalismo*, *Privacidade e Conformidade Legal*, *Governança e Permissões*, *Manutenção Editorial*, *Suporte e Atendimento Administrativo*, *Auditoria e Logs do Sistema*, *Direitos Autorais e Licenciamento*, *Gestão de Mídia e Arquivos*, *Qualidade e Curadoria Editorial*, *Comunicação e Alertas do Sistema*, *Importação, Exportação e Backups*, *Tradução e Localização (i18n)*, *Acessibilidade e Inclusão*, *SEO, Indexação e Busca*, *Bots, APIs e Automações*, *Transparência, Ética e Integridade*, *Patrulha e Revisão de Edições*, *Predefinições, Módulos Lua e Interface*, *Namespaces, Redirecionamentos e Desambiguação*, *Incidentes, Disponibilidade e Infraestrutura*, *Onboarding, Mentoria e Comunidade*, *Classificação Etária e Conteúdo Sensível*, *Páginas de Usuário e Espaço Pessoal*, *Fontes, Citações e Verificabilidade Técnica*, *Interwiki, Dados Estruturados e Ontologia*, *Arquitetura de Segurança e Controle de Acesso*, *Preservação Histórica, Versões e Arquivamento*, *Monitoramento de Spam, SEO Abusivo e Fraude*, *Parcerias, Instituições e GLAM*, *Qualidade Técnica, Performance e Web Vitals*, *Políticas de Uso Justo, Cotas e Limites*, *MediaWiki XML, Extensões e Compatibilidade*, *Direitos de Resposta, Retificações e Ouvidoria*, *Monitoramento de Guerras de Edição e Conflitos*, *Gestão de Tags, Rótulos e Metadados de Página*, *Verificação de Identidade, Selos e Perfis Oficiais*, *Conformidade Regulatória, Auditorias e Contratos*, *Gestão de Conteúdo Multimídia e Áudio/Vídeo* e *Planejamento, Roadmap e Governança de Produto*.
+    - **70 grupos enciclopédicos gerais** (**471 subcategorias**): abrangendo Ciência e Tecnologia, Ciências Exatas, Ciências da Natureza, Ciências Humanas e Sociais, Artes/Cultura e Mídia, Entretenimento/Jogos e Esportes, Saúde e Medicina, Direito/Política e Sociedade, Economia/Negócios e Trabalho, Educação/Filosofia e Religião, Biografias, Brasil e Lusofonia, Ecossistema WazzimaGiygg e Wikis, Mundo e Continentes, Transportes/Energia e Infraestrutura, Gastronomia, Agronegócio/Meio Ambiente e Clima, Cotidiano e Cultura Digital, Matemática Aplicada e Dados, Linguística e Informação, História Mundial, Exploração Espacial, Militar/Defesa e Estratégia, Arquitetura/Engenharia e Materiais, Psicologia e Comportamento, Ciências Biológicas Aplicadas e Veterinária, Finanças Pessoais e Direito Empresarial, Folclore e Mitologias, Indústria Criativa e Games, Sociedade/Demografia e Urbanismo, Referência/Métodos e Ciência Aberta, Geologia e Mineração, Engenharia de Software, Telecomunicações e Redes, Ciência Política e Estado, Comércio Internacional e Logística, Biomedicina e Diagnósticos, Ciências Agrárias e Pesca, Artes Cênicas e Música Clássica, Literatura Mundial, Esportes Individuais/Aquáticos e da Mente, Cinema Mundial, Música Popular, Televisão e Streaming, Esportes Coletivos e Paradesporto, Ciências Cognitivas, Astronomia Observacional, Antropologia Cultural, Design/Moda/Tipografia, Organizações e Prêmios, História da Ciência, Física Aplicada, Química Aplicada, Geografia Física e Biomas, História das Américas, História da Europa/Ásia/África e Oriente Médio, Música Brasileira Regional, Saúde Preventiva e Educação Física, Trabalho/Profissões e Carreiras, Cidades e Patrimônio Arquitetônico, Biologia Molecular e Evolução, Ecologia e Conservação Marinha, Neurociências e Etologia, Direito Internacional/Penal/Civil e Constitucional, Religiões do Mundo, Arqueologia e Pré-História, Energia e Transição Energética, Matemática Discreta e Computabilidade, Jornalismo e Checagem de Fatos e Educação Básica/Superior e Tecnologias Educacionais.
+- **Barra Lateral de Categorias na Aba Artigo (`ArticleCategoriesSidebar`):** Em vez de exibir todos os artigos soltos de uma vez, lista todas as categorias e subcategorias **recolhidas por padrão**, com filtros de escopo (`Todas`, `Gerais`, `Adm`), busca rápida e expansão progressiva até os artigos.
+- **Diretório Completo no Rodapé do Artigo (`ArticleCategories`):** Barra `#catlinks` ao estilo Wikipédia + diretório pesquisável com abas `Todas`, `Enciclopédicas` e `Administrativas` e selos GEW.
+- **Explorador (`CategoryExplorer`), Árvore (`CategoryTreeView`) e Páginas `Categoria:` (`CategoryPageView`):** Navegação master-detail, links para painéis administrativos correspondentes e listagem alfabética automática (`A–Z`, `pt-BR`) tanto por tags `[[Categoria:...]]` quanto por links internos no texto.
+- **Seletor de Metadados (`PageMetadataModal`):** Atribuição rápida a partir das árvores geral e administrativa com suporte à sintaxe `Pai > Subcategoria`.
+- **Importação e Dumps XML (`ImportPage`, `WikiArticleImporter`, `wikiXmlDump.ts`):** Importação em lote via XML, URL externa e tendências da internet (`/api/v1/import/*`), além de exportação estruturada.
+- **Mudanças Recentes (`RecentChangesPage`), Portais (`PortalView`) e Páginas Especiais (`SpecialPagesHub`):** Índice central com *Todas as páginas*, *Mudanças recentes*, *Explorador/Árvore de categorias*, *Predefinições*, *Dados semânticos*, *Páginas afluentes*, *Contribuições*, *Páginas vigiadas*, *Artigo aleatório*, *Busca global* (`WikiGlobalSearchBar`) e exploradores de arquivos estilo árvore (`UnifiedRootExplorer`, `ArticlesFileExplorer`, `RecentChangesFileExplorer`, `SpecialPagesFileExplorer`, `UsersFileExplorer`, `UserPageFileExplorer`).
+
+### 👥 Usuários, Comunidade, Autenticação e Gamificação
+- **Perfis e Contribuições (`UserPageView` & `UserDirectory`):** Páginas pessoais com userboxes, mural de discussão pública (com avisos automáticos via `authorTalkWarningService.ts`) e histórico de contribuições.
+- **Autenticação Segura e 2FA (`GoogleOneTapPopup`, `GoogleAuthenticatorModal`, `totp.ts`):** Login com Firebase Auth, autenticação em dois fatores (TOTP com QR Code) e desafio interativo (`MarioRecaptchaModal`).
+- **Chat Direto e Notificações (`ChatDrawer`, `FcmTopicSubscriptions`, `RealtimeUpdateToast`):** Mensagens diretas em tempo real, páginas vigiadas com notificações Web Push (FCM) e alertas de atualização ao vivo.
+- **Engajamento e Feedback (`DailyChecklistModal`, `ChecklistGamificationAdmin`, `ArticleRatingWidget`, `ArticleFeedbackWidget`, `WikiReportModal`):** Checklist diário gamificado com pontos mensais, avaliação de artigos, feedback de leitores e geração de relatórios (`reportGenerator.ts`).
+- **Avisos Globais e Tela Inicial (`GlobalSiteNoticeBanner`, `SiteNoticesManager`, `HomeScreen`, `MobileAppNavBar`, `WikidiotaParodyBanner`, `MaintenanceScreen`, `OfflineIndicator`, `AppInstallModal`):** Comunicados institucionais no topo, barra de navegação mobile, tela de manutenção, suporte offline e instalação como PWA.
+
+### 🛡️ Segurança, Anti-Vandalismo, Memória e Governança
+- **Alerta de Possível Vandalismo (`vandalismAlertExtension.ts` & `/api/v1/security/vandalism-alert`):** Analisa edições em tempo real antes de salvar e alerta o usuário; se o editor optar por ignorar o aviso, a edição recebe automaticamente a **predefinição de possível vandalismo** e a **central dos administradores é notificada**.
+- **Guardião de Memória (`memoryGuardExtension.ts` & `/api/v1/security/memory-guard`):** Extensão para prevenir sobrecarga de memória no Wiki-site, com monitoramento em tempo real e rotina de limpeza/expurgo (`/api/v1/security/memory-guard/purge`).
+- **Extensão Anti-Chatbot (`chatbotBlockerExtension.ts`, `chatbotGuard.ts`, `server/middleware/chatbotBlocker.ts`):** Bloqueia crawlers e fetchers de chatbots/IA com `/robots.txt` dinâmico, cabeçalhos `X-Robots-Tag` / `noai` e política configurável pelos Burocratas.
+- **Motor Anti-Spam (`antiSpamEngine.ts`, `AntiSpamDashboard`):** Detecção de spam, registro de incidentes (`spam_incidents`) e bloqueio preventivo.
+- **Geo-Bloqueio e Detecção de VPN (`geoIpBlocker.ts`, `GeoBlockedScreen`, `vpnDetector.ts`, `VpnAdminChecker`):** Controle de acesso por geolocalização IP e monitoramento de proxies/VPNs.
+- **CheckUser e Vínculos de Contas (`CheckUserVerification`, `accountLinkEvaluator.ts`):** Auditoria técnica de contas, telemetria, avaliação de contas alternativas/fantoches, bloqueios de faixa CIDR/ASN e logs de verificação.
+- **Blindagem HTTP e Framing (`frameGuard.ts`, `helmet`, `express-rate-limit`):** Proteção contra arquivos sensíveis, limitação de taxa e `Content-Security-Policy` (`frame-ancestors`) compatível com o ambiente de preview.
+- **CentralAuth, Burocratas e Painel DevAdmin (`BureaucratPage`, `UserManagement`, `DevAdminDashboard`, `ExtensionsManager`, `AllowedDomainsManager`, `SystemLogs`, `MeshTopology`, `MigrationExplorer`, `ApiWorkbench`):** Gestão de papéis (`reader`, `editor`, `moderator`, `sysop`, `bureaucrat`, `bot`), ativação/desativação de extensões (`ExtensionsContext`), domínios permitidos, topologia de serviços, migração PHP→Node e console de APIs.
+- **Conselhos, Desbloqueio e Conformidade Legal (`ArbitrationCouncil`, `BlpEthicsCouncil`, `UnblockEvaluation`, `AdminLgpdDashboard`, `DataRemovalRequests`, `LgpdMarcoCivilRules`, `PrivacyCenterPage`, `PrivacyConsentBanner`, `RegulatoryDecisionNotice`, `EmergencyContact`):** Arbitragem (ArbCom), ética em biografias de pessoas vivas (BLP), pedidos de desbloqueio, requisições LGPD/DSA/Marco Civil, avisos regulatórios e contato de emergência.
+- **Auditoria e Revisões (`ArticleHistory`, `HistoryDiff`, `DiffLookupInput`, `diffHelper.ts`):** Histórico imutável SHA-256, cálculo de diff (Myers) e reversão (*rollback*).
+
+### 🤖 Bots, IA Server-Side e Tempo Real
+- **Motor e Gerenciador de Bots (`BotEngine`, `BotExecutionService`, `BotManagementView`, `BotAgentManager`, `autoBotLoginService.ts`):** Automação de verificação de citações (com `@google/genai` server-side e fallback heurístico), reversão automática de vandalismo, varreduras agendadas, auditoria LGPD e verificação de links.
+- **Busca Fundamentada (`/api/v1/search/grounded`):** Pesquisa com *Google Search Grounding* quando `GEMINI_API_KEY` está configurada no servidor.
+- **EventStreams (SSE) e PWA:** Transmissão em tempo real de mudanças recentes (`EventStreamViewer`), registro de Service Worker (`serviceWorkerRegistration.ts`) e suporte offline.
 
 ---
 
@@ -41,25 +85,26 @@ O **NotMediaWiki** (`core.wazzimagiygg.com`) converte conceitos centrais da arqu
 
 ```text
 ├── api/                    # Entrada serverless (Vercel)
-├── public/                 # Manifesto PWA, Service Worker e assets públicos
+├── public/                 # Manifesto PWA, Service Worker, logo, robots.txt e assets públicos
 ├── server/                 # Backend Express + TypeScript
-│   ├── app.ts              # Configuração Express, Helmet, CORS, Rate Limit, /robots.txt, /sitemap.xml
+│   ├── app.ts              # Express, Helmet, CORS, Rate Limit, /robots.txt, /sitemap.xml, /health
 │   ├── gateway.ts          # API Gateway (/api/v1/*)
-│   ├── firebaseAdmin.ts    # Inicialização Firebase Admin SDK
-│   ├── middleware/         # Autenticação JWT (auth.ts) e bloqueio de chatbots (chatbotBlocker.ts)
-│   ├── services/           # Content, Parsoid, Revisions, CirrusSearch, EventStreams (SSE), Auth, BotEngine, Telemetry, Gemini
+│   ├── firebaseAdmin.ts    # Firebase Admin SDK
+│   ├── middleware/         # Autenticação JWT (auth.ts) e anti-chatbot (chatbotBlocker.ts)
+│   ├── services/           # actionApi, articleImporter, auth, botEngine, content, events, geminiClient, parsoid, revisions, search, telemetry
 │   └── validation/         # Schemas Zod para validação de entrada
 ├── src/                    # Frontend React 19 + TypeScript + Tailwind CSS v4
-│   ├── components/         # Componentes de leitura, edição, categorias, usuários, chat e administração
+│   ├── components/         # 85 componentes (leitura, edição, categorias, imagem JSON, usuários, chat, etc.)
+│   │   └── admin/          # 20 painéis administrativos (LGPD, Anti-Spam, ArbCom, BLP, CheckUser, VPN, Bots, etc.)
 │   ├── context/            # Contextos globais (ExtensionsContext, LgpdRequestsContext)
-│   ├── data/               # Artigos iniciais, predefinições e dados padrão
-│   ├── extensions/         # Definições de extensões em tempo de execução
+│   ├── data/               # Registro GEW (updateRegistry.ts), artigos iniciais e predefinições
+│   ├── extensions/         # 21 módulos de extensões em tempo de execução + bots/
 │   ├── hooks/              # Hooks customizados (ex.: usePWAInstall)
-│   ├── services/           # Parsoid cliente, drafts, notificações, hooks e bots
-│   ├── utils/              # Categorias, namespaces, parser semântico, SEO, diff, exportação PDF, guardas
+│   ├── services/           # 23 serviços (Parsoid, drafts, jsonImage, notificações, 2FA, recaptcha, catálogos)
+│   ├── utils/              # 38 utilitários (wikiCategories, youtubeEmbed, paintProject, diff, SEO, guardas, PDF, GIF)
 │   ├── api.ts              # Cliente HTTP para o API Gateway e integração Firestore
 │   └── firebase.ts         # SDK Firebase Web (Auth, Firestore, FCM)
-├── tests/                  # Suíte de testes automatizados (Vitest + Supertest)
+├── tests/                  # 65 arquivos de teste automatizados (Vitest + Supertest)
 ├── server.ts               # Bootstrap unificado (Express + Vite middlewares em dev / estático em prod)
 ├── firebase-blueprint.json # Contrato das entidades e coleções do Firestore
 └── firestore.rules         # Regras de segurança Zero-Trust ABAC do Cloud Firestore
@@ -71,18 +116,19 @@ O **NotMediaWiki** (`core.wazzimagiygg.com`) converte conceitos centrais da arqu
 
 | Domínio | Rotas Principais | Descrição |
 |---|---|---|
-| **Conteúdo** | `GET /content/articles`, `GET /content/articles/:slug`, `GET /content/articles/:slug/rendered`, `GET /content/random`, `POST /content/articles`, `POST /content/articles/:slug/rollback` | Leitura, renderização, criação/edição autenticada e reversão de artigos |
+| **Conteúdo** | `GET /content/articles`, `GET /content/articles/:slug`, `GET /content/articles/:slug/rendered`, `GET /content/random`, `GET /content/stats`, `POST /content/articles`, `POST /content/articles/:slug/rollback` | Leitura, estatísticas, renderização, criação/edição autenticada e reversão de artigos |
 | **Parsoid** | `POST /parsoid/parse`, `POST /parsoid/tokenize` | Conversão Wikitexto → HTML5 sanitizado, TOC e categorias |
-| **Revisões** | `GET /revisions/article/:slug`, `GET /revisions/:revId`, `GET /revisions/diff/:fromRevId/:toRevId` | Histórico imutável SHA-256 e diff linha a linha |
+| **Revisões** | `GET /revisions/recent`, `GET /revisions/article/:slug`, `GET /revisions/:revId`, `GET /revisions/diff/:fromRevId/:toRevId` | Histórico imutável SHA-256 e diff linha a linha |
 | **Busca** | `GET /search/query`, `GET /search/suggest`, `POST /search/grounded` | Busca por texto/namespace, autocomplete e busca fundamentada (Gemini) |
 | **Eventos (SSE)** | `GET /events/stream`, `GET /events/history` | Transmissão em tempo real de mudanças recentes via Server-Sent Events |
-| **Autenticação** | `GET /auth/users`, `GET /auth/me`, `POST /auth/users`, `PUT /auth/users/:userId`, `POST /auth/users/upsert`, `POST /auth/users/:userId/ban` | Gestão de usuários e controle RBAC via Firebase ID Token |
-| **Bots & Auditoria** | `POST /bots/verify-citations`, `POST /bots/auto-revert`, `POST /bots/scan`, `POST /bots/check-lgpd`, `GET /bots/logs` | Execução de bots, varreduras, auditoria LGPD e reversão automática |
+| **Importação** | `POST /import/trending-internet`, `POST /import/from-url`, `POST /import/batch` | Importação de artigos a partir da web, URLs e lotes |
+| **Autenticação** | `GET /auth/users`, `GET /auth/me`, `PUT /auth/users/:userId`, `POST /auth/users/upsert`, `DELETE /auth/users/:userId` | Gestão de usuários e controle RBAC via Firebase ID Token |
+| **Bots & Auditoria** | `POST /bots/verify-citations`, `POST /bots/scan`, `POST /bots/check-lgpd`, `POST /bots/audit-user`, `GET /bots/users`, `POST /bots/users`, `DELETE /bots/users/:id`, `GET /bots/logs`, `GET /bots/user-audits` | Execução de bots, varreduras, auditoria de usuários e conformidade LGPD |
 | **Notificações** | `POST /notifications/push-article-edit` | Disparo FCM Web Push para usuários vigiando um artigo |
-| **Segurança** | `GET /security/chatbot-blocker/status`, `POST /security/chatbot-blocker` | Consulta de status e política da extensão `ChatbotBlocker` |
+| **Segurança** | `GET/POST /security/chatbot-blocker`, `GET/POST /security/antispam`, `GET/POST /security/geo-block`, `GET/POST /security/memory-guard` (+ `/purge`), `GET/POST /security/vandalism-alert`, `/security/checkuser/*` | Gestão de extensões de proteção, CheckUser, bloqueios CIDR, memória e anti-vandalismo |
 | **Telemetria & Migração** | `GET /telemetry/topology`, `GET /telemetry/metrics`, `GET /migration/matrix`, `POST /migration/parity-test` | Métricas de serviços, circuit breakers e testes de paridade |
 
-Também estão disponíveis endpoints compatíveis com MediaWiki em `/api.php`, `/w/rest.php/v1/page/:title`, `/robots.txt`, `/sitemap.xml` e `/health`.
+Também estão disponíveis endpoints compatíveis com MediaWiki em `/w/rest.php/v1/page/:title`, `/robots.txt`, `/sitemap.xml` e `/health`.
 
 ---
 
@@ -99,7 +145,7 @@ Baseie-se no arquivo `.env.example` (nunca versione chaves reais):
 |---|---|---|
 | `PORT` | Não | Porta do servidor Express (padrão: `3000`) |
 | `NODE_ENV` | Não | Ambiente de execução (`development`, `production`, `test`) |
-| `APP_URL` | Sim (em prod) | URL pública da aplicação usada para CORS e links canônicos |
+| `APP_URL` | Sim (em prod) | URL pública da aplicação usada para CORS, links canônicos e OAuth |
 | `GEMINI_API_KEY` | Opcional | Chave da API Gemini usada exclusivamente no servidor (`/api/v1/bots/verify-citations` e `/api/v1/search/grounded`) |
 | `VITE_FIREBASE_VAPID_KEY` | Opcional | Chave pública VAPID do Firebase Cloud Messaging para Web Push em segundo plano |
 
@@ -133,28 +179,30 @@ NODE_ENV=production npm start
 
 ## 🔥 Banco de Dados e Regras do Firestore
 
-As definições de entidades estão em `firebase-blueprint.json` e as regras de acesso em `firestore.rules`, seguindo controle **Zero-Trust / ABAC**:
-- **Coleções públicas para leitura:** `articles`, `revisions`, `wiki_events`, `user_pages`, `extensions`, `allowed_domains`.
-- **Escrita autenticada:** Toda criação/edição exige `request.auth != null` e usuário não banido; artigos protegidos (`isProtected: true`) aceitam escrita apenas de moderadores/administradores.
-- **Imutabilidade:** `revisions`, `wiki_events` e `audit_logs` impedem alterações e exclusões após gravados.
-- **Perfis e privilégios:** Usuários comuns (`editor`) não podem elevar o próprio `role`, alterar `editCount` ou remover banimentos; ações administrativas ficam restritas a `bureaucrat`, `sysop` e `moderator`.
-- **Dados privados/sensíveis:** `direct_chats`, `article_drafts`, `watchlist_subscriptions`, `article_notifications`, `fcm_tokens`, `checkuser_investigations`, `data_removals` e `compliance_records` restringem leitura/escrita aos respectivos donos ou administradores autorizados.
+As definições estão em `firebase-blueprint.json` e as regras **Zero-Trust / ABAC** em `firestore.rules`, cobrindo coleções para:
+- **Conteúdo e Histórico:** `articles`, `pages`, `revisions`, `versions`, `wiki_events`, `wiki_metadata`, `article_drafts`, `article_ratings`, `article_votes`.
+- **Mídia e Imagens:** `uploaded_files`, `wiki_image_assets` (ativos JSON do `JsonImageEditor`).
+- **Usuários, Comunidade e Notificações:** `users`, `userpage`, `user_pages`, `bannedusers`, `direct_chats` (+ `messages`), `user_daily_checklists`, `user_monthly_points`, `watchlist_subscriptions`, `article_notifications`, `fcm_tokens`, `user_totp_secrets`, `privacy_consents`.
+- **Extensões, Bots e Governança:** `extensions`, `wiki_extensions`, `wiki_extension_registry`, `wiki_extension_logs`, `allowed_domains`, `site_notices`, `bot_agents_config`, `bot_users`, `bot_activity_logs`, `system_telemetry`, `telemetry`, `audit_logs`, `system_logs`, `sync_status`.
+- **Segurança, CheckUser e Conformidade Legal:** `spam_incidents`, `user_abuse_audits`, `account_telemetry`, `account_verifications`, `linked_account_evaluations`, `checkuser_investigations`, `checkuser_range_blocks`, `checkuser_audit_logs`, `vpn_detections`, `compliance_records`, `arbitration_cases`, `blp_ethics_cases`, `data_removals`, `dsa_notices`, `emergency_reports`, `unblock_requests`.
+
+Princípios aplicados: leitura pública apenas nas coleções enciclopédicas/configuração pública; escrita autenticada e bloqueio para usuários banidos; artigos protegidos restritos a moderadores/sysops/burocratas; imutabilidade de revisões e logs de auditoria; e isolamento estrito de dados privados e sensíveis.
 
 ---
 
 ## 🧪 Testes Automatizados
 
-A pasta `tests/` reúne **40 arquivos de teste** cobrindo regras de negócio, interface, parser Parsoid, API Gateway e segurança:
+A pasta `tests/` reúne **65 arquivos de teste** cobrindo regras de negócio, interface, editor, extensões, parser Parsoid, API Gateway e segurança:
 
 ```bash
 npm test
 ```
 
 Entre os cenários validados:
-- Categorias ao estilo Wikipédia, ordenação alfabética (`A–Z`) por tags e links internos, `CategoryExplorer` e `#catlinks`.
-- `WikiEditor`, `RichFormattedEditor`, `SpecialCharactersMenu` (inserção no cursor) e diretrizes de formatação MediaWiki.
-- Bloqueio de chatbots (`chatbotBlocker`), validação de `firestore.rules`, CSP/iframe policy e autenticação/permissões no gateway.
-- Mudanças recentes (`RecentChangesPage`), páginas de usuário e contribuições, histórico/diff, rascunhos automáticos, PWA/Service Worker e notificações.
+- **GEW & Categorias:** `gew_updates.test.tsx`, `wikipedia_categories.test.tsx`, `category_explorer_and_user_contribs.test.tsx` (112 categorias, 716 subcategorias, barra lateral da aba Artigo e `#catlinks`).
+- **Editor, Predefinições e Mídia:** `youtube_template.test.tsx`, `json_image_editor.test.tsx`, `file_upload_extension.test.tsx`, `promo_video_studio.test.tsx`, `special_characters_menu.test.tsx`, `references_manager.test.tsx`, `formatted_side_by_side_editor.test.tsx`, `mediawiki_formatting_guidelines.test.tsx`, `editor_template_autofix.test.tsx`, `template_debug_highlighting.test.tsx`, `draft_autosave.test.ts`, `print_pdf_export.test.ts`.
+- **Segurança, Bots e Governança:** `vandalism_alert.test.tsx`, `memory_guard.test.tsx`, `chatbot_blocker.test.tsx`, `anti_spam.test.tsx`, `geo_ip_blocker.test.tsx`, `checkuser_account_links.test.tsx`, `google_authenticator_2fa.test.tsx`, `mario_recaptcha.test.tsx`, `frame_guard.test.ts`, `rules.test.ts`, `permissions.test.ts`, `admin_lgpd_dashboard.test.tsx`, `privacy_compliance.test.tsx`, `regulatory_decision_notice.test.tsx`, `bot_auto_warning.test.tsx`, `auto_bot_login_routine.test.ts`.
+- **Plataforma e Tempo Real:** `gateway.test.ts`, `seo_and_grounding.test.ts`, `service_worker.test.ts`, `fcm_topics.test.tsx`, `realtime_update_toast.test.tsx`, `notifications.test.ts`, `chat_permissions.test.tsx`, `theme_appearance.test.tsx`, `site_notice.test.tsx`, `article_importer.test.tsx`.
 
 ---
 
