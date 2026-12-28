@@ -183,8 +183,44 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(fullIndex.has('energia, combustiveis e transicao energetica')).toBe(true);
     expect(fullIndex.has('jornalismo, liberdade de imprensa e checagem')).toBe(true);
 
-    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(42);
-    expect(GENERAL_CATEGORY_TREE.length).toBe(70);
+    expect(fullIndex.has('orcamento, custos de nuvem e sustentabilidade')).toBe(true);
+    expect(fullIndex.has('gestao de crises, continuidade e desastres')).toBe(true);
+    expect(fullIndex.has('homologacao, qualidade de codigo e deploy')).toBe(true);
+    expect(fullIndex.has('educacao do editor, tutoriais e manuais')).toBe(true);
+    expect(fullIndex.has('privacidade tecnica e criptografia')).toBe(true);
+    expect(fullIndex.has('moderacao de perfis, avatares e biografias')).toBe(true);
+    expect(fullIndex.has('automacao de qualidade editorial e linters')).toBe(true);
+    expect(fullIndex.has('governanca interinstitucional e conselhos')).toBe(true);
+    expect(fullIndex.has('automobilismo, motociclismo e cultura automotiva')).toBe(true);
+    expect(fullIndex.has('aeronautica, navios e engenharia aeroespacial')).toBe(true);
+    expect(fullIndex.has('economia brasileira, historia economica e mercado')).toBe(true);
+    expect(fullIndex.has('ciencia de materiais, semicondutores e quantica')).toBe(true);
+    expect(fullIndex.has('ciencia da informacao, web semantica e dados abertos')).toBe(true);
+
+    expect(fullIndex.has('observabilidade, metricas e alertas sre')).toBe(true);
+    expect(fullIndex.has('gestao de sessoes, autenticacao e dispositivos')).toBe(true);
+    expect(fullIndex.has('expansao, metadados e governanca de categorias')).toBe(true);
+    expect(fullIndex.has('moderacao de foruns, discussoes e comentarios')).toBe(true);
+    expect(fullIndex.has('reputacao, pontuacao e gamificacao editorial')).toBe(true);
+    expect(fullIndex.has('internacionalizacao de conteudo e dados regionais')).toBe(true);
+    expect(fullIndex.has('turismo, hotelaria e patrimonio mundial')).toBe(true);
+    expect(fullIndex.has('economia digital, fintechs e criptoeconomia')).toBe(true);
+    expect(fullIndex.has('ciencias forenses, investigacao e criminalistica')).toBe(true);
+    expect(fullIndex.has('linguas do mundo, familias linguisticas e escritas')).toBe(true);
+    expect(fullIndex.has('filosofia contemporanea, ciencia e sociedade')).toBe(true);
+
+    expect(fullIndex.has('monitoramento de integridade, hash e anti-tamper')).toBe(true);
+    expect(fullIndex.has('gestao de portais, pagina principal e destaques')).toBe(true);
+    expect(fullIndex.has('resolucao de disputas tecnicas e dominios')).toBe(true);
+    expect(fullIndex.has('arquivo de politicas revogadas e legado')).toBe(true);
+    expect(fullIndex.has('bioquimica, enzimologia e farmacologia aplicada')).toBe(true);
+    expect(fullIndex.has('gastronomia brasileira regional e patrimonio alimentar')).toBe(true);
+    expect(fullIndex.has('sistemas de transporte publico e mobilidade urbana')).toBe(true);
+    expect(fullIndex.has('climatologia, fenomenos atmosfericos e previsao')).toBe(true);
+    expect(fullIndex.has('ciencias economicas aplicadas e desenvolvimento')).toBe(true);
+
+    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(60);
+    expect(GENERAL_CATEGORY_TREE.length).toBe(100);
     expect(isAdministrativeCategory('Discussão e Desbloqueio')).toBe(true);
     expect(isAdministrativeCategory('Auditoria e Logs do Sistema')).toBe(true);
     expect(isAdministrativeCategory('Direitos Autorais e Licenciamento')).toBe(true);
@@ -194,6 +230,9 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(isAdministrativeCategory('Arquitetura de Segurança e Controle de Acesso')).toBe(true);
     expect(isAdministrativeCategory('Parcerias, Instituições e GLAM')).toBe(true);
     expect(isAdministrativeCategory('Conformidade Regulatória, Auditorias e Contratos')).toBe(true);
+    expect(isAdministrativeCategory('Governança Interinstitucional e Conselhos')).toBe(true);
+    expect(isAdministrativeCategory('Observabilidade, Métricas e Alertas SRE')).toBe(true);
+    expect(isAdministrativeCategory('Monitoramento de Integridade, Hash e Anti-Tamper')).toBe(true);
     expect(isKnownGeneralCategory('Saúde e Medicina')).toBe(true);
     expect(isKnownGeneralCategory('Mundo e Continentes')).toBe(true);
     expect(isKnownGeneralCategory('Exploração Espacial e Cosmologia')).toBe(true);
@@ -201,6 +240,9 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(isKnownGeneralCategory('Cinema Mundial, Gêneros e Produção Audiovisual')).toBe(true);
     expect(isKnownGeneralCategory('História da Ciência, Descobertas e Invenções')).toBe(true);
     expect(isKnownGeneralCategory('Biologia Molecular, Celular e Evolução')).toBe(true);
+    expect(isKnownGeneralCategory('Ciência de Materiais, Semicondutores e Quântica')).toBe(true);
+    expect(isKnownGeneralCategory('Economia Digital, Fintechs e Criptoeconomia')).toBe(true);
+    expect(isKnownGeneralCategory('Climatologia, Fenômenos Atmosféricos e Previsão')).toBe(true);
     expect(isAdministrativeCategory('Botânica')).toBe(false);
 
     const meta = getAdminCategoryMeta('Pedidos de desbloqueio');
@@ -228,9 +270,9 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     ];
 
     const dir = buildFullCategoryDirectory(articles);
-    expect(dir.adminParents.length).toBe(42);
-    expect(dir.generalParents.length).toBeGreaterThanOrEqual(70);
-    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(660);
+    expect(dir.adminParents.length).toBe(60);
+    expect(dir.generalParents.length).toBeGreaterThanOrEqual(100);
+    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(960);
     expect(dir.totalArticlesIndexed).toBe(2);
   });
 
@@ -305,7 +347,10 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(html).toContain('Preservação Histórica, Versões e Arquivamento');
     expect(html).toContain('Direitos de Resposta, Retificações e Ouvidoria');
     expect(html).toContain('Planejamento, Roadmap e Governança de Produto');
-    expect(html).toContain('Administrativas (42)');
+    expect(html).toContain('Governança Interinstitucional e Conselhos');
+    expect(html).toContain('Observabilidade, Métricas e Alertas SRE');
+    expect(html).toContain('Arquivo de Políticas Revogadas e Legado');
+    expect(html).toContain('Administrativas (60)');
   });
 
   it('renders CategoryExplorer, CategoryTreeView, and UpdatesReportModal with admin taxonomy and GEW IDs', () => {
