@@ -417,6 +417,72 @@
       },
       "required": ["id", "chatId", "senderId", "senderUsername", "text", "timestamp"]
     },
+    "VideoCallSession": {
+      "title": "VideoCallSession",
+      "description": "Video call session and WebRTC signaling state inside a DirectChat subcollection",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_.:\\-]+$" },
+        "chatId": { "type": "string", "maxLength": 280, "pattern": "^[a-zA-Z0-9_.:\\-]+$" },
+        "callerId": { "type": "string", "maxLength": 128 },
+        "callerUsername": { "type": "string", "maxLength": 255 },
+        "callerAvatar": { "type": "string", "maxLength": 64 },
+        "callerTag": { "type": "string", "maxLength": 32 },
+        "calleeId": { "type": "string", "maxLength": 128 },
+        "calleeUsername": { "type": "string", "maxLength": 255 },
+        "status": { "type": "string", "enum": ["ringing", "accepted", "rejected", "ended", "missed"] },
+        "transportMode": { "type": "string", "enum": ["webrtc", "json-relay", "hybrid"] },
+        "offerSdp": { "type": "string", "maxLength": 24000 },
+        "answerSdp": { "type": "string", "maxLength": 24000 },
+        "callerAudioEnabled": { "type": "boolean" },
+        "callerVideoEnabled": { "type": "boolean" },
+        "calleeAudioEnabled": { "type": "boolean" },
+        "calleeVideoEnabled": { "type": "boolean" },
+        "endedBy": { "type": "string", "maxLength": 128 },
+        "endReason": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "maxLength": 64 },
+        "endedAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "chatId", "callerId", "callerUsername", "calleeId", "status", "transportMode", "callerAudioEnabled", "callerVideoEnabled", "createdAt", "updatedAt"]
+    },
+    "VideoCallIceCandidate": {
+      "title": "VideoCallIceCandidate",
+      "description": "Immutable WebRTC ICE candidate exchanged between chat call participants via Firestore",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_.:\\-]+$" },
+        "callId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_.:\\-]+$" },
+        "chatId": { "type": "string", "maxLength": 280, "pattern": "^[a-zA-Z0-9_.:\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "candidate": { "type": "string", "maxLength": 2048 },
+        "sdpMid": { "type": "string", "maxLength": 64 },
+        "sdpMLineIndex": { "type": "number" },
+        "createdAt": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "callId", "chatId", "senderId", "candidate", "createdAt"]
+    },
+    "VideoFrameJsonPacket": {
+      "title": "VideoFrameJsonPacket",
+      "description": "Compact single-document-per-sender JSON image-data packet relayed through Firestore when P2P WebRTC is unavailable or relay mode is selected",
+      "type": "object",
+      "properties": {
+        "schema": { "type": "string", "enum": ["wazzima-video-frame-json/v1"] },
+        "callId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_.:\\-]+$" },
+        "chatId": { "type": "string", "maxLength": 280, "pattern": "^[a-zA-Z0-9_.:\\-]+$" },
+        "senderId": { "type": "string", "maxLength": 128 },
+        "seq": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/webp"] },
+        "encoding": { "type": "string", "enum": ["base64"] },
+        "data": { "type": "string", "maxLength": 28000 },
+        "sizeBytes": { "type": "number" },
+        "videoEnabled": { "type": "boolean" },
+        "timestamp": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["schema", "callId", "chatId", "senderId", "seq", "width", "height", "mimeType", "encoding", "data", "sizeBytes", "videoEnabled", "timestamp"]
+    },
     "UserPage": {
       "title": "UserPage",
       "description": "Personal user profile page, userboxes, and public talkPosts discussion thread",
@@ -1027,6 +1093,18 @@
     "/direct_chats/{chatId}/messages/{messageId}": {
       "schema": { "$ref": "#/entities/ChatMessage" },
       "description": "Messages belonging to a direct chat conversation"
+    },
+    "/direct_chats/{chatId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/VideoCallSession" },
+      "description": "Community chat video call sessions and WebRTC signaling state"
+    },
+    "/direct_chats/{chatId}/calls/{callId}/candidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/VideoCallIceCandidate" },
+      "description": "Immutable WebRTC ICE candidates exchanged during a community chat video call"
+    },
+    "/direct_chats/{chatId}/calls/{callId}/frames/{senderUid}": {
+      "schema": { "$ref": "#/entities/VideoFrameJsonPacket" },
+      "description": "Single-slot-per-participant JSON image-data frame packets relayed via Firestore when needed"
     },
     "/user_pages/{pageId}": {
       "schema": { "$ref": "#/entities/UserPage" },

@@ -218,9 +218,23 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(fullIndex.has('sistemas de transporte publico e mobilidade urbana')).toBe(true);
     expect(fullIndex.has('climatologia, fenomenos atmosfericos e previsao')).toBe(true);
     expect(fullIndex.has('ciencias economicas aplicadas e desenvolvimento')).toBe(true);
+    expect(fullIndex.has('gestao de conhecimento interno e runbooks')).toBe(true);
+    expect(fullIndex.has('governanca de inteligencia artificial e fontes automatizadas')).toBe(true);
+    expect(fullIndex.has('testes de usabilidade, pesquisa e experiencia do leitor')).toBe(true);
+    expect(fullIndex.has('veterinaria aplicada, animais domesticos e bem-estar animal')).toBe(true);
+    expect(fullIndex.has('geografia do brasil: regioes, estados e municipios')).toBe(true);
+    expect(fullIndex.has('direito digital, inteligencia artificial e protecao de dados')).toBe(true);
+    expect(fullIndex.has('ciencias sociais aplicadas, servico social e politicas urbanas')).toBe(true);
+    expect(fullIndex.has('gestao de notificacoes, push fcm e mensagens do sistema')).toBe(true);
+    expect(fullIndex.has('auditoria de banco de dados, indices e migracoes')).toBe(true);
+    expect(fullIndex.has('coordenacao de campanhas, editatonas e eventos comunitarios')).toBe(true);
+    expect(fullIndex.has('endocrinologia, metabolismo, nutricao clinica e saude digestiva')).toBe(true);
+    expect(fullIndex.has('robotica avancada, drones, veiculos autonomos e mecatronica')).toBe(true);
+    expect(fullIndex.has('povos indigenas, culturas originarias e patrimonio imaterial')).toBe(true);
+    expect(fullIndex.has('arquivologia, biblioteconomia, museologia e preservacao cultural')).toBe(true);
 
-    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(60);
-    expect(GENERAL_CATEGORY_TREE.length).toBe(100);
+    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(72);
+    expect(GENERAL_CATEGORY_TREE.length).toBe(120);
     expect(isAdministrativeCategory('Discussão e Desbloqueio')).toBe(true);
     expect(isAdministrativeCategory('Auditoria e Logs do Sistema')).toBe(true);
     expect(isAdministrativeCategory('Direitos Autorais e Licenciamento')).toBe(true);
@@ -233,6 +247,18 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(isAdministrativeCategory('Governança Interinstitucional e Conselhos')).toBe(true);
     expect(isAdministrativeCategory('Observabilidade, Métricas e Alertas SRE')).toBe(true);
     expect(isAdministrativeCategory('Monitoramento de Integridade, Hash e Anti-Tamper')).toBe(true);
+    expect(isAdministrativeCategory('Gestão de Conhecimento Interno e Runbooks')).toBe(true);
+    expect(isAdministrativeCategory('Monitoramento de Links, URLs e Webhooks Externos')).toBe(true);
+    expect(isAdministrativeCategory('Curadoria de Listas, Anexos e Índices Temáticos')).toBe(true);
+    expect(isAdministrativeCategory('Auditoria de Permissões de Extensões e Módulos')).toBe(true);
+    expect(isAdministrativeCategory('Governança de Inteligência Artificial e Fontes Automatizadas')).toBe(true);
+    expect(isAdministrativeCategory('Testes de Usabilidade, Pesquisa e Experiência do Leitor')).toBe(true);
+    expect(isAdministrativeCategory('Gestão de Notificações, Push FCM e Mensagens do Sistema')).toBe(true);
+    expect(isAdministrativeCategory('Curadoria de Termos, Glossários e Nomenclatura Oficial')).toBe(true);
+    expect(isAdministrativeCategory('Governança de Dados Públicos, Estatísticas e Métricas Editoriais')).toBe(true);
+    expect(isAdministrativeCategory('Auditoria de Banco de Dados, Índices e Migrações')).toBe(true);
+    expect(isAdministrativeCategory('Gestão de Filas de Moderação, SLA e Priorização')).toBe(true);
+    expect(isAdministrativeCategory('Coordenação de Campanhas, Editatonas e Eventos Comunitários')).toBe(true);
     expect(isKnownGeneralCategory('Saúde e Medicina')).toBe(true);
     expect(isKnownGeneralCategory('Mundo e Continentes')).toBe(true);
     expect(isKnownGeneralCategory('Exploração Espacial e Cosmologia')).toBe(true);
@@ -243,6 +269,26 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(isKnownGeneralCategory('Ciência de Materiais, Semicondutores e Quântica')).toBe(true);
     expect(isKnownGeneralCategory('Economia Digital, Fintechs e Criptoeconomia')).toBe(true);
     expect(isKnownGeneralCategory('Climatologia, Fenômenos Atmosféricos e Previsão')).toBe(true);
+    expect(isKnownGeneralCategory('Veterinária Aplicada, Animais Domésticos e Bem-Estar Animal')).toBe(true);
+    expect(isKnownGeneralCategory('Oceanografia Biológica, Pesca Sustentável e Ambientes Costeiros')).toBe(true);
+    expect(isKnownGeneralCategory('Pediatria, Adolescência e Saúde Familiar')).toBe(true);
+    expect(isKnownGeneralCategory('Gêneros Musicais do Mundo e Patrimônio Sonoro')).toBe(true);
+    expect(isKnownGeneralCategory('Geografia do Brasil: Regiões, Estados e Municípios')).toBe(true);
+    expect(isKnownGeneralCategory('Esportes Olímpicos de Combate, Tiro e Precisão')).toBe(true);
+    expect(isKnownGeneralCategory('Logística Urbana, Entrega Última Milha e Serviços Postais')).toBe(true);
+    expect(isKnownGeneralCategory('História das Tecnologias Cotidianas e Comunicações')).toBe(true);
+    expect(isKnownGeneralCategory('Direito Digital, Inteligência Artificial e Proteção de Dados')).toBe(true);
+    expect(isKnownGeneralCategory('Ciências Sociais Aplicadas, Serviço Social e Políticas Urbanas')).toBe(true);
+    expect(isKnownGeneralCategory('Endocrinologia, Metabolismo, Nutrição Clínica e Saúde Digestiva')).toBe(true);
+    expect(isKnownGeneralCategory('Engenharia Civil, Estruturas, Geotecnia e Recursos Hídricos')).toBe(true);
+    expect(isKnownGeneralCategory('Robótica Avançada, Drones, Veículos Autônomos e Mecatrônica')).toBe(true);
+    expect(isKnownGeneralCategory('Economia Criativa, Marketing, Publicidade e Comunicação Corporativa')).toBe(true);
+    expect(isKnownGeneralCategory('História Antiga, Civilizações Clássicas e Antiguidade Oriental')).toBe(true);
+    expect(isKnownGeneralCategory('Povos Indígenas, Culturas Originárias e Patrimônio Imaterial')).toBe(true);
+    expect(isKnownGeneralCategory('Fotografia, Cinema Documental e Artes Visuais Contemporâneas')).toBe(true);
+    expect(isKnownGeneralCategory('Agricultura Urbana, Agroecologia, Permacultura e Jardins')).toBe(true);
+    expect(isKnownGeneralCategory('Geopolítica Contemporânea, Diplomacia e Relações Internacionais')).toBe(true);
+    expect(isKnownGeneralCategory('Arquivologia, Biblioteconomia, Museologia e Preservação Cultural')).toBe(true);
     expect(isAdministrativeCategory('Botânica')).toBe(false);
 
     const meta = getAdminCategoryMeta('Pedidos de desbloqueio');
@@ -270,9 +316,9 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     ];
 
     const dir = buildFullCategoryDirectory(articles);
-    expect(dir.adminParents.length).toBe(60);
-    expect(dir.generalParents.length).toBeGreaterThanOrEqual(100);
-    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(960);
+    expect(dir.adminParents.length).toBe(72);
+    expect(dir.generalParents.length).toBeGreaterThanOrEqual(120);
+    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(1150);
     expect(dir.totalArticlesIndexed).toBe(2);
   });
 
@@ -350,7 +396,11 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(html).toContain('Governança Interinstitucional e Conselhos');
     expect(html).toContain('Observabilidade, Métricas e Alertas SRE');
     expect(html).toContain('Arquivo de Políticas Revogadas e Legado');
-    expect(html).toContain('Administrativas (60)');
+    expect(html).toContain('Gestão de Conhecimento Interno e Runbooks');
+    expect(html).toContain('Testes de Usabilidade, Pesquisa e Experiência do Leitor');
+    expect(html).toContain('Gestão de Notificações, Push FCM e Mensagens do Sistema');
+    expect(html).toContain('Coordenação de Campanhas, Editatonas e Eventos Comunitários');
+    expect(html).toContain('Administrativas (72)');
   });
 
   it('renders CategoryExplorer, CategoryTreeView, and UpdatesReportModal with admin taxonomy and GEW IDs', () => {

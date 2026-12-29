@@ -8,8 +8,11 @@ import {
   AlertCircle,
   ChevronLeft,
   ShieldCheck,
+  Video,
+  PhoneIncoming,
+  PhoneOff,
 } from 'lucide-react';
-import { UserSession, DirectChat, ChatMessage } from '../types';
+import { UserSession, DirectChat, ChatMessage, VideoCallSession } from '../types';
 import {
   auth,
   fetchUserChatsFromFirestore,
@@ -20,6 +23,13 @@ import {
   fetchUsersFromFirestore,
   saveSpamIncidentToFirestore,
 } from '../firebase';
+import {
+  createVideoCallSession,
+  endVideoCallSession,
+  subscribeToChatCalls,
+} from '../services/videoCallService';
+import { formatCallDuration } from '../utils/videoCallProtocol';
+import { ChatVideoCallPanel } from './ChatVideoCallPanel';
 import { evaluateClientSpam, recordClientSpamSuccess } from '../extensions/antiSpamExtension';
 
 interface ChatDrawerProps {
@@ -51,6 +61,11 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   // Mobile pane toggle ('list' | 'thread') so <640px doesn't squeeze sidebar + thread
   const [mobilePane, setMobilePane] = useState<'list' | 'thread'>('list');
 
+  // Video call state (WebRTC P2P + Firebase JSON frame relay)
+  const [activeCall, setActiveCall] = useState<VideoCallSession | null>(null);
+  const [incomingCall, setIncomingCall] = useState<VideoCallSession | null>(null);
+  const [isStartingCall, setIsStartingCall] = useState(false);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeUserId = auth.currentUser?.uid || currentUser?.id || '';
 
@@ -61,6 +76,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     setChats([]);
     setChatError(null);
     setMobilePane('list');
+    setActiveCall(null);
+    setIncomingCall(null);
   }, [currentUser?.id]);
 
   // 1. Load user chats from Firestore
@@ -156,6 +173,41 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     };
   }, [activeChat?.id, currentUser?.id, isOpen]);
 
+  // 4. Subscribe to video calls in the active chat (incoming ringing / active session)
+  useEffect(() => {
+    if (!activeChat || !currentUser || !auth.currentUser || !isOpen) {
+      setIncomingCall(null);
+      return;
+    }
+
+    const uid = auth.currentUser.uid;
+    const unsubCalls = subscribeToChatCalls(
+      activeChat.id,
+      calls => {
+        const ringingForMe = calls.find(
+          c => c.status === 'ringing' && c.calleeId === uid
+        );
+        const acceptedMine = calls.find(
+          c => c.status === 'accepted' && (c.callerId === uid || c.calleeId === uid)
+        );
+        if (ringingForMe && (!activeCall || activeCall.id !== ringingForMe.id)) {
+          setIncomingCall(ringingForMe);
+        } else {
+          setIncomingCall(null);
+        }
+        if (acceptedMine && !activeCall) {
+          setActiveCall(acceptedMine);
+        }
+      },
+      () => {
+        // Silencioso caso não haja chamadas ainda ou permissão pendente
+      }
+    );
+
+    return () => unsubCalls();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeChat?.id, currentUser?.id, isOpen, activeCall?.id]);
+
   const scrollToBottom = () => {
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -237,6 +289,90 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     }
   };
 
+  const postCallHistoryMessage = async (chatId: string, text: string) => {
+    if (!currentUser || !auth.currentUser) return;
+    try {
+      await sendChatMessageToFirestore(chatId, {
+        chatId,
+        senderId: auth.currentUser.uid,
+        senderUsername: currentUser.username,
+        senderTag: currentUser.userTag || '',
+        senderAvatar: currentUser.avatar,
+        senderRole: currentUser.role,
+        text,
+        read: false,
+      });
+    } catch {
+      // Registro textual no chat é auxiliar e não deve interromper a chamada
+    }
+  };
+
+  const handleStartVideoCall = async () => {
+    if (!activeChat || !currentUser || !auth.currentUser) {
+      setChatError('Faça login com sua conta Google para iniciar uma chamada de vídeo.');
+      return;
+    }
+    const otherId = activeChat.participants.find(id => id !== activeUserId) || '';
+    if (!otherId) {
+      setChatError('Selecione uma conversa com outro usuário para iniciar a chamada de vídeo.');
+      return;
+    }
+    setIsStartingCall(true);
+    setChatError(null);
+    try {
+      const recipient = getRecipientInfo(activeChat);
+      const session = await createVideoCallSession({
+        chatId: activeChat.id,
+        callerUsername: currentUser.username,
+        callerAvatar: currentUser.avatar,
+        callerTag: currentUser.userTag || '',
+        calleeId: otherId,
+        calleeUsername: recipient.name,
+        transportMode: 'hybrid',
+        callerAudioEnabled: true,
+        callerVideoEnabled: true,
+      });
+      setActiveCall(session);
+      setIncomingCall(null);
+      setMobilePane('thread');
+      postCallHistoryMessage(activeChat.id, 'Chamada de vídeo iniciada.');
+    } catch {
+      setChatError('Não foi possível iniciar a chamada de vídeo agora.');
+    } finally {
+      setIsStartingCall(false);
+    }
+  };
+
+  const handleAcceptIncomingCall = () => {
+    if (!incomingCall) return;
+    setActiveCall(incomingCall);
+    setIncomingCall(null);
+    setMobilePane('thread');
+  };
+
+  const handleRejectIncomingCall = async () => {
+    if (!incomingCall || !activeChat) return;
+    const callToReject = incomingCall;
+    setIncomingCall(null);
+    await endVideoCallSession(activeChat.id, callToReject.id, 'rejected', 'rejected').catch(() => {});
+    postCallHistoryMessage(activeChat.id, 'Chamada de vídeo recusada.');
+  };
+
+  const handleVideoCallEnded = (reason: string, durationSec: number) => {
+    const chatId = activeCall?.chatId || activeChat?.id;
+    setActiveCall(null);
+    setIncomingCall(null);
+    if (chatId) {
+      const msg =
+        reason === 'rejected'
+          ? 'Chamada de vídeo recusada.'
+          : durationSec > 0
+            ? `Chamada de vídeo encerrada (${formatCallDuration(durationSec)}).`
+            : 'Chamada de vídeo encerrada.';
+      postCallHistoryMessage(chatId, msg);
+    }
+  };
+
   if (!isOpen) return null;
 
   // Filter users in search
@@ -261,7 +397,11 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   };
 
   return (
-    <div className="fixed inset-2 sm:inset-auto sm:bottom-4 sm:right-4 z-50 w-auto sm:w-[540px] h-[calc(100dvh-1rem)] sm:h-[580px] sm:max-h-[calc(100dvh-2rem)] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl shadow-2xl flex flex-col overflow-hidden animate-slide-up">
+    <div
+      className={`fixed inset-2 sm:inset-auto sm:bottom-4 sm:right-4 z-50 w-auto sm:w-[560px] h-[calc(100dvh-1rem)] ${
+        activeCall ? 'sm:h-[650px]' : 'sm:h-[580px]'
+      } sm:max-h-[calc(100dvh-2rem)] bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-xl shadow-2xl flex flex-col overflow-hidden animate-slide-up`}
+    >
       {/* Chat Window Header */}
       <div className="bg-slate-900 text-white p-3 sm:p-3.5 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -441,7 +581,65 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                     </div>
                   </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleStartVideoCall}
+                  disabled={isStartingCall || Boolean(activeCall)}
+                  aria-label="Iniciar chamada de vídeo"
+                  title="Iniciar chamada de vídeo (WebRTC P2P com retransmissão em pacotes JSON pelo Firebase)"
+                  className="px-2.5 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-[11px] font-semibold flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
+                >
+                  <Video className="w-3.5 h-3.5" />
+                  <span className="hidden xs:inline sm:inline">Vídeo</span>
+                </button>
               </div>
+
+              {/* Aviso de chamada recebida */}
+              {incomingCall && !activeCall && (
+                <div className="mx-3 mt-2 p-2.5 rounded-lg bg-emerald-600 text-white flex items-center justify-between gap-2 shadow-md shrink-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <PhoneIncoming className="w-4 h-4 shrink-0 animate-bounce" />
+                    <div className="min-w-0">
+                      <div className="text-[11px] font-bold truncate">
+                        Chamada de vídeo de {incomingCall.callerUsername}
+                      </div>
+                      <div className="text-[10px] text-emerald-100 truncate">
+                        WebRTC P2P / Pacotes JSON Firebase
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleAcceptIncomingCall}
+                      className="px-2.5 py-1 rounded bg-white text-emerald-700 hover:bg-emerald-50 text-[11px] font-bold cursor-pointer"
+                    >
+                      Atender
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRejectIncomingCall}
+                      aria-label="Recusar chamada"
+                      className="p-1 rounded bg-rose-600 hover:bg-rose-700 text-white cursor-pointer"
+                    >
+                      <PhoneOff className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Painel ativo de chamada de vídeo */}
+              {activeCall && activeCall.chatId === activeChat.id && currentUser && (
+                <ChatVideoCallPanel
+                  chatId={activeChat.id}
+                  call={activeCall}
+                  currentUser={currentUser}
+                  activeUserId={activeUserId}
+                  recipientName={getRecipientInfo(activeChat).name}
+                  recipientAvatar={getRecipientInfo(activeChat).avatar}
+                  onCallEnded={handleVideoCallEnded}
+                />
+              )}
 
               {/* Message List */}
               <div className="flex-1 p-3 overflow-y-auto space-y-2.5 text-xs">

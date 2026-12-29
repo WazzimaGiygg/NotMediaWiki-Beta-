@@ -528,6 +528,131 @@ service cloud.firestore {
         );
         allow delete: if isAdmin();
       }
+
+      function isValidVideoCallSession(data, callId, parentChatId) {
+        return data.keys().hasOnly([
+            'id', 'chatId', 'callerId', 'callerUsername', 'callerAvatar',
+            'callerTag', 'calleeId', 'calleeUsername', 'status', 'transportMode',
+            'offerSdp', 'answerSdp', 'callerAudioEnabled', 'callerVideoEnabled',
+            'calleeAudioEnabled', 'calleeVideoEnabled', 'endedBy', 'endReason',
+            'createdAt', 'updatedAt', 'endedAt'
+          ])
+          && data.keys().hasAll([
+            'id', 'chatId', 'callerId', 'callerUsername', 'calleeId',
+            'status', 'transportMode', 'callerAudioEnabled', 'callerVideoEnabled',
+            'createdAt', 'updatedAt'
+          ])
+          && data.id is string && data.id == callId && isValidChatId(data.id)
+          && data.chatId is string && data.chatId == parentChatId && isValidChatId(data.chatId)
+          && data.callerId is string && data.callerId.size() > 0 && data.callerId.size() <= 128
+          && data.callerUsername is string && data.callerUsername.size() > 0 && data.callerUsername.size() <= 255
+          && (!('callerAvatar' in data) || (data.callerAvatar is string && data.callerAvatar.size() <= 64))
+          && (!('callerTag' in data) || (data.callerTag is string && data.callerTag.size() <= 32))
+          && data.calleeId is string && data.calleeId.size() > 0 && data.calleeId.size() <= 128
+          && (!('calleeUsername' in data) || (data.calleeUsername is string && data.calleeUsername.size() <= 255))
+          && data.status in ['ringing', 'accepted', 'rejected', 'ended', 'missed']
+          && data.transportMode in ['webrtc', 'json-relay', 'hybrid']
+          && (!('offerSdp' in data) || (data.offerSdp is string && data.offerSdp.size() <= 24000))
+          && (!('answerSdp' in data) || (data.answerSdp is string && data.answerSdp.size() <= 24000))
+          && data.callerAudioEnabled is bool
+          && data.callerVideoEnabled is bool
+          && (!('calleeAudioEnabled' in data) || data.calleeAudioEnabled is bool)
+          && (!('calleeVideoEnabled' in data) || data.calleeVideoEnabled is bool)
+          && (!('endedBy' in data) || (data.endedBy is string && data.endedBy.size() <= 128))
+          && (!('endReason' in data) || (data.endReason is string && data.endReason.size() <= 160))
+          && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64
+          && data.updatedAt is string && data.updatedAt.size() > 0 && data.updatedAt.size() <= 64
+          && (!('endedAt' in data) || (data.endedAt is string && data.endedAt.size() <= 64));
+      }
+
+      function isValidVideoCallCandidate(data, candidateId, parentCallId, parentChatId) {
+        return data.keys().hasOnly([
+            'id', 'callId', 'chatId', 'senderId', 'candidate',
+            'sdpMid', 'sdpMLineIndex', 'createdAt'
+          ])
+          && data.keys().hasAll([
+            'id', 'callId', 'chatId', 'senderId', 'candidate', 'createdAt'
+          ])
+          && data.id is string && data.id == candidateId && isValidChatId(data.id)
+          && data.callId is string && data.callId == parentCallId && isValidChatId(data.callId)
+          && data.chatId is string && data.chatId == parentChatId && isValidChatId(data.chatId)
+          && data.senderId is string && data.senderId == request.auth.uid && data.senderId.size() <= 128
+          && data.candidate is string && data.candidate.size() > 0 && data.candidate.size() <= 2048
+          && (!('sdpMid' in data) || (data.sdpMid is string && data.sdpMid.size() <= 64))
+          && (!('sdpMLineIndex' in data) || (data.sdpMLineIndex is number && data.sdpMLineIndex >= 0 && data.sdpMLineIndex <= 32))
+          && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+      }
+
+      function isValidVideoFramePacket(data, senderUid, parentCallId, parentChatId) {
+        return data.keys().hasOnly([
+            'schema', 'callId', 'chatId', 'senderId', 'seq', 'width', 'height',
+            'mimeType', 'encoding', 'data', 'sizeBytes', 'videoEnabled', 'timestamp'
+          ])
+          && data.keys().hasAll([
+            'schema', 'callId', 'chatId', 'senderId', 'seq', 'width', 'height',
+            'mimeType', 'encoding', 'data', 'sizeBytes', 'videoEnabled', 'timestamp'
+          ])
+          && data.schema is string && data.schema == 'wazzima-video-frame-json/v1'
+          && data.callId is string && data.callId == parentCallId && isValidChatId(data.callId)
+          && data.chatId is string && data.chatId == parentChatId && isValidChatId(data.chatId)
+          && data.senderId is string && data.senderId == senderUid && data.senderId == request.auth.uid
+          && data.seq is number && data.seq >= 0 && data.seq <= 10000000
+          && data.width is number && data.width >= 64 && data.width <= 320
+          && data.height is number && data.height >= 48 && data.height <= 240
+          && data.mimeType in ['image/jpeg', 'image/webp']
+          && data.encoding == 'base64'
+          && data.data is string && data.data.size() <= 28000
+          && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 28000
+          && data.videoEnabled is bool
+          && data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64;
+      }
+
+      match /calls/{callId} {
+        allow get, list: if isAuthenticated() && isValidChatId(chatId) && (
+          isAdmin() ||
+          isDirectChatParticipant(chatId)
+        );
+        allow create: if isRegistered() && isValidChatId(chatId) && isValidChatId(callId)
+          && isValidVideoCallSession(request.resource.data, callId, chatId)
+          && request.resource.data.callerId == request.auth.uid
+          && (isAdmin() || isDirectChatParticipant(chatId));
+        allow update: if isRegistered() && isValidChatId(chatId) && isValidChatId(callId)
+          && (isAdmin() || isDirectChatParticipant(chatId))
+          && isValidVideoCallSession(request.resource.data, callId, chatId)
+          && request.resource.data.callerId == resource.data.callerId
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if isAdmin() || (
+          isRegistered() && isValidChatId(chatId) && isValidChatId(callId) && isDirectChatParticipant(chatId)
+        );
+
+        match /candidates/{candidateId} {
+          allow get, list: if isAuthenticated() && isValidChatId(chatId) && isValidChatId(callId) && (
+            isAdmin() ||
+            isDirectChatParticipant(chatId)
+          );
+          allow create: if isRegistered() && isValidChatId(chatId) && isValidChatId(callId) && isValidChatId(candidateId)
+            && isValidVideoCallCandidate(request.resource.data, candidateId, callId, chatId)
+            && (isAdmin() || isDirectChatParticipant(chatId));
+          allow update: if false;
+          allow delete: if isAdmin() || (
+            isRegistered() && isValidChatId(chatId) && isValidChatId(callId) && isDirectChatParticipant(chatId)
+          );
+        }
+
+        match /frames/{senderUid} {
+          allow get, list: if isAuthenticated() && isValidChatId(chatId) && isValidChatId(callId) && (
+            isAdmin() ||
+            isDirectChatParticipant(chatId)
+          );
+          allow create, update: if isRegistered() && isValidChatId(chatId) && isValidChatId(callId) && isValidChatId(senderUid)
+            && senderUid == request.auth.uid
+            && isValidVideoFramePacket(request.resource.data, senderUid, callId, chatId)
+            && (isAdmin() || isDirectChatParticipant(chatId));
+          allow delete: if isAdmin() || (
+            isRegistered() && isValidChatId(chatId) && isValidChatId(callId) && senderUid == request.auth.uid && isDirectChatParticipant(chatId)
+          );
+        }
+      }
     }
 
     match /user_daily_checklists/{checklistId} {

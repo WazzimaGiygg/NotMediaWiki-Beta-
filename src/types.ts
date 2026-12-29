@@ -292,6 +292,60 @@ export interface ChatMessage {
   read: boolean;
 }
 
+export type VideoCallStatus = 'ringing' | 'accepted' | 'rejected' | 'ended' | 'missed';
+export type VideoCallTransportMode = 'webrtc' | 'json-relay' | 'hybrid';
+
+export interface VideoCallSession {
+  id: string;
+  chatId: string;
+  callerId: string;
+  callerUsername: string;
+  callerAvatar?: string;
+  callerTag?: string;
+  calleeId: string;
+  calleeUsername?: string;
+  status: VideoCallStatus;
+  transportMode: VideoCallTransportMode;
+  offerSdp?: string;
+  answerSdp?: string;
+  callerAudioEnabled: boolean;
+  callerVideoEnabled: boolean;
+  calleeAudioEnabled?: boolean;
+  calleeVideoEnabled?: boolean;
+  endedBy?: string;
+  endReason?: string;
+  createdAt: string;
+  updatedAt: string;
+  endedAt?: string;
+}
+
+export interface VideoCallIceCandidate {
+  id: string;
+  callId: string;
+  chatId: string;
+  senderId: string;
+  candidate: string;
+  sdpMid?: string;
+  sdpMLineIndex?: number;
+  createdAt: string;
+}
+
+export interface VideoFrameJsonPacketV1 {
+  schema: 'wazzima-video-frame-json/v1';
+  callId: string;
+  chatId: string;
+  senderId: string;
+  seq: number;
+  width: number;
+  height: number;
+  mimeType: 'image/jpeg' | 'image/webp';
+  encoding: 'base64';
+  data: string;
+  sizeBytes: number;
+  videoEnabled: boolean;
+  timestamp: string;
+}
+
 export interface WikiEvent {
   id: string;
   meta: {
