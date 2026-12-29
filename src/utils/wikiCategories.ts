@@ -2926,6 +2926,654 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
       },
     ],
   },
+  {
+    name: 'Gestão de Áudio, Toques e Sinalização de Notificações',
+    description: 'Curadoria, acessibilidade e confiabilidade técnica dos toques sonoros de chamadas e alertas em tempo real.',
+    subcategories: [
+      {
+        name: 'Catálogo de toques e alertas sonoros',
+        description: 'Padronização de melodias de chamada recebida, ringback e confirmações.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Políticas de reprodução automática de áudio',
+        description: 'Compatibilidade com bloqueios de autoplay dos navegadores modernos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Preferências de silenciamento e acessibilidade sonora',
+        description: 'Controle persistente de mudo e alternativas visuais para alertas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Calibração de volume e síntese Web Audio',
+        description: 'Equilíbrio de ganho, ataque e suavização de tons gerados no cliente.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Compatibilidade sonora em dispositivos móveis',
+        description: 'Validação de toques em navegadores Android, iOS e PWAs instalados.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Testes de entrega de sinais em tempo real',
+        description: 'Verificação de disparo e encerramento imediato dos toques de chamada.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Auditoria de Regras de Segurança do Firestore e Armazenamento',
+    description: 'Revisão contínua das regras Zero-Trust, limites de payload e integridade de esquemas do banco.',
+    subcategories: [
+      {
+        name: 'Validação de esquemas e tipos no banco',
+        description: 'Conferência entre blueprints JSON e restrições de campo em produção.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de limites de tamanho por documento',
+        description: 'Prevenção de sobrecarga em mensagens, revisões e pacotes JSON de vídeo.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auditoria de acesso por papel e propriedade',
+        description: 'Verificação de permissões RBAC/ABAC em coleções privadas e públicas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Simulação local de regras de segurança',
+        description: 'Execução de testes automatizados de negação e permissão antes do deploy.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Monitoramento de cotas de leitura e escrita',
+        description: 'Acompanhamento de padrões de consulta para evitar custos inesperados.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Controle de versões de blueprints de dados',
+        description: 'Rastreamento histórico das coleções e campos suportados pela wiki.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Operação de Certificados TLS, Domínios e Cabeçalhos HTTP',
+    description: 'Gestão de segurança de transporte, políticas CSP, CORS e permissões de navegador em borda.',
+    subcategories: [
+      {
+        name: 'Renovação de certificados digitais HTTPS',
+        description: 'Acompanhamento da validade TLS e criptografia ponta a ponta na web.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Configuração de políticas CSP e frame-ancestors',
+        description: 'Endurecimento contra injeção de scripts e enquadramento indevido.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Gestão de cabeçalhos Permissions-Policy',
+        description: 'Liberação restrita de câmera, microfone e recursos de mídia na origem.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auditoria de CORS e origens confiáveis',
+        description: 'Controle rigoroso de domínios autorizados a consultar o gateway.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Proteção de registros DNS e redirecionamentos',
+        description: 'Integridade de subdomínios, TXT/SPF e roteamento canônico HTTPS.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Verificação de cabeçalhos de segurança em borda',
+        description: 'Checagem contínua de HSTS, Referrer-Policy e X-Content-Type-Options.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Curadoria de Páginas Órfãs, Esboços e Artigos Sem Fontes',
+    description: 'Iniciativas editoriais voltadas à conectividade interna, completude e verificabilidade do acervo.',
+    subcategories: [
+      {
+        name: 'Identificação de artigos órfãos na rede',
+        description: 'Localização de páginas sem links internos apontando para elas.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Triagem de esboços e artigos mínimos',
+        description: 'Priorização de verbetes curtos com alto interesse enciclopédico.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Marcação de afirmações sem referência verificável',
+        description: 'Revisão de trechos que exigem fontes confiáveis e notas de rodapé.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Sugestão de links internos correlatos',
+        description: 'Ampliação da navegação semântica entre artigos do mesmo domínio.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Promoção de rascunhos a artigos destacados',
+        description: 'Acompanhamento de critérios de qualidade até a publicação principal.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Mutirões de ampliação de verbetes curtos',
+        description: 'Coordenação comunitária para enriquecer páginas incompletas.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Desempenho no Cliente, Bundles e Carregamento',
+    description: 'Otimização do tempo de abertura, uso de memória e fluidez da interface em desktop e dispositivos móveis.',
+    subcategories: [
+      {
+        name: 'Monitoramento de tamanho de pacotes JavaScript',
+        description: 'Acompanhamento do build Vite para evitar crescimento excessivo do bundle.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Divisão dinâmica de rotas e componentes',
+        description: 'Carregamento sob demanda de modais pesados, editores e gráficos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auditoria de renderização e re-renderizações',
+        description: 'Prevenção de travamentos em árvores grandes de categorias e listas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Otimização de fontes, ícones e imagens locais',
+        description: 'Compactação de ativos estáticos e pré-carregamento seletivo.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Controle de consumo de memória no navegador',
+        description: 'Liberação correta de listeners, timers, streams de mídia e canvas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Avaliação de fluidez em conexões lentas',
+        description: 'Testes de carregamento e resposta em redes móveis de baixa banda.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Coordenação de Releases, Notas de Versão e Rollbacks',
+    description: 'Governança de entregas, documentação de atualizações e recuperação segura em caso de regressão.',
+    subcategories: [
+      {
+        name: 'Calendário de implantações e janelas seguras',
+        description: 'Agendamento de atualizações com menor impacto aos leitores.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Redação de changelogs e IDs de atualização',
+        description: 'Registro objetivo de melhorias, correções e impactos para usuários.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Listas de verificação pré-publicação',
+        description: 'Validação conjunta de lint, testes, compilação e regras do banco.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Monitoramento pós-deploy de regressões',
+        description: 'Observação imediata de erros de console, APIs e métricas após subida.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Procedimentos rápidos de reversão de versão',
+        description: 'Protocolos claros para retorno imediato à versão estável anterior.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Comunicação de novidades à comunidade',
+        description: 'Divulgação de recursos recém-lançados nos avisos globais e documentação.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Acessos Temporários, Convites e Códigos de Recuperação',
+    description: 'Controle rigoroso de convites restritos, recuperação de autenticação e credenciais de curta duração.',
+    subcategories: [
+      {
+        name: 'Emissão de convites restritos para revisores',
+        description: 'Geração auditada de acesso inicial para colaboradores convidados.',
+        adminHash: '#/burocratas',
+      },
+      {
+        name: 'Renovação de códigos de recuperação 2FA',
+        description: 'Substituição segura de chaves reservas de autenticação em dois fatores.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Expiração automática de tokens temporários',
+        description: 'Definição de prazos curtos de validade para links e autorizações pontuais.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Acesso emergencial de manutenção (break-glass)',
+        description: 'Protocolos excepcionais com registro obrigatório para incidentes críticos.',
+        adminHash: '#/burocratas',
+      },
+      {
+        name: 'Revogação em lote de sessões comprometidas',
+        description: 'Encerramento imediato de credenciais ativas após suspeita de invasão.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auditoria de concessão de privilégios temporários',
+        description: 'Revisão de datas de início, término e justificativas de elevação de papel.',
+        adminHash: '#/burocratas',
+      },
+    ],
+  },
+  {
+    name: 'Governança de Tabelas, Gráficos, Fórmulas e Blocos Especiais',
+    description: 'Padronização técnica, acessibilidade e segurança na renderização de elementos científicos e visuais.',
+    subcategories: [
+      {
+        name: 'Validação de sintaxe matemática e química',
+        description: 'Verificação de equações estilo LaTeX e notações moleculares nos artigos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Padronização de tabelas comparativas responsivas',
+        description: 'Garantia de rolagem lateral e leitura clara em telas de celular.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de gráficos e visualizações incorporadas',
+        description: 'Conferência de rótulos, legendas e compatibilidade de cores.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Curadoria de blocos de partitura e hieróglifos',
+        description: 'Manutenção de extensões tipográficas e musicais especializadas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Acessibilidade em legendas e descrições visuais',
+        description: 'Inclusão de textos alternativos e sumários claros para leitores de tela.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Limites de complexidade em renderização de blocos',
+        description: 'Proteção contra travamentos por tabelas ou expressões excessivamente grandes.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Temas Visuais, Tipografia e Modo Escuro',
+    description: 'Manutenção da identidade visual, contraste acessível e conforto de leitura em diferentes temas e telas.',
+    subcategories: [
+      {
+        name: 'Contraste cromático em temas claro e escuro',
+        description: 'Avaliação de razão de contraste em textos, botões, links e avisos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Padronização de escalas tipográficas editoriais',
+        description: 'Coerência entre títulos, subtítulos, corpo de texto e legendas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de espaçamento em telas ultrapequenas',
+        description: 'Ajustes de margens e quebras de linha em smartphones compactos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Compatibilidade de temas personalizados do leitor',
+        description: 'Garantia de integridade visual em todas as variantes do seletor de temas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Legibilidade de notas de rodapé e referências',
+        description: 'Hierarquia discreta e fácil clique para citações em linha e rodapé.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Testes visuais de ícones e estados de foco',
+        description: 'Verificação de navegação por teclado e contornos de acessibilidade.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Monitoramento de Erros em Tempo de Execução e Diagnósticos',
+    description: 'Acompanhamento de falhas de aplicação, erros de API e estabilidade contínua da plataforma.',
+    subcategories: [
+      {
+        name: 'Coleta anônima de exceções do frontend',
+        description: 'Registro de falhas de interface sem expor dados pessoais do leitor.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Rastreamento de falhas no API Gateway',
+        description: 'Diagnóstico de respostas 4xx/5xx e gargalos de rotas do servidor.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Classificação de erros críticos e transitórios',
+        description: 'Separação entre quedas reais e falhas momentâneas de rede.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Correlação de incidentes por versão publicada',
+        description: 'Identificação rápida de regressões introduzidas em novos deploys.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Alertas de degradação de conectividade Realtime',
+        description: 'Monitoramento de reconexões de listeners do Firestore e streams SSE.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão periódica de logs de erro sanitizados',
+        description: 'Análise preventiva de falhas silenciosas e avisos recorrentes.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Operação de Fila de Revisões Pendentes e Mudanças Vigias',
+    description: 'Coordenação operacional do fluxo de patrulha editorial e acompanhamento de alterações recentes.',
+    subcategories: [
+      {
+        name: 'Priorização de edições de contas recém-criadas',
+        description: 'Atenção redobrada às primeiras contribuições para apoio e proteção.',
+        adminHash: '#/recentchanges',
+      },
+      {
+        name: 'Conferência de alterações em páginas protegidas',
+        description: 'Auditoria de revisões aplicadas em artigos institucionais e críticos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Despacho de alertas para artigos muito vigiados',
+        description: 'Envio confiável de avisos sobre mudanças em páginas populares.',
+        adminHash: '#/recentchanges',
+      },
+      {
+        name: 'Acompanhamento de reversões consecutivas',
+        description: 'Sinalização precoce de edições disputadas antes de virar conflito.',
+        adminHash: '#/recentchanges',
+      },
+      {
+        name: 'Balanceamento de carga entre patrulheiros',
+        description: 'Distribuição equilibrada de revisões pendentes entre moderadores.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Resumo diário de pendências editoriais',
+        description: 'Consolidado objetivo de filas abertas para revisão comunitária.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Dicionários, Corretores Ortográficos e Estilo',
+    description: 'Normas linguísticas, consistência terminológica e qualidade redacional em toda a enciclopédia.',
+    subcategories: [
+      {
+        name: 'Regras de acordo ortográfico da língua portuguesa',
+        description: 'Orientação prática sobre hifenização, acentuação e grafias vigentes.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Padronização de datas, números e unidades SI',
+        description: 'Uso consistente de formatos locais e símbolos internacionais.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Lista de termos técnicos e siglas aceitas',
+        description: 'Dicionário de referência para evitar variações desnecessárias.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de títulos e capitalização enciclopédica',
+        description: 'Critérios uniformes para nomenclatura de artigos e seções.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Detecção automática de erros gramaticais recorrentes',
+        description: 'Regras de alerta para digitação, concordância e pontuação.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Guias de linguagem neutra, clara e imparcial',
+        description: 'Recomendações editoriais para redação objetiva e enciclopédica.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Atalhos de Teclado, Produtividade e Fluxos do Editor',
+    description: 'Aprimoramento da fluidez de escrita, acessibilidade por teclado e proteção de rascunhos no editor.',
+    subcategories: [
+      {
+        name: 'Mapeamento de atalhos de formatação rápida',
+        description: 'Organização padronizada de combinações Ctrl/Cmd para títulos, links e citações.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Conflitos de teclas entre navegador e editor',
+        description: 'Prevenção de sobreposição de atalhos nativos em Windows, macOS e Linux.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Fluxos de localizar e substituir em lote',
+        description: 'Suporte a revisões rápidas de termos repetidos em artigos extensos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Acessibilidade de comandos sem uso de mouse',
+        description: 'Navegação integral pelas barras de ferramentas via teclado.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auto-salvamento e recuperação de rascunhos locais',
+        description: 'Políticas de persistência temporária contra perda acidental de texto.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Guias rápidos de produtividade para editores',
+        description: 'Cartões de referência prática com atalhos e sintaxe wikitexto essencial.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Auditoria de Exportações PDF, Impressão e Portabilidade',
+    description: 'Garantia de fidelidade visual na impressão, exportação de documentos e saída aberta do conteúdo.',
+    subcategories: [
+      {
+        name: 'Formatação de folhas de estilo para impressão',
+        description: 'Ocultação de barras de navegação e preservação de contraste no papel.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Conferência de quebras de página em PDFs longos',
+        description: 'Prevenção de cortes em tabelas, imagens, caixas informativas e títulos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Preservação de citações e sumários exportados',
+        description: 'Integridade de notas de rodapé, referências e índice estruturado.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Testes de exportação de artigos com tabelas e fórmulas',
+        description: 'Validação de renderização fiel de blocos científicos nos arquivos gerados.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Garantia de portabilidade em texto aberto e XML',
+        description: 'Saída desimpedida de conteúdo para arquivamento e migrações futuras.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Controle de marcas d\'água e atribuição de autoria',
+        description: 'Inclusão clara de origem, licença e data de geração nos documentos.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Governança de Predefinições de Citação e Referenciamento',
+    description: 'Manutenção dos modelos bibliográficos, validação de identificadores e rastreamento de fontes.',
+    subcategories: [
+      {
+        name: 'Padronização de campos DOI, ISBN e ISSN',
+        description: 'Conferência de identificadores persistentes para obras científicas e livros.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Verificação de datas de acesso e URLs arquivadas',
+        description: 'Prevenção de perda de fontes online através de links de arquivo histórico.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Conversão entre estilos bibliográficos ABNT e APA',
+        description: 'Apresentação consistente de referências em diferentes contextos acadêmicos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Sinalização de links quebrados em notas de rodapé',
+        description: 'Detecção automática de páginas externas fora do ar para revisão.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Deduplicação automática de referências repetidas',
+        description: 'Agrupamento inteligente de citações iguais com rótulos reutilizáveis.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de fontes primárias versus secundárias',
+        description: 'Orientação editorial para priorizar publicações independentes e confiáveis.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Operação de Salas de Guerra, Incidentes de Vandalismo e Resposta',
+    description: 'Coordenação ágil de moderação durante picos de ataque, vandalismo coordenado ou eventos críticos.',
+    subcategories: [
+      {
+        name: 'Acionamento de bloqueios preventivos de emergência',
+        description: 'Contenção imediata de contas abusivas em episódios de ataque em série.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Proteção temporária de artigos em alta visibilidade',
+        description: 'Restrição transitória de edição para páginas alvo de repercussão súbita.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Reversão coordenada de ataques em múltiplos artigos',
+        description: 'Restauração rápida de versões íntegras afetadas pelo mesmo incidente.',
+        adminHash: '#/recentchanges',
+      },
+      {
+        name: 'Registro pós-incidente e lições aprendidas',
+        description: 'Documentação de causa raiz e melhorias para fortalecer defesas futuras.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Comunicação direta com moderadores de plantão',
+        description: 'Escalonamento ordenado entre patrulheiros, sysops e burocratas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de limiares dos filtros anti-vandalismo',
+        description: 'Ajuste equilibrado para reduzir falsos positivos sem abrir brechas.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Espaço em Armazenamento, Mídia Órfã e Limpeza',
+    description: 'Higienização e eficiência de armazenamento para arquivos enviados, anexos e ativos JSON de imagem.',
+    subcategories: [
+      {
+        name: 'Detecção de arquivos enviados sem uso em artigos',
+        description: 'Levantamento de mídias órfãs candidatas à revisão ou arquivamento.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Deduplicação de imagens JSON e anexos repetidos',
+        description: 'Identificação de ativos idênticos para economizar espaço no Firestore.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Políticas de compressão segura de ativos visuais',
+        description: 'Equilíbrio entre nitidez de imagem e tempo de carregamento.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Arquivamento de mídias de páginas excluídas',
+        description: 'Guarda controlada antes da remoção definitiva de anexos obsoletos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Previsão de crescimento do armazenamento na nuvem',
+        description: 'Projeção periódica de volume de anexos e backups necessários.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auditoria de tipos MIME e segurança de uploads',
+        description: 'Bloqueio preventivo de arquivos executáveis ou formatos perigosos.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Curadoria de Calendários Históricos, Efemérides e Datas',
+    description: 'Precisão cronológica e destaque comunitário de marcos históricos, científicos e culturais.',
+    subcategories: [
+      {
+        name: 'Revisão de efemérides da página principal',
+        description: 'Conferência factual dos acontecimentos do dia exibidos aos leitores.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Padronização de fusos horários e cronologias',
+        description: 'Registro coerente de datas em UTC, horário local e calendários antigos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Verificação de biografias em aniversários notáveis',
+        description: 'Atualização de artigos sobre personalidades em datas comemorativas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Programação sazonal de destaques enciclopédicos',
+        description: 'Planejamento temático para datas científicas, históricas e culturais.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Integração de marcos científicos e culturais',
+        description: 'Conexão entre linhas do tempo e artigos aprofundados de referência.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Correção de datas divergentes entre artigos',
+        description: 'Reconciliação de inconsistências cronológicas em temas correlatos.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
 ];
 
 export interface GeneralCategorySubDefinition {
@@ -4552,6 +5200,366 @@ export const GENERAL_CATEGORY_TREE: GeneralCategoryGroupDefinition[] = [
       { name: 'Capoeira, samba de roda e jongos', description: 'Berimbau, rodas tradicionais e patrimônios afro-brasileiros.' },
       { name: 'Literatura de cordel e repente', description: 'Xilogravura, folhetos nordestinos, embolada e cantoria.' },
       { name: 'Artesanato regional e feiras culturais', description: 'Cerâmica, renda de bilro, entalhe e saberes manuais locais.' },
+    ],
+  },
+  {
+    name: 'Fisioterapia, Reabilitação Motora e Terapia Ocupacional',
+    description: 'Especialidades voltadas à recuperação funcional, mobilidade, ergonomia e autonomia do paciente.',
+    subcategories: [
+      { name: 'Fisioterapia ortopédica e pós-operatória', description: 'Recuperação de ligamentos, articulações e ganho de amplitude motora.' },
+      { name: 'Reabilitação neurológica e plasticidade cerebral', description: 'Tratamento funcional após AVC, lesões medulares e síndromes motoras.' },
+      { name: 'Fisioterapia respiratória e cuidados intensivos', description: 'Manobras pulmonares, oxigenoterapia e desmame ventilatório.' },
+      { name: 'Terapia ocupacional e autonomia funcional', description: 'Adaptação de atividades diárias, próteses e ambientes domésticos.' },
+      { name: 'Ergonomia laboral e prevenção de lesões', description: 'Postura ocupacional, pausas ativas e redução de esforço repetitivo.' },
+      { name: 'Fonoaudiologia clínica e distúrbios da voz', description: 'Reabilitação da deglutição, dicção, audição e saúde vocal.' },
+    ],
+  },
+  {
+    name: 'Psiquiatria Clínica, Saúde Mental Pública e Psicoterapias',
+    description: 'Diagnóstico, tratamento clínico, abordagens terapêuticas e redes comunitárias de saúde mental.',
+    subcategories: [
+      { name: 'Transtornos de ansiedade e estresse agudo', description: 'Pânico, fobias, ansiedade generalizada e estratégias de manejo.' },
+      { name: 'Depressão e transtornos do humor', description: 'Episódios depressivos, transtorno bipolar e cuidados longitudinais.' },
+      { name: 'Medicina do sono e ritmos circadianos', description: 'Insônia, apneia do sono, cronobiologia e higiene do descanso.' },
+      { name: 'Psicoterapia cognitivo-comportamental', description: 'Reestruturação cognitiva, exposição gradual e terapias baseadas em evidências.' },
+      { name: 'Psicanálise e terapias psicodinâmicas', description: 'Tradições teóricas, inconsciente, transferência e história clínica.' },
+      { name: 'Saúde mental comunitária e atenção psicossocial', description: 'Centros de acolhimento, prevenção ao adoecimento e políticas públicas.' },
+    ],
+  },
+  {
+    name: 'Engenharia Mecânica, Termodinâmica e Sistemas Fluidodinâmicos',
+    description: 'Princípios físicos e projetos aplicados a máquinas térmicas, fluidos, motores e estruturas mecânicas.',
+    subcategories: [
+      { name: 'Termodinâmica aplicada e ciclos térmicos', description: 'Leis da termodinâmica, entropia, trocadores de calor e turbinas.' },
+      { name: 'Escoamento industrial, bombas e turbomáquinas', description: 'Escoamento em dutos, compressores, bombas centrífugas e perda de carga.' },
+      { name: 'Sistemas hidráulicos e pneumáticos industriais', description: 'Atuadores, válvulas proporcionais e automação por pressão de fluidos.' },
+      { name: 'Motores de combustão interna e híbridos', description: 'Ciclos Otto e Diesel, eficiência energética e redução de emissões.' },
+      { name: 'Resistência dos materiais e análise estrutural', description: 'Tensão, fadiga mecânica, elementos finitos e critérios de falha.' },
+      { name: 'Refrigeração, climatização e sistemas HVAC', description: 'Bombas de calor, fluidos refrigerantes e conforto térmico predial.' },
+    ],
+  },
+  {
+    name: 'Energia Solar, Eólica, Hidrogênio e Armazenamento Elétrico',
+    description: 'Tecnologias limpas de geração, conversão e estocagem de energia para a transição elétrica global.',
+    subcategories: [
+      { name: 'Energia solar fotovoltaica e usinas solares', description: 'Células de silício, inversores, geração distribuída e rastreamento solar.' },
+      { name: 'Turbinas eólicas onshore e offshore', description: 'Aerogeradores, mapas de vento, fundações marítimas e integração à rede.' },
+      { name: 'Hidrogênio verde e células a combustível', description: 'Eletrólise renovável, armazenamento seguro e descarbonização industrial.' },
+      { name: 'Baterias de íons de lítio e estado sólido', description: 'Química de cátodos, densidade energética, reciclagem e segurança térmica.' },
+      { name: 'Redes elétricas inteligentes e microrredes', description: 'Medidores avançados, resposta da demanda e operação ilhada resiliente.' },
+      { name: 'Energia hidrelétrica, biomassa e geotérmica', description: 'Aproveitamento hídrico, biogás e calor terrestre para geração contínua.' },
+    ],
+  },
+  {
+    name: 'Estatística Avançada, Probabilidade e Inferência Causal',
+    description: 'Fundamentos matemáticos da incerteza, modelagem probabilística, experimentação e causalidade.',
+    subcategories: [
+      { name: 'Distribuições de probabilidade e processos estocásticos', description: 'Cadeias de Markov, Brownian motion e distribuições multivariadas.' },
+      { name: 'Inferência bayesiana e estatística computacional', description: 'Priores, posteriors, amostragem MCMC e atualização de crenças.' },
+      { name: 'Testes de hipóteses e delineamento experimental', description: 'Testes A/B, poder estatístico, aleatorização e controle de viés.' },
+      { name: 'Análise de regressão e modelos lineares', description: 'Mínimos quadrados, regressão logística e modelos generalizados.' },
+      { name: 'Séries temporais e previsão estatística', description: 'Sazonalidade, ARIMA, decomposição e avaliação de acurácia preditiva.' },
+      { name: 'Inferência causal e estudos observacionais', description: 'Grafos causais, variáveis instrumentais e diferenças em diferenças.' },
+    ],
+  },
+  {
+    name: 'Cinematografia, Roteiro, Direção e Montagem Audiovisual',
+    description: 'Linguagem técnica e artística da criação de filmes, séries e obras audiovisuais.',
+    subcategories: [
+      { name: 'Linguagem cinematográfica e direção de fotografia', description: 'Enquadramento, iluminação dramática, lentes e paleta de cores.' },
+      { name: 'Estrutura de roteiro e narrativa audiovisual', description: 'Arcos dramáticos, diálogos, escaletas e formatos de roteiro.' },
+      { name: 'Montagem, ritmo e edição de imagem', description: 'Continuidade, cortes paralelos, montagem intelectual e tempo fílmico.' },
+      { name: 'Desenho de som, trilha e mixagem de cinema', description: 'Foley, captação direta, paisagem sonora e espacialização em sala.' },
+      { name: 'Direção de arte, cenografia e figurino', description: 'Construção visual de época, locações e identidade estética.' },
+      { name: 'Efeitos visuais digitais e pós-produção', description: 'Composição, captura de movimento, color grading e CGI.' },
+    ],
+  },
+  {
+    name: 'Teatro Clássico, Dramaturgia, Ópera e Artes Circenses',
+    description: 'História e práticas das artes cênicas presenciais, da tragédia antiga ao circo contemporâneo.',
+    subcategories: [
+      { name: 'Teatro grego, romano e renascentista', description: 'Tragédia, comédia clássica, commedia dell’arte e anfiteatros.' },
+      { name: 'Dramaturgia moderna e teatro contemporâneo', description: 'Realismo, teatro épico, absurdo e encenações experimentais.' },
+      { name: 'Teatro brasileiro e companhias históricas', description: 'Dramaturgos nacionais, grupos independentes e festivais cênicos.' },
+      { name: 'Ópera, libretos e canto lírico', description: 'Vozes líricas, encenação operística e repertório internacional.' },
+      { name: 'Artes circenses, acrobacia e palhaçaria', description: 'Trapézio, malabarismo, clown e companhias de circo novo.' },
+      { name: 'Teatro de bonecos, sombras e formas animadas', description: 'Marionetes, mamulengos, manipulação direta e teatro visual.' },
+    ],
+  },
+  {
+    name: 'Geologia Estrutural, Vulcanologia, Sismologia e Paleontologia',
+    description: 'Dinâmica interna da Terra, registros fósseis e processos responsáveis pela formação do relevo.',
+    subcategories: [
+      { name: 'Tectônica de placas e falhas geológicas', description: 'Subducção, dobramentos, cadeias montanhosas e deriva continental.' },
+      { name: 'Vulcões ativos, magma e erupções históricas', description: 'Monitoramento vulcânico, fluxos piroclásticos e arcos de ilhas.' },
+      { name: 'Terremotos, sismógrafos e tsunamis', description: 'Ondas sísmicas, escalas de magnitude e engenharia antissísmica.' },
+      { name: 'Fósseis, dinossauros e extinções em massa', description: 'Paleobiologia, sítios fossilíferos e evolução dos vertebrados.' },
+      { name: 'Minerais, rochas ígneas e metamórficas', description: 'Cristalografia, ciclo das rochas e identificação petrográfica.' },
+      { name: 'Estratigrafia e escala de tempo geológico', description: 'Éons, eras, períodos e datação radiométrica de camadas.' },
+    ],
+  },
+  {
+    name: 'Contabilidade, Finanças Corporativas e Mercado de Capitais',
+    description: 'Gestão financeira empresarial, auditoria, relatórios contábeis e instrumentos de investimento.',
+    subcategories: [
+      { name: 'Contabilidade gerencial e demonstrações financeiras', description: 'Balanço patrimonial, DRE, fluxo de caixa e indicadores contábeis.' },
+      { name: 'Auditoria contábil e controles internos', description: 'Normas internacionais, compliance financeiro e detecção de distorções.' },
+      { name: 'Valuation e avaliação de empresas', description: 'Fluxo de caixa descontado, múltiplos de mercado e custo de capital.' },
+      { name: 'Bolsas de valores, ações e dividendos', description: 'Ofertas públicas, governança corporativa e análise fundamentalista.' },
+      { name: 'Renda fixa, títulos públicos e debêntures', description: 'Curva de juros, marcação a mercado, rating de crédito e liquidez.' },
+      { name: 'Derivativos, câmbio e proteção financeira', description: 'Contratos futuros, opções, swaps e estratégias de hedge.' },
+    ],
+  },
+  {
+    name: 'Cultura dos Povos Africanos, Diáspora e Patrimônio Afro-Brasileiro',
+    description: 'História das civilizações africanas, diáspora atlântica e contribuições culturais afro-brasileiras.',
+    subcategories: [
+      { name: 'Reinos históricos e civilizações africanas', description: 'Mali, Songhai, Axum, Grande Zimbábue e rotas transaarianas.' },
+      { name: 'Diáspora africana nas Américas', description: 'Trânsitos atlânticos, memórias, idiomas e trocas culturais.' },
+      { name: 'Religiões de matriz africana no Brasil', description: 'Candomblé, umbanda, tambor de mina e preservação de terreiros.' },
+      { name: 'Quilombos históricos e comunidades remanescentes', description: 'Palmares, resistência social e direitos territoriais quilombolas.' },
+      { name: 'Pensamento intelectual e literatura africana', description: 'Autores clássicos e contemporâneos, filosofia ubuntu e ensaios.' },
+      { name: 'Culinária, tecelagem e estética afro-diaspórica', description: 'Tecidos tradicionais, turbantes, gastronomia e artes visuais negras.' },
+    ],
+  },
+  {
+    name: 'Nefrologia, Hematologia, Imunologia Clínica e Alergologia',
+    description: 'Especialidades médicas voltadas aos rins, sistema sanguíneo, defesas imunológicas e alergias.',
+    subcategories: [
+      { name: 'Doenças renais crônicas e diálise', description: 'Insuficiência renal, hemodiálise, prevenção e cuidado nefrológico.' },
+      { name: 'Anemias, coagulação e doenças do sangue', description: 'Hemostasia, leucemias, hemofilia e banco de sangue clínico.' },
+      { name: 'Imunodeficiências e doenças autoimunes', description: 'Lúpus, artrite sistêmica, vasculites e regulação imunológica.' },
+      { name: 'Alergias respiratórias, alimentares e cutâneas', description: 'Rinite, anafilaxia, urticária e testes diagnósticos de sensibilidade.' },
+      { name: 'Imunoterapia e transplantes clínicos', description: 'Dessensibilização, compatibilidade tecidual e acompanhamento pós-transplante.' },
+      { name: 'Sorologia e interpretação de exames imunológicos', description: 'Anticorpos, biomarcadores inflamatórios e triagem laboratorial.' },
+    ],
+  },
+  {
+    name: 'Engenharia Naval, Portos, Hidrovias e Arquitetura Oceânica',
+    description: 'Projeto de embarcações, logística portuária, navegação interior e engenharia em alto-mar.',
+    subcategories: [
+      { name: 'Projeto hidrodinâmico de cascos e propulsão', description: 'Estabilidade naval, hélices, resistência ao avanço e estaleiros.' },
+      { name: 'Infraestrutura portuária e terminais de contêineres', description: 'Guindastes, calado, dragagem e operação intermodal marítima.' },
+      { name: 'Hidrovias interiores, eclusas e navegação fluvial', description: 'Escoamento de carga por rios, barragens navegáveis e comboios.' },
+      { name: 'Plataformas offshore e estruturas submarinas', description: 'Ancoragem oceânica, dutos submarinos e operações em águas profundas.' },
+      { name: 'Segurança marítima e prevenção de naufrágios', description: 'Salvatagem, normas internacionais e resposta a derramamentos.' },
+      { name: 'Sistemas de navegação, sonar e cartas náuticas', description: 'Posicionamento global marítimo, ecobatimetria e radares navais.' },
+    ],
+  },
+  {
+    name: 'Ciência de Dados, Aprendizado de Máquina e Visão Computacional',
+    description: 'Métodos estatísticos e computacionais para análise de dados em escala e reconhecimento de padrões.',
+    subcategories: [
+      { name: 'Aprendizado supervisionado e classificação estatística', description: 'Árvores de decisão, florestas aleatórias e máquinas de vetores.' },
+      { name: 'Agrupamento e aprendizado não supervisionado', description: 'Clusterização, redução de dimensionalidade e descoberta de perfis.' },
+      { name: 'Redes neurais profundas e arquiteturas modernas', description: 'Redes convolucionais, transformers e otimização por gradiente.' },
+      { name: 'Processamento de linguagem natural e modelos de texto', description: 'Tokenização, análise semântica, sumarização e tradução automática.' },
+      { name: 'Detecção de objetos e segmentação de imagens', description: 'Reconhecimento visual, OCR avançado e análise de vídeo digital.' },
+      { name: 'Engenharia de atributos e avaliação de modelos', description: 'Validação cruzada, métricas de erro, vieses e interpretabilidade.' },
+    ],
+  },
+  {
+    name: 'História Contemporânea, Século XX, Guerras Mundiais e Guerra Fria',
+    description: 'Grandes transformações políticas, conflitos globais, descolonização e ordem mundial moderna.',
+    subcategories: [
+      { name: 'Primeira Guerra Mundial e reorganização europeia', description: 'Trincheiras, tratados de paz, queda de impérios e efeitos sociais.' },
+      { name: 'Período entreguerras e grande depressão de 1929', description: 'Crises econômicas, ascensão de regimes autoritários e diplomacia.' },
+      { name: 'Segunda Guerra Mundial e reconstrução pós-1945', description: 'Frentes globais, criação da ONU e recuperação econômica mundial.' },
+      { name: 'Guerra Fria, corrida espacial e bipolaridade', description: 'Alianças militares, tensões nucleares e disputas geopolíticas.' },
+      { name: 'Descolonização da Ásia e da África no século XX', description: 'Independências nacionais, conferência de Bandung e novos Estados.' },
+      { name: 'Movimentos pelos direitos civis e democratizações', description: 'Lutas por igualdade, fim do apartheid e transições democráticas.' },
+    ],
+  },
+  {
+    name: 'Música Clássica, Orquestração, Compositores e Instrumentos',
+    description: 'Tradição erudita ocidental, repertório sinfônico, organologia e práticas de interpretação musical.',
+    subcategories: [
+      { name: 'Períodos barroco, clássico e romântico', description: 'Evolução harmônica, formas musicais e contexto histórico erudito.' },
+      { name: 'Sinfonias, concertos e música de câmara', description: 'Quartetos de cordas, sonatas e grandes obras orquestrais.' },
+      { name: 'Instrumentos de cordas, sopros e percussão orquestral', description: 'Timbres, extensões sonoras, luteria e técnicas de execução.' },
+      { name: 'Regência, orquestração e leitura de partituras', description: 'Arranjos para orquestra, batuta, dinâmica e interpretação.' },
+      { name: 'Compositores eruditos brasileiros e latino-americanos', description: 'Obras nacionalistas, música de concerto e memória regional.' },
+      { name: 'Música erudita do século XX e vanguarda', description: 'Atonalismo, minimalismo, música concreta e eletroacústica.' },
+    ],
+  },
+  {
+    name: 'Literatura Brasileira, Movimentos Literários e Autores Clássicos',
+    description: 'História da produção literária no Brasil, suas escolas estéticas, prosa, poesia e prêmios.',
+    subcategories: [
+      { name: 'Barroco, arcadismo e romantismo brasileiro', description: 'Formação literária colonial, indianismo e poesia lírica.' },
+      { name: 'Realismo, naturalismo e parnasianismo no Brasil', description: 'Crítica social, análise psicológica e rigor formal do século XIX.' },
+      { name: 'Modernismo brasileiro e semanas culturais', description: 'Vanguardas estéticas, regionalismo de 1930 e renovação poética.' },
+      { name: 'Poesia concreta e literatura pós-moderna nacional', description: 'Experimentação visual, metalinguagem e novas vozes literárias.' },
+      { name: 'Prosa contemporânea e cronistas brasileiros', description: 'Contos, crônicas urbanas e narrativas atuais do país.' },
+      { name: 'Prêmios literários, academias e cânone nacional', description: 'Prêmio Jabuti, Academia Brasileira de Letras e crítica literária.' },
+    ],
+  },
+  {
+    name: 'Esportes de Inverno, Esportes Radicais e Atividades ao Ar Livre',
+    description: 'Modalidades de neve, gelo, aventura, montanha e esportes de ação em ambientes naturais.',
+    subcategories: [
+      { name: 'Esqui alpino, esqui cross-country e biatlo', description: 'Técnicas de descida, resistência em neve e provas olímpicas.' },
+      { name: 'Patinação artística, velocidade e hóquei no gelo', description: 'Competições em pista congelada, coreografia e ligas internacionais.' },
+      { name: 'Escalada esportiva, alpinismo e montanhismo', description: 'Vias em rocha, aclimatação, segurança vertical e expedições.' },
+      { name: 'Surfe, skate, BMX e esportes de prancha', description: 'Manobras técnicas, campeonatos mundiais e cultura urbana/praiana.' },
+      { name: 'Corrida de aventura, trilhas e orientação', description: 'Navegação por bússola, ultramaratonas de montanha e ecoturismo.' },
+      { name: 'Paraquedismo, voo livre e mergulho recreativo', description: 'Asa-delta, parapente, apneia e protocolos de segurança ambiental.' },
+    ],
+  },
+  {
+    name: 'Engenharia Agronômica, Zootecnia, Silvicultura e Irrigação',
+    description: 'Ciência aplicada à produção vegetal, manejo de solos, criação animal e conservação florestal.',
+    subcategories: [
+      { name: 'Fertilidade do solo, adubação e correção agrícola', description: 'Análise química, calagem, matéria orgânica e conservação do solo.' },
+      { name: 'Sistemas de irrigação de precisão e fertirrigação', description: 'Gotejamento, pivô central, sensores de umidade e uso racional da água.' },
+      { name: 'Manejo integrado de pragas e doenças vegetais', description: 'Controle biológico, monitoramento fitossanitário e resistência.' },
+      { name: 'Melhoramento genético de plantas e sementes', description: 'Cultivares adaptadas, vigor híbrido e segurança alimentar.' },
+      { name: 'Produção animal sustentável e nutrição de rebanhos', description: 'Bem-estar produtivo, pastagens rotacionadas e sanidade veterinária.' },
+      { name: 'Silvicultura, manejo florestal e reflorestamento', description: 'Recuperação de matas nativas, espécies florestais e carbono.' },
+    ],
+  },
+  {
+    name: 'Filosofia Oriental, Ética Antiga, Estética e Epistemologia',
+    description: 'Tradições filosóficas da Ásia, fundamentos do agir moral, teoria do belo e crítica do conhecimento.',
+    subcategories: [
+      { name: 'Confucionismo, taoismo e pensamento chinês', description: 'Harmonia social, natureza, virtude e textos clássicos chineses.' },
+      { name: 'Filosofia indiana, vedanta e lógica budista', description: 'Escolas ortodoxas, consciência, impermanência e argumentação.' },
+      { name: 'Ética das virtudes, dever e consequencialismo', description: 'Grandes teorias normativas, dilemas morais e filosofia prática.' },
+      { name: 'Estética, teoria da arte e filosofia do belo', description: 'Experiência estética, juízo de gosto e função cultural da arte.' },
+      { name: 'Epistemologia, justificação e teoria do conhecimento', description: 'Crença verdadeira justificada, ceticismo e limites do saber.' },
+      { name: 'Lógica simbólica, argumentação e falácias', description: 'Cálculo proposicional, validade dedutiva e pensamento crítico.' },
+    ],
+  },
+  {
+    name: 'Arquitetura Moderna, Sustentável, Paisagismo e Design de Interiores',
+    description: 'Correntes arquitetônicas, soluções ecológicas, integração paisagística e desenho de ambientes.',
+    subcategories: [
+      { name: 'Movimento moderno e brutalismo arquitetônico', description: 'Concreto aparente, planta livre e ícones urbanos do século XX.' },
+      { name: 'Arquitetura bioclimática e certificações verdes', description: 'Ventilação cruzada, eficiência energética e materiais de baixo impacto.' },
+      { name: 'Paisagismo ecológico e parques urbanos', description: 'Jardins de chuva, arborização nativa e praças de convivência.' },
+      { name: 'Acústica arquitetônica e iluminação natural', description: 'Conforto ambiental, claraboias, isolamento sonoro e auditórios.' },
+      { name: 'Restauração de edifícios históricos e tombamento', description: 'Conservação estrutural, retrofit e valorização patrimonial.' },
+      { name: 'Planejamento de espaços interiores e mobiliário funcional', description: 'Ergonomia residencial, circulação e escolha sustentável de materiais.' },
+    ],
+  },
+  {
+    name: 'Gastroenterologia, Hepatologia, Urologia e Ginecologia Clínica',
+    description: 'Especialidades médicas dedicadas aos sistemas digestório, hepático, urinário e reprodutor.',
+    subcategories: [
+      { name: 'Doenças inflamatórias intestinais e microbiota', description: 'Retocolite, doença de Crohn e saúde do microbioma digestivo.' },
+      { name: 'Hepatologia clínica, cirrose e saúde do fígado', description: 'Hepatites, esteatose hepática e manejo de doenças crônicas do fígado.' },
+      { name: 'Urologia, próstata e saúde do trato urinário', description: 'Litíase renal, infecções urinárias e cuidado urológico masculino.' },
+      { name: 'Ginecologia, obstetrícia e medicina reprodutiva', description: 'Saúde da mulher, pré-natal, fertilidade e cuidados ginecológicos.' },
+      { name: 'Endoscopia digestiva e diagnóstico por imagem abdominal', description: 'Colonoscopia, exames minimamente invasivos e rastreamento precoce.' },
+      { name: 'Prevenção do câncer digestivo e ginecológico', description: 'Protocolos de triagem, vacinação e acompanhamento preventivo.' },
+    ],
+  },
+  {
+    name: 'Engenharia de Produção, Pesquisa Operacional e Qualidade Industrial',
+    description: 'Modelagem matemática, gestão de operações, qualidade e eficiência em cadeias produtivas.',
+    subcategories: [
+      { name: 'Otimização linear e programação matemática', description: 'Programação inteira, alocação de recursos e algoritmos de decisão.' },
+      { name: 'Simulação de sistemas produtivos e filas', description: 'Modelos de eventos discretos, gargalos e capacidade operacional.' },
+      { name: 'Controle estatístico de processo e Seis Sigma', description: 'Cartas de controle, variabilidade industrial e redução de defeitos.' },
+      { name: 'Gestão da cadeia de suprimentos e estoques', description: 'Planejamento de demanda, nível de serviço e compras estratégicas.' },
+      { name: 'Manufatura enxuta e melhoria contínua', description: 'Filosofia lean, kanban, kaizen e eliminação de desperdícios.' },
+      { name: 'Confiabilidade industrial e manutenção preventiva', description: 'Manutenção preditiva, MTBF e gestão de ativos industriais.' },
+    ],
+  },
+  {
+    name: 'Banco de Dados, Sistemas Distribuídos e Computação em Nuvem',
+    description: 'Fundamentos de persistência, escalabilidade horizontal, consenso e arquiteturas modernas em nuvem.',
+    subcategories: [
+      { name: 'Bancos relacionais, SQL e modelagem normalizada', description: 'Transações ACID, índices B-tree, otimização de consultas e integridade.' },
+      { name: 'Bancos NoSQL, documentos e grafos distribuídos', description: 'Particionamento, consistência eventual e bancos chave-valor.' },
+      { name: 'Consenso distribuído, replicação e tolerância a falhas', description: 'Algoritmos Raft e Paxos, teorema CAP e alta disponibilidade.' },
+      { name: 'Contêineres, orquestração e arquitetura serverless', description: 'Empacotamento de aplicações, escalonamento automático e microsserviços.' },
+      { name: 'Mensageria assíncrona, filas e streaming de eventos', description: 'Desacoplamento por tópicos, processamento em tempo real e backpressure.' },
+      { name: 'Observabilidade distribuída, tracing e métricas', description: 'Telemetria OpenTelemetry, alertas proativos e análise de latência.' },
+    ],
+  },
+  {
+    name: 'Sociologia Urbana, Movimentos Sociais, Cultura e Desigualdade',
+    description: 'Análise das cidades, estratificação socioeconômica, ações coletivas e dinâmicas culturais.',
+    subcategories: [
+      { name: 'Segregação espacial, moradia e direito à cidade', description: 'Gentrificação, periferias urbanas e acesso a serviços públicos.' },
+      { name: 'Sociologia do trabalho e transformações ocupacionais', description: 'Informalidade, plataformização, sindicatos e futuro do emprego.' },
+      { name: 'Estratificação social, renda e mobilidade', description: 'Classes sociais, desigualdade estrutural e oportunidades intergeracionais.' },
+      { name: 'Movimentos sociais contemporâneos e ação coletiva', description: 'Redes cívicas, participação popular e pautas socioambientais.' },
+      { name: 'Sociologia da educação e desigualdades escolares', description: 'Acesso ao ensino, capital cultural e inclusão educacional.' },
+      { name: 'Violência urbana, segurança cidadã e políticas públicas', description: 'Prevenção social, justiça restaurativa e mediação comunitária.' },
+    ],
+  },
+  {
+    name: 'Rádio, Podcasting, Jornalismo Digital e Comunicação Sonora',
+    description: 'História, produção editorial e ecossistema contemporâneo das mídias de áudio e rádio.',
+    subcategories: [
+      { name: 'História do rádio e emissoras públicas', description: 'Era de ouro do rádio, transmissão educativa e cobertura regional.' },
+      { name: 'Produção, roteiro e edição de podcasts', description: 'Captação limpa, narrativa em episódios e pós-produção sonora.' },
+      { name: 'Narrativas sonoras, reportagem em áudio e audiolivros', description: 'Documentários em áudio, ambientação e acessibilidade literária.' },
+      { name: 'Radioamadorismo, ondas curtas e telecomunicação comunitária', description: 'Estações independentes, rádio de emergência e antenas.' },
+      { name: 'Estratégias de distribuição e redes de áudio digital', description: 'Feeds RSS, agregadores, métricas de escuta e sustentabilidade.' },
+      { name: 'Ética, checagem e linguagem no jornalismo sonoro', description: 'Clareza oral, verificação de fontes e pluralidade de vozes.' },
+    ],
+  },
+  {
+    name: 'Escultura, Gravura, Cerâmica Artística e Artes Têxteis',
+    description: 'Linguagens visuais tridimensionais, técnicas tradicionais de impressão e ofícios artísticos manuais.',
+    subcategories: [
+      { name: 'Escultura clássica, renascentista e contemporânea', description: 'Mármore, bronze, modelagem e intervenções escultóricas atuais.' },
+      { name: 'Xilogravura, gravura em metal e serigrafia', description: 'Matrizes de madeira, água-forte, litografia e impressão artística.' },
+      { name: 'Cerâmica utilitária, porcelana e escultura em barro', description: 'Queima em alta temperatura, esmaltes e tradições oleiras.' },
+      { name: 'Tecelagem manual, bordado e tapeçaria artística', description: 'Teares artesanais, tramas naturais e arte têxtil contemporânea.' },
+      { name: 'Ourivesaria, vidro soprado e artes do fogo', description: 'Joalheria autoral, vitrais e conformação térmica de materiais.' },
+      { name: 'Instalações tridimensionais e arte pública urbana', description: 'Intervenções site-specific, memoriais e escultura no espaço coletivo.' },
+    ],
+  },
+  {
+    name: 'Artes Marciais Tradicionais, Esportes de Luta e Defesa Pessoal',
+    description: 'História, técnica, competições esportivas e fundamentos éticos das modalidades marciais.',
+    subcategories: [
+      { name: 'Judô, jiu-jítsu e modalidades de projeção e solo', description: 'Alavancas, imobilizações, graduações e competições internacionais.' },
+      { name: 'Karatê, taekwondo, kung fu e estilos orientais', description: 'Katas, formas tradicionais, velocidade e disciplina corporal.' },
+      { name: 'Boxe, muay thai e esportes de trocação', description: 'Esquiva, jogo de pernas, categorias de peso e arbitragem.' },
+      { name: 'Esgrima esportiva e técnicas clássicas de duelo', description: 'Florete, espada, sabre e história europeia da esgrima.' },
+      { name: 'Luta olímpica livre e greco-romana', description: 'Técnicas de domínio, pontuação e tradições olímpicas milenares.' },
+      { name: 'Aikido, defesa pessoal urbana e filosofia marcial', description: 'Controle de equilíbrio, prevenção de conflitos e etiqueta dojo.' },
+    ],
+  },
+  {
+    name: 'Botânica Sistemática, Micologia, Zoologia de Invertebrados e Entomologia',
+    description: 'Estudo da diversidade vegetal, fúngica e da imensa fauna de invertebrados do planeta.',
+    subcategories: [
+      { name: 'Taxonomia vegetal, briófitas, samambaias e angiospermas', description: 'Classificação filogenética, herbários e diversidade botânica.' },
+      { name: 'Fisiologia vegetal, fotossíntese e hormônios de plantas', description: 'Transporte de seiva, floração e adaptação ao estresse hídrico.' },
+      { name: 'Micologia, cogumelos, leveduras e fungos ecológicos', description: 'Decompositores, micorrizas e aplicações biotecnológicas dos fungos.' },
+      { name: 'Entomologia, polinizadores e ecossistemas de insetos', description: 'Abelhas, borboletas, besouros e importância ecológica da polinização.' },
+      { name: 'Aracnídeos, crustáceos e moluscos terrestres e marinhos', description: 'Morfologia, habitats e relevância na cadeia alimentar.' },
+      { name: 'Relações ecológicas simbióticas entre plantas e fauna', description: 'Coevolução, dispersão de sementes e mutualismo natural.' },
+    ],
+  },
+  {
+    name: 'Economia Internacional, Políticas Comerciais e Moedas Globais',
+    description: 'Relações econômicas entre países, acordos de comércio, câmbio e governança financeira multilateral.',
+    subcategories: [
+      { name: 'Balanço de pagamentos e reservas internacionais', description: 'Transações correntes, conta de capital e solvência externa.' },
+      { name: 'Blocos econômicos, acordos aduaneiros e tarifas', description: 'Mercosul, União Europeia, zonas de livre comércio e regras de origem.' },
+      { name: 'Organismos multilaterais e financiamento ao desenvolvimento', description: 'FMI, Banco Mundial, OMC e cooperação econômica internacional.' },
+      { name: 'Regimes cambiais, inflação global e taxas de juros', description: 'Câmbio flutuante, paridade de poder de compra e política monetária.' },
+      { name: 'Fluxos de investimento direto estrangeiro', description: 'Multinacionais, cadeias globais de valor e transferências tecnológicas.' },
+      { name: 'Integração financeira e comércio sul-sul', description: 'Parcerias emergentes, infraestrutura regional e moedas locais.' },
+    ],
+  },
+  {
+    name: 'Patrimônio Imaterial, Línguas Lusófonas e Cultura da CPLP',
+    description: 'Diversidade linguística, literária, musical e cultural compartilhada pelos países de língua portuguesa.',
+    subcategories: [
+      { name: 'Variantes do português no Brasil, Portugal e África', description: 'Sotaques, léxico, gramática e enriquecimento mútuo do idioma.' },
+      { name: 'Literaturas africanas de língua portuguesa', description: 'Autores de Angola, Moçambique, Cabo Verde, Guiné-Bissau e São Tomé.' },
+      { name: 'Tradições orais e música dos países lusófonos', description: 'Fado, morna, semba, marrabenta e intercâmbios musicais.' },
+      { name: 'Acordos ortográficos e preservação linguística lusófona', description: 'Histórico de reformas, vocabulários comuns e ensino internacional.' },
+      { name: 'Patrimônio arquitetônico comum na lusofonia', description: 'Azulejaria, fortalezas históricas e centros urbanos tombados.' },
+      { name: 'Cooperação científica e cultural entre países da CPLP', description: 'Intercâmbio universitário, museus e projetos de conhecimento aberto.' },
     ],
   },
 ];

@@ -9,6 +9,8 @@ import {
   Wifi,
   AlertCircle,
   Layers,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import type {
   UserSession,
@@ -26,6 +28,14 @@ import {
 import {
   acceptCallHelperFallback,
 } from './chatVideoCallHelpers';
+import {
+  isCallRingtoneMuted,
+  playCallCue,
+  setCallRingtoneMuted,
+  startCallRingtone,
+  stopCallRingtone,
+  unlockCallAudio,
+} from '../utils/callRingtone';
 import {
   clearVideoFrameJsonPacket,
   endVideoCallSession,
@@ -45,6 +55,8 @@ interface ChatVideoCallPanelProps {
   recipientName: string;
   recipientAvatar: string;
   initialMode?: VideoCallTransportMode;
+  ringtoneMuted?: boolean;
+  onToggleRingtoneMute?: () => void;
   onCallEnded: (reason: string, durationSec: number) => void;
 }
 
@@ -56,6 +68,8 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
   recipientName,
   recipientAvatar,
   initialMode,
+  ringtoneMuted: externalRingtoneMuted,
+  onToggleRingtoneMute,
   onCallEnded,
 }) => {
   const isCaller = initialCall.callerId === activeUserId;
@@ -72,12 +86,16 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [micEnabled, setMicEnabled] = useState(true);
   const [camEnabled, setCamEnabled] = useState(true);
+  const [internalRingtoneMuted, setInternalRingtoneMuted] = useState<boolean>(() =>
+    isCallRingtoneMuted()
+  );
   const [remoteFrameUrl, setRemoteFrameUrl] = useState<string | null>(null);
   const [remoteFrameVideoOn, setRemoteFrameVideoOn] = useState<boolean>(true);
   const [remoteStreamActive, setRemoteStreamActive] = useState(false);
   const [durationSec, setDurationSec] = useState(0);
   const [frameSeqSent, setFrameSeqSent] = useState(0);
   const [lastPacketBytes, setLastPacketBytes] = useState(0);
+  const ringtoneMuted = externalRingtoneMuted ?? internalRingtoneMuted;
 
   const localVideoRef = useRef<HTMLVideoElement | null>(null);
   const remoteVideoRef = useRef<HTMLVideoElement | null>(null);
@@ -97,6 +115,9 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
   const remoteDescSetRef = useRef(false);
   const camEnabledRef = useRef(true);
   const isRelayRef = useRef(isRelayActive);
+  const prevCallStatusRef = useRef(initialCall.status);
+  const connectedCuePlayedRef = useRef(false);
+  const endedCuePlayedRef = useRef(false);
 
   useEffect(() => {
     camEnabledRef.current = camEnabled;
@@ -106,6 +127,32 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
     isRelayRef.current = isRelayActive;
   }, [isRelayActive]);
 
+  // Controle do toque de chamada (recebida para destinatário, chamando para quem ligou)
+  useEffect(() => {
+    if (callDoc.status === 'ringing' && !ringtoneMuted && !closedRef.current) {
+      startCallRingtone(isCaller ? 'outgoing' : 'incoming');
+      return () => {
+        stopCallRingtone();
+      };
+    }
+    stopCallRingtone();
+    return undefined;
+  }, [callDoc.status, isCaller, ringtoneMuted]);
+
+  // Avisos sonoros sutis quando a chamada é atendida
+  useEffect(() => {
+    if (
+      prevCallStatusRef.current === 'ringing' &&
+      callDoc.status === 'accepted' &&
+      !connectedCuePlayedRef.current
+    ) {
+      connectedCuePlayedRef.current = true;
+      stopCallRingtone();
+      playCallCue('connected');
+    }
+    prevCallStatusRef.current = callDoc.status;
+  }, [callDoc.status]);
+
   const stopRelayLoop = useCallback(() => {
     if (relayTimerRef.current) {
       clearInterval(relayTimerRef.current);
@@ -114,6 +161,7 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
   }, []);
 
   const cleanupMediaAndConnections = useCallback(() => {
+    stopCallRingtone();
     stopRelayLoop();
     if (fallbackTimerRef.current) {
       clearTimeout(fallbackTimerRef.current);
@@ -347,6 +395,10 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
       if (updated.status === 'rejected' || updated.status === 'ended' || updated.status === 'missed') {
         closedRef.current = true;
         cleanupMediaAndConnections();
+        if (!endedCuePlayedRef.current) {
+          endedCuePlayedRef.current = true;
+          playCallCue('ended');
+        }
         onCallEnded(updated.status, durationRef.current);
         return;
       }
@@ -447,6 +499,12 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
   const handleAcceptCall = async () => {
     if (answeredRef.current) return;
     answeredRef.current = true;
+    unlockCallAudio();
+    stopCallRingtone();
+    if (!connectedCuePlayedRef.current) {
+      connectedCuePlayedRef.current = true;
+      playCallCue('connected');
+    }
     setMediaStatus('connecting');
 
     const stream = await startLocalMedia();
@@ -489,8 +547,23 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
     const isIncomingRinging = !isCaller && callDoc.status === 'ringing';
     const nextStatus = isIncomingRinging ? 'rejected' : 'ended';
     cleanupMediaAndConnections();
+    if (!endedCuePlayedRef.current) {
+      endedCuePlayedRef.current = true;
+      playCallCue('ended');
+    }
     await endVideoCallSession(chatId, callDoc.id, nextStatus, nextStatus).catch(() => {});
     onCallEnded(nextStatus, durationRef.current);
+  };
+
+  const handleToggleRingtone = () => {
+    unlockCallAudio();
+    if (onToggleRingtoneMute) {
+      onToggleRingtoneMute();
+      return;
+    }
+    const next = !internalRingtoneMuted;
+    setInternalRingtoneMuted(next);
+    setCallRingtoneMuted(next);
   };
 
   const handleToggleMic = () => {
@@ -560,6 +633,21 @@ export const ChatVideoCallPanel: React.FC<ChatVideoCallPanelProps> = ({
           </div>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
+          {callDoc.status === 'ringing' && (
+            <button
+              type="button"
+              onClick={handleToggleRingtone}
+              aria-label={ringtoneMuted ? 'Ativar toque de chamada' : 'Silenciar toque de chamada'}
+              title={ringtoneMuted ? 'Ativar toque de chamada' : 'Silenciar toque de chamada'}
+              className={`p-1 rounded border transition-colors cursor-pointer ${
+                ringtoneMuted
+                  ? 'bg-rose-950/70 text-rose-200 border-rose-700/60 hover:bg-rose-900/70'
+                  : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+              }`}
+            >
+              {ringtoneMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
+            </button>
+          )}
           {isRelayActive ? (
             <span
               className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/30"

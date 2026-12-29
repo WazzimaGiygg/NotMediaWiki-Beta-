@@ -47,6 +47,15 @@ import {
   parseImageDataUrl,
   formatCallDuration,
 } from '../src/utils/videoCallProtocol';
+import {
+  buildRingtonePattern,
+  getActiveRingtoneKind,
+  isCallRingtoneMuted,
+  playCallCue,
+  setCallRingtoneMuted,
+  startCallRingtone,
+  stopCallRingtone,
+} from '../src/utils/callRingtone';
 import { ChatVideoCallPanel } from '../src/components/ChatVideoCallPanel';
 import type { UserSession, VideoCallSession } from '../src/types';
 
@@ -196,5 +205,78 @@ describe('Community Chat Video Calls (WebRTC + Firebase JSON Frame Relay)', () =
     );
     expect(relayHtml).toContain('JSON #0');
     expect(relayHtml).toContain('Encerrar');
+    expect(relayHtml).not.toContain('Silenciar toque de chamada');
+  });
+
+  it('defines valid incoming and outgoing ringtone patterns and renders mute toggle while ringing', () => {
+    const incoming = buildRingtonePattern('incoming');
+    const outgoing = buildRingtonePattern('outgoing');
+
+    expect(incoming.kind).toBe('incoming');
+    expect(incoming.cycleMs).toBeGreaterThanOrEqual(1500);
+    expect(incoming.notes.length).toBeGreaterThanOrEqual(2);
+    expect(incoming.notes.every(n => n.frequencies.length > 0 && n.durationSec > 0 && n.gain > 0)).toBe(true);
+
+    expect(outgoing.kind).toBe('outgoing');
+    expect(outgoing.cycleMs).toBeGreaterThanOrEqual(2000);
+    expect(outgoing.notes.length).toBe(1);
+    expect(outgoing.notes[0].frequencies).toEqual([440, 480]);
+
+    // Safe no-op in Node/SSR environment (no AudioContext) and respects mute toggle
+    setCallRingtoneMuted(true);
+    expect(isCallRingtoneMuted()).toBe(true);
+    expect(startCallRingtone('incoming')).toBe(false);
+    expect(getActiveRingtoneKind()).toBeNull();
+    setCallRingtoneMuted(false);
+    expect(isCallRingtoneMuted()).toBe(false);
+    expect(startCallRingtone('outgoing')).toBe(false);
+    playCallCue('connected');
+    playCallCue('ended');
+    stopCallRingtone();
+
+    const ringingCall: VideoCallSession = {
+      id: 'call-ring-1',
+      chatId: 'chat-1',
+      callerId: 'uid-alice',
+      callerUsername: 'Alice',
+      callerAvatar: 'AL',
+      calleeId: 'uid-bob',
+      calleeUsername: 'Bob',
+      status: 'ringing',
+      transportMode: 'hybrid',
+      callerAudioEnabled: true,
+      callerVideoEnabled: true,
+      createdAt: '2026-12-29T12:00:00.000Z',
+      updatedAt: '2026-12-29T12:00:00.000Z',
+    };
+
+    const unmutedHtml = renderToStaticMarkup(
+      <ChatVideoCallPanel
+        chatId="chat-1"
+        call={ringingCall}
+        currentUser={sampleUser}
+        activeUserId="uid-alice"
+        recipientName="Bob"
+        recipientAvatar="BO"
+        ringtoneMuted={false}
+        onCallEnded={() => {}}
+      />
+    );
+    expect(unmutedHtml).toContain('Silenciar toque de chamada');
+    expect(unmutedHtml).toContain('Chamando...');
+
+    const mutedHtml = renderToStaticMarkup(
+      <ChatVideoCallPanel
+        chatId="chat-1"
+        call={ringingCall}
+        currentUser={sampleUser}
+        activeUserId="uid-alice"
+        recipientName="Bob"
+        recipientAvatar="BO"
+        ringtoneMuted={true}
+        onCallEnded={() => {}}
+      />
+    );
+    expect(mutedHtml).toContain('Ativar toque de chamada');
   });
 });

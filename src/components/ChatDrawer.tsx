@@ -11,6 +11,8 @@ import {
   Video,
   PhoneIncoming,
   PhoneOff,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { UserSession, DirectChat, ChatMessage, VideoCallSession } from '../types';
 import {
@@ -29,6 +31,14 @@ import {
   subscribeToChatCalls,
 } from '../services/videoCallService';
 import { formatCallDuration } from '../utils/videoCallProtocol';
+import {
+  isCallRingtoneMuted,
+  playCallCue,
+  setCallRingtoneMuted,
+  startCallRingtone,
+  stopCallRingtone,
+  unlockCallAudio,
+} from '../utils/callRingtone';
 import { ChatVideoCallPanel } from './ChatVideoCallPanel';
 import { evaluateClientSpam, recordClientSpamSuccess } from '../extensions/antiSpamExtension';
 
@@ -65,6 +75,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const [activeCall, setActiveCall] = useState<VideoCallSession | null>(null);
   const [incomingCall, setIncomingCall] = useState<VideoCallSession | null>(null);
   const [isStartingCall, setIsStartingCall] = useState(false);
+  const [ringtoneMuted, setRingtoneMuted] = useState<boolean>(() => isCallRingtoneMuted());
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const activeUserId = auth.currentUser?.uid || currentUser?.id || '';
@@ -208,6 +219,21 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeChat?.id, currentUser?.id, isOpen, activeCall?.id]);
 
+  // 5. Tocar som de chamada recebida enquanto houver convite pendente visível no banner
+  useEffect(() => {
+    const shouldRingBanner = Boolean(isOpen && incomingCall && !activeCall && !ringtoneMuted);
+    if (shouldRingBanner) {
+      startCallRingtone('incoming');
+      return () => {
+        stopCallRingtone();
+      };
+    }
+    if (!activeCall) {
+      stopCallRingtone();
+    }
+    return undefined;
+  }, [isOpen, incomingCall?.id, activeCall, ringtoneMuted]);
+
   const scrollToBottom = () => {
     setTimeout(() => {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -317,6 +343,7 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
       setChatError('Selecione uma conversa com outro usuário para iniciar a chamada de vídeo.');
       return;
     }
+    unlockCallAudio();
     setIsStartingCall(true);
     setChatError(null);
     try {
@@ -345,6 +372,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
 
   const handleAcceptIncomingCall = () => {
     if (!incomingCall) return;
+    unlockCallAudio();
+    stopCallRingtone();
     setActiveCall(incomingCall);
     setIncomingCall(null);
     setMobilePane('thread');
@@ -353,9 +382,18 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
   const handleRejectIncomingCall = async () => {
     if (!incomingCall || !activeChat) return;
     const callToReject = incomingCall;
+    stopCallRingtone();
+    playCallCue('ended');
     setIncomingCall(null);
     await endVideoCallSession(activeChat.id, callToReject.id, 'rejected', 'rejected').catch(() => {});
     postCallHistoryMessage(activeChat.id, 'Chamada de vídeo recusada.');
+  };
+
+  const handleToggleRingtoneMute = () => {
+    unlockCallAudio();
+    const next = !ringtoneMuted;
+    setRingtoneMuted(next);
+    setCallRingtoneMuted(next);
   };
 
   const handleVideoCallEnded = (reason: string, durationSec: number) => {
@@ -611,6 +649,15 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
+                      onClick={handleToggleRingtoneMute}
+                      aria-label={ringtoneMuted ? 'Ativar toque de chamada' : 'Silenciar toque de chamada'}
+                      title={ringtoneMuted ? 'Ativar toque de chamada' : 'Silenciar toque de chamada'}
+                      className="p-1 rounded bg-emerald-700/80 hover:bg-emerald-800 text-white cursor-pointer"
+                    >
+                      {ringtoneMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
                       onClick={handleAcceptIncomingCall}
                       className="px-2.5 py-1 rounded bg-white text-emerald-700 hover:bg-emerald-50 text-[11px] font-bold cursor-pointer"
                     >
@@ -637,6 +684,8 @@ export const ChatDrawer: React.FC<ChatDrawerProps> = ({
                   activeUserId={activeUserId}
                   recipientName={getRecipientInfo(activeChat).name}
                   recipientAvatar={getRecipientInfo(activeChat).avatar}
+                  ringtoneMuted={ringtoneMuted}
+                  onToggleRingtoneMute={handleToggleRingtoneMute}
                   onCallEnded={handleVideoCallEnded}
                 />
               )}
