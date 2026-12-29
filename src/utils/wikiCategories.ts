@@ -2704,6 +2704,228 @@ export const ADMINISTRATIVE_CATEGORY_TREE: AdminCategoryGroupDefinition[] = [
       },
     ],
   },
+  {
+    name: 'Governança de Chamadas de Vídeo, Áudio e Relay em Tempo Real',
+    description: 'Supervisão técnica e de segurança para chamadas WebRTC P2P e relay JSON no Chat Comunitário.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Sinalização WebRTC e sessões ativas',
+        description: 'Acompanhamento de ofertas SDP, respostas e ciclos de vida de chamadas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Monitoramento de relay JSON no Firebase',
+        description: 'Controle de taxa, tamanho de pacote e limpeza de slots de quadros.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Permissões de câmera e microfone',
+        description: 'Conformidade de cabeçalhos Permissions-Policy e consentimento do navegador.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Relatórios de qualidade de mídia e latência',
+        description: 'Diagnóstico de quedas ICE, largura de banda e fallback automático.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Políticas de moderação de chamadas',
+        description: 'Diretrizes de convivência, respeito e prevenção de assédio em vídeo.',
+        adminHash: '#/transparencia',
+      },
+      {
+        name: 'Quarentena e bloqueio de abuso em vídeo',
+        description: 'Restrição temporária de chamadas para contas sob investigação.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Cache, CDN, Borda e Invalidamento',
+    description: 'Controle de desempenho HTTP, camadas de cache, compressão e purga de conteúdo.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Estratégias de cache HTTP e ETag',
+        description: 'Cabeçalhos Cache-Control, validação condicional e revalidação segura.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Invalidação seletiva de artigos',
+        description: 'Limpeza pontual de cache após edições, reversões e proteções.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Desempenho de CDN e borda global',
+        description: 'Distribuição geográfica de ativos estáticos e latência regional.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Cache LRU em memória do servidor',
+        description: 'Políticas de retenção e expurgo coordenadas com o Guardião de Memória.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Políticas de compressão Brotli e Gzip',
+        description: 'Redução de tráfego em respostas HTML, JSON e pacotes estáticos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Auditoria de cache hit ratio',
+        description: 'Acompanhamento de eficiência de cache e picos de leitura na origem.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Operação de Busca Full-Text, Sinônimos e Relevância',
+    description: 'Manutenção de índices de pesquisa, sinônimos, autocompletar e qualidade de ranking.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Dicionário de sinônimos e apelidos',
+        description: 'Mapeamento de termos equivalentes, abreviações e grafias variantes.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Ponderação de títulos e resumos',
+        description: 'Ajuste de pesos entre título, seções, categorias e corpo do texto.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Remoção de ruído e stopwords',
+        description: 'Tratamento de palavras frequentes e acentuação em língua portuguesa.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Reindexação incremental do acervo',
+        description: 'Atualização programada de índices sem impacto na leitura pública.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Ajustes de autocompletar e sugestões',
+        description: 'Qualidade das sugestões rápidas e correção de erros de digitação.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Revisão de resultados fixos e destacados',
+        description: 'Supervisão de páginas oficiais fixadas para consultas críticas.',
+        adminHash: '#/transparencia',
+      },
+    ],
+  },
+  {
+    name: 'Curadoria de Mapas, Coordenadas e Dados Geoespaciais',
+    description: 'Qualidade técnica de coordenadas, polígonos, atribuições de mapas e camadas abertas.',
+    adminHash: '#/special/SpecialPages',
+    subcategories: [
+      {
+        name: 'Padronização de latitude e longitude',
+        description: 'Conferência de precisão decimal, hemisférios e projeção WGS84.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Verificação de polígonos e fronteiras',
+        description: 'Revisão de limites municipais, estaduais e áreas protegidas.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Atribuição de bases cartográficas',
+        description: 'Créditos e conformidade de licenças em mapas incorporados.',
+        adminHash: '#/transparencia',
+      },
+      {
+        name: 'Revisão de topônimos em mapas',
+        description: 'Consistência de nomes geográficos em português e idiomas locais.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Qualidade de marcadores e rotas',
+        description: 'Auditoria de pontos de interesse, coordenadas ausentes e duplicadas.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Integração com camadas abertas',
+        description: 'Interoperabilidade com GeoJSON e catálogos cartográficos públicos.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
+  {
+    name: 'Gestão de Formulários, Denúncias e Fluxos de Triagem',
+    description: 'Administração de formulários públicos, protocolos legais, triagem e modelos de resposta.',
+    adminHash: '#/admin',
+    subcategories: [
+      {
+        name: 'Formulários de denúncia DSA e legais',
+        description: 'Recebimento estruturado de notificações de conteúdo ilícito.',
+        adminHash: '#/transparencia',
+      },
+      {
+        name: 'Fluxos de triagem de ouvidoria',
+        description: 'Encaminhamento organizado entre suporte, moderação e jurídico.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Validação anti-spam em formulários',
+        description: 'Proteção contra envios automatizados, floods e links maliciosos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Modelos de resposta administrativa',
+        description: 'Padronização clara, cordial e fundamentada de retornos oficiais.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Classificação por gravidade e prazo',
+        description: 'Categorização automática de urgência para cumprimento de prazos.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Histórico de protocolos encerrados',
+        description: 'Arquivo auditável de decisões, justificativas e evidências.',
+        adminHash: '#/transparencia',
+      },
+    ],
+  },
+  {
+    name: 'Manutenção de Redirecionamentos, Renomeações e Fusões',
+    description: 'Integridade de links internos após movimentações, fusões de páginas e limpeza de rascunhos.',
+    adminHash: '#/special/SpecialPages',
+    subcategories: [
+      {
+        name: 'Redirecionamentos duplos e quebrados',
+        description: 'Detecção e correção de cadeias longas ou destinos inexistentes.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Pedidos de fusão de histórico',
+        description: 'Unificação segura de revisões entre páginas duplicadas.',
+        adminHash: '#/admin',
+      },
+      {
+        name: 'Movimentação em lote de namespaces',
+        description: 'Planejamento e revisão de renomeações em grande escala.',
+        adminHash: '#/burocratas',
+      },
+      {
+        name: 'Preservação de links afluentes',
+        description: 'Atualização de referências internas após mudanças de título.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Redirecionamentos entre variantes regionais',
+        description: 'Suporte contínuo a grafias luso-brasileiras e termos antigos.',
+        adminHash: '#/special/SpecialPages',
+      },
+      {
+        name: 'Limpeza de páginas de teste abandonadas',
+        description: 'Remoção periódica de rascunhos e areias públicas obsoletas.',
+        adminHash: '#/admin',
+      },
+    ],
+  },
 ];
 
 export interface GeneralCategorySubDefinition {
@@ -4210,6 +4432,126 @@ export const GENERAL_CATEGORY_TREE: GeneralCategoryGroupDefinition[] = [
       { name: 'Bibliotecas digitais e repositórios', description: 'Acesso aberto, DOI, preservação de longo prazo e curadoria digital.' },
       { name: 'Arquivos públicos e memória institucional', description: 'Tabela de temporalidade, gestão documental e acesso à informação.' },
       { name: 'Humanidades digitais e digitalização', description: 'OCR histórico, edições críticas digitais e arquivos abertos.' },
+    ],
+  },
+  {
+    name: 'Cardiologia, Pneumologia, Ortopedia e Reumatologia',
+    description: 'Especialidades médicas voltadas aos sistemas cardiovascular, respiratório e musculoesquelético.',
+    subcategories: [
+      { name: 'Cardiologia clínica e arritmias', description: 'Insuficiência cardíaca, eletrocardiograma, hipertensão e prevenção.' },
+      { name: 'Pneumologia e doenças respiratórias', description: 'Asma, DPOC, espirometria, apneia do sono e reabilitação pulmonar.' },
+      { name: 'Ortopedia clínica, fraturas e medicina do esporte', description: 'Fraturas, articulações, lesões ligamentares e medicina do esporte.' },
+      { name: 'Reumatologia e doenças autoimunes', description: 'Artrite, lúpus, fibromialgia e terapias imunobiológicas.' },
+      { name: 'Angiologia e cirurgia vascular', description: 'Circulação arterial e venosa, varizes, trombose e aneurismas.' },
+      { name: 'Fisioterapia e reabilitação motora', description: 'Cinesioterapia, terapia manual, ergonomia e recuperação funcional.' },
+    ],
+  },
+  {
+    name: 'Engenharia Elétrica, Eletrônica de Potência e Sistemas Embarcados',
+    description: 'Geração, conversão e controle de energia elétrica, automação e eletrônica aplicada.',
+    subcategories: [
+      { name: 'Circuitos elétricos e instrumentação', description: 'Análise de sinais, amplificadores, osciloscópios e medição precisa.' },
+      { name: 'Eletrônica de potência e inversores', description: 'Conversores CC-CC, retificadores, IGBT, SiC e acionamentos.' },
+      { name: 'Redes de transmissão e subestações', description: 'Alta tensão, proteção elétrica, transformadores e estabilidade.' },
+      { name: 'Microcontroladores e sistemas embarcados', description: 'Firmware, RTOS, barramentos I2C/SPI/CAN e dispositivos de borda.' },
+      { name: 'Automação predial e iluminação técnica', description: 'Eficiência energética, HVAC, sensores de presença e luminotécnica.' },
+      { name: 'Compatibilidade eletromagnética e proteção', description: 'Aterramento, para-raios, blindagem e normas de segurança elétrica.' },
+    ],
+  },
+  {
+    name: 'Geografia Mundial: Países, Capitais e Regiões Estratégicas',
+    description: 'Divisão política, capitais, territórios e dinâmicas regionais dos continentes.',
+    subcategories: [
+      { name: 'Países e capitais da América Latina', description: 'América do Sul, América Central e nações de língua espanhola e portuguesa.' },
+      { name: 'Países e capitais da América do Norte e Caribe', description: 'Estados Unidos, Canadá, México e arquipélagos caribenhos.' },
+      { name: 'Países e capitais da Europa', description: 'Europa Ocidental, Nórdica, Oriental, Balcãs e Mediterrâneo.' },
+      { name: 'Países e capitais da Ásia e Oriente Médio', description: 'Leste Asiático, Sul da Ásia, Sudeste Asiático e Golfo Pérsico.' },
+      { name: 'Países e capitais da África', description: 'Magrebe, África Subsaariana, Chifre da África e África Austral.' },
+      { name: 'Países e territórios da Oceania', description: 'Austrália, Nova Zelândia, Melanésia, Micronésia e Polinésia.' },
+    ],
+  },
+  {
+    name: 'História Medieval, Renascimento e Idade Moderna',
+    description: 'Transformações políticas, religiosas, artísticas e econômicas entre os séculos V e XVIII.',
+    subcategories: [
+      { name: 'Alta Idade Média e reinos germânicos', description: 'Queda de Roma, francos, carolíngios e cristianização europeia.' },
+      { name: 'Baixa Idade Média, feudalismo e cruzadas', description: 'Burgo, guildas, universidades, peste negra e rotas comerciais.' },
+      { name: 'Império Bizantino e mundo islâmico medieval', description: 'Constantinopla, califados, ciência árabe e arte islâmica.' },
+      { name: 'Renascimento cultural e humanismo', description: 'Arte italiana, imprensa de Gutenberg e revolução científica inicial.' },
+      { name: 'Grandes navegações e expansão marítima', description: 'Rotas oceânicas, cartografia, encontros globais e comércio colonial.' },
+      { name: 'Absolutismo, Iluminismo e revoluções modernas', description: 'Enciclopedistas, revoluções burguesas e Estados modernos.' },
+    ],
+  },
+  {
+    name: 'Economia do Agronegócio, Alimentos e Cadeias Rurais',
+    description: 'Organização econômica do campo, certificação alimentar, escoamento e cooperativas.',
+    subcategories: [
+      { name: 'Cooperativismo rural e crédito agrícola', description: 'Associações de produtores, seguros rurais e financiamento de safra.' },
+      { name: 'Comércio de commodities e safras', description: 'Formação de preços, mercados futuros, soja, café e proteínas.' },
+      { name: 'Rastreabilidade e certificação de alimentos', description: 'Selos orgânicos, denominação de origem e segurança sanitária.' },
+      { name: 'Armazenagem, silos e escoamento de grãos', description: 'Ferrovias, hidrovias, portos agrícolas e redução de perdas.' },
+      { name: 'Agroindústria e processamento de alimentos', description: 'Laticínios, frigoríficos, moagem, envase e cadeia produtiva.' },
+      { name: 'Agricultura familiar e circuitos curtos', description: 'Feiras de produtores, compras públicas e desenvolvimento local.' },
+    ],
+  },
+  {
+    name: 'Gêneros Literários, Quadrinhos, Mangás e Narrativas Gráficas',
+    description: 'Formas narrativas clássicas e contemporâneas na prosa, poesia, teatro e quadrinhos.',
+    subcategories: [
+      { name: 'Romance, conto, crônica e novela', description: 'Estruturas narrativas, estilos em prosa e tradições literárias.' },
+      { name: 'Poesia lírica, épica e contemporânea', description: 'Métrica, verso livre, sonetos, haicais e poesia marginal.' },
+      { name: 'Dramaturgia e roteiro teatral', description: 'Tragédia, comédia, drama moderno e escrita para o palco.' },
+      { name: 'Histórias em quadrinhos ocidentais', description: 'Super-heróis, novelas gráficas, tiras e quadrinhos autorais.' },
+      { name: 'Mangás, manhwas e light novels', description: 'Gêneros shonen, shojo, seinen, webtoons e cultura otaku.' },
+      { name: 'Literatura infantil, juvenil e YA', description: 'Fábulas, livros ilustrados e ficção voltada a jovens leitores.' },
+    ],
+  },
+  {
+    name: 'Jogos de Tabuleiro, RPG de Mesa, Cartas e Xadrez',
+    description: 'Jogos analógicos, estratégia clássica, interpretação de papéis e raciocínio lógico.',
+    subcategories: [
+      { name: 'Xadrez, damas e jogos abstratos', description: 'Aberturas, táticas, Go, gamão e teoria de jogos clássicos.' },
+      { name: 'Jogos de tabuleiro modernos e Eurogames', description: 'Alocação de trabalhadores, deck-building e jogos cooperativos.' },
+      { name: 'RPG de mesa e sistemas narrativos', description: 'Mestragem, dados poliédricos, cenários de fantasia e sci-fi.' },
+      { name: 'Jogos de cartas colecionáveis e baralho', description: 'Truco, pôquer, bridge, Magic e estratégia de torneios.' },
+      { name: 'Wargames e miniaturas estratégicas', description: 'Simulação histórica, pintura de miniaturas e regras táticas.' },
+      { name: 'Quebra-cabeças lógicos e palavras cruzadas', description: 'Sudoku, cubo mágico, charadas e enigmática.' },
+    ],
+  },
+  {
+    name: 'Engenharia Química, Processos Industriais e Biotecnologia Industrial',
+    description: 'Transformações químicas em escala industrial, polímeros, biorrefinarias e qualidade.',
+    subcategories: [
+      { name: 'Termodinâmica química e balanço de massa', description: 'Equilíbrio de fases, entalpia, cinética e simulação de processos.' },
+      { name: 'Operações unitárias e reatores industriais', description: 'Destilação, filtração, trocadores de calor e catálise.' },
+      { name: 'Polímeros, tintas, adesivos e cosméticos', description: 'Formulação industrial, plásticos técnicos e elastômeros.' },
+      { name: 'Biocombustíveis e biorrefinarias', description: 'Etanol, biodiesel, biogás e aproveitamento de biomassa.' },
+      { name: 'Controle de qualidade e normas ISO industriais', description: 'Boas práticas de fabricação, calibração e auditorias de processo.' },
+      { name: 'Fermentação industrial e enzimas', description: 'Biorreatores, produção de insumos e biocatálise aplicada.' },
+    ],
+  },
+  {
+    name: 'Educação Especial, Inclusão Escolar e Alfabetização',
+    description: 'Práticas pedagógicas inclusivas, línguas de sinais, Braille e formação básica.',
+    subcategories: [
+      { name: 'Libras e educação bilíngue de surdos', description: 'Gramática da Libras, intérpretes e cultura surda.' },
+      { name: 'Sistema Braille e recursos táteis', description: 'Leitura tátil, audiodescrição e materiais acessíveis.' },
+      { name: 'Transtorno do espectro autista na escola', description: 'Comunicação alternativa, adaptações sensoriais e inclusão.' },
+      { name: 'Alfabetização e letramento infantil', description: 'Consciência fonológica, métodos de ensino e leitura inicial.' },
+      { name: 'Educação de jovens e adultos (EJA)', description: 'Ensino supletivo, alfabetização tardia e inclusão educacional.' },
+      { name: 'Atendimento educacional especializado (AEE)', description: 'Planos individualizados, salas de recursos e tecnologia assistiva.' },
+    ],
+  },
+  {
+    name: 'Cultura Popular Brasileira, Festas, Danças e Tradições Regionais',
+    description: 'Manifestações folclóricas, festividades populares, danças e expressões artísticas do Brasil.',
+    subcategories: [
+      { name: 'Carnaval, blocos e escolas de samba', description: 'Enredos, sambas, desfiles, trio elétrico e fantasias.' },
+      { name: 'Festas juninas, quadrilhas e forró', description: 'São João, xote, baião, arraiais e comidas típicas.' },
+      { name: 'Bumba meu boi, maracatu e frevo', description: 'Toadas, nações de maracatu, sombrinhas e cortejos tradicionais.' },
+      { name: 'Capoeira, samba de roda e jongos', description: 'Berimbau, rodas tradicionais e patrimônios afro-brasileiros.' },
+      { name: 'Literatura de cordel e repente', description: 'Xilogravura, folhetos nordestinos, embolada e cantoria.' },
+      { name: 'Artesanato regional e feiras culturais', description: 'Cerâmica, renda de bilro, entalhe e saberes manuais locais.' },
     ],
   },
 ];

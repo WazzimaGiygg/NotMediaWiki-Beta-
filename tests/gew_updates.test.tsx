@@ -232,9 +232,16 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(fullIndex.has('robotica avancada, drones, veiculos autonomos e mecatronica')).toBe(true);
     expect(fullIndex.has('povos indigenas, culturas originarias e patrimonio imaterial')).toBe(true);
     expect(fullIndex.has('arquivologia, biblioteconomia, museologia e preservacao cultural')).toBe(true);
+    expect(fullIndex.has('governanca de chamadas de video, audio e relay em tempo real')).toBe(true);
+    expect(fullIndex.has('gestao de cache, cdn, borda e invalidamento')).toBe(true);
+    expect(fullIndex.has('manutencao de redirecionamentos, renomeacoes e fusoes')).toBe(true);
+    expect(fullIndex.has('cardiologia, pneumologia, ortopedia e reumatologia')).toBe(true);
+    expect(fullIndex.has('geografia mundial: paises, capitais e regioes estrategicas')).toBe(true);
+    expect(fullIndex.has('educacao especial, inclusao escolar e alfabetizacao')).toBe(true);
+    expect(fullIndex.has('cultura popular brasileira, festas, dancas e tradicoes regionais')).toBe(true);
 
-    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(72);
-    expect(GENERAL_CATEGORY_TREE.length).toBe(120);
+    expect(ADMINISTRATIVE_CATEGORY_TREE.length).toBe(78);
+    expect(GENERAL_CATEGORY_TREE.length).toBe(130);
     expect(isAdministrativeCategory('Discussão e Desbloqueio')).toBe(true);
     expect(isAdministrativeCategory('Auditoria e Logs do Sistema')).toBe(true);
     expect(isAdministrativeCategory('Direitos Autorais e Licenciamento')).toBe(true);
@@ -259,6 +266,12 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(isAdministrativeCategory('Auditoria de Banco de Dados, Índices e Migrações')).toBe(true);
     expect(isAdministrativeCategory('Gestão de Filas de Moderação, SLA e Priorização')).toBe(true);
     expect(isAdministrativeCategory('Coordenação de Campanhas, Editatonas e Eventos Comunitários')).toBe(true);
+    expect(isAdministrativeCategory('Governança de Chamadas de Vídeo, Áudio e Relay em Tempo Real')).toBe(true);
+    expect(isAdministrativeCategory('Gestão de Cache, CDN, Borda e Invalidamento')).toBe(true);
+    expect(isAdministrativeCategory('Operação de Busca Full-Text, Sinônimos e Relevância')).toBe(true);
+    expect(isAdministrativeCategory('Curadoria de Mapas, Coordenadas e Dados Geoespaciais')).toBe(true);
+    expect(isAdministrativeCategory('Gestão de Formulários, Denúncias e Fluxos de Triagem')).toBe(true);
+    expect(isAdministrativeCategory('Manutenção de Redirecionamentos, Renomeações e Fusões')).toBe(true);
     expect(isKnownGeneralCategory('Saúde e Medicina')).toBe(true);
     expect(isKnownGeneralCategory('Mundo e Continentes')).toBe(true);
     expect(isKnownGeneralCategory('Exploração Espacial e Cosmologia')).toBe(true);
@@ -289,6 +302,16 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(isKnownGeneralCategory('Agricultura Urbana, Agroecologia, Permacultura e Jardins')).toBe(true);
     expect(isKnownGeneralCategory('Geopolítica Contemporânea, Diplomacia e Relações Internacionais')).toBe(true);
     expect(isKnownGeneralCategory('Arquivologia, Biblioteconomia, Museologia e Preservação Cultural')).toBe(true);
+    expect(isKnownGeneralCategory('Cardiologia, Pneumologia, Ortopedia e Reumatologia')).toBe(true);
+    expect(isKnownGeneralCategory('Engenharia Elétrica, Eletrônica de Potência e Sistemas Embarcados')).toBe(true);
+    expect(isKnownGeneralCategory('Geografia Mundial: Países, Capitais e Regiões Estratégicas')).toBe(true);
+    expect(isKnownGeneralCategory('História Medieval, Renascimento e Idade Moderna')).toBe(true);
+    expect(isKnownGeneralCategory('Economia do Agronegócio, Alimentos e Cadeias Rurais')).toBe(true);
+    expect(isKnownGeneralCategory('Gêneros Literários, Quadrinhos, Mangás e Narrativas Gráficas')).toBe(true);
+    expect(isKnownGeneralCategory('Jogos de Tabuleiro, RPG de Mesa, Cartas e Xadrez')).toBe(true);
+    expect(isKnownGeneralCategory('Engenharia Química, Processos Industriais e Biotecnologia Industrial')).toBe(true);
+    expect(isKnownGeneralCategory('Educação Especial, Inclusão Escolar e Alfabetização')).toBe(true);
+    expect(isKnownGeneralCategory('Cultura Popular Brasileira, Festas, Danças e Tradições Regionais')).toBe(true);
     expect(isAdministrativeCategory('Botânica')).toBe(false);
 
     const meta = getAdminCategoryMeta('Pedidos de desbloqueio');
@@ -316,9 +339,9 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     ];
 
     const dir = buildFullCategoryDirectory(articles);
-    expect(dir.adminParents.length).toBe(72);
-    expect(dir.generalParents.length).toBeGreaterThanOrEqual(120);
-    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(1150);
+    expect(dir.adminParents.length).toBe(78);
+    expect(dir.generalParents.length).toBeGreaterThanOrEqual(130);
+    expect(dir.totalSubcategories).toBeGreaterThanOrEqual(1250);
     expect(dir.totalArticlesIndexed).toBe(2);
   });
 
@@ -400,7 +423,9 @@ describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
     expect(html).toContain('Testes de Usabilidade, Pesquisa e Experiência do Leitor');
     expect(html).toContain('Gestão de Notificações, Push FCM e Mensagens do Sistema');
     expect(html).toContain('Coordenação de Campanhas, Editatonas e Eventos Comunitários');
-    expect(html).toContain('Administrativas (72)');
+    expect(html).toContain('Governança de Chamadas de Vídeo, Áudio e Relay em Tempo Real');
+    expect(html).toContain('Manutenção de Redirecionamentos, Renomeações e Fusões');
+    expect(html).toContain('Administrativas (78)');
   });
 
   it('renders CategoryExplorer, CategoryTreeView, and UpdatesReportModal with admin taxonomy and GEW IDs', () => {
