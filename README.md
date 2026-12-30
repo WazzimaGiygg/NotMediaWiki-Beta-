@@ -14,12 +14,16 @@ O **NotMediaWiki** (`core.wazzimagiygg.com`) converte a arquitetura MediaWiki pa
 
 A plataforma mantém rastreabilidade oficial dos updates em `src/data/updateRegistry.ts`, exibida por selos (`UpdateIdBadge`) nos componentes afetados e no modal **IDs de Update (GEW)** (`UpdatesReportModal`) acessível pelo rodapé (`WikiFooter`):
 
-| ID do Update | Escopo Principal |
-|---|---|
-| `GEW.19.C.132458.7EA` | Exibição e rastreamento do ID do Update nos recursos implementados e corrigidos |
-| `GEW.19.C.1324.7EA` | Taxonomia oficial de categorias e subcategorias administrativas (desbloqueio, verificação de contas, governança, auditoria e mais) |
-| `GEW.19.C.1323.7EA` | Estrutura hierárquica de categorias e subcategorias enciclopédicas (suporte a `Pai > Subcategoria`) |
-| `GEW.19.C.1322.7EA` | Lista hierárquica recolhida de categorias e subcategorias de todas as páginas e artigos diretamente na aba **Artigo** |
+| ID do Update | Escopo Principal | PDF de Origem |
+|---|---|---|
+| `NMW.1E.C.134024.7EA` | Visualizador embutido do PDF de origem diretamente nos links dos updates | `relatorio-updates-2026-12-30notmediawiki_95382b84.pdf` |
+| `NMW.1E.C.134014.7EA` | Exibição dos recursos vinculados juntamente com o respectivo ID de Update | `relatorio-updates-2026-12-30notmediawiki_95382b84.pdf` |
+| `NMW.1E.C.1340.7EA` | Download completo do log de fundo em arquivo `.txt` formatado | `relatorio-updates-2026-12-30notmediawiki_95382b84.pdf` |
+| `NMW.1E.C.1339.7EA` | Log de fundo contínuo (ações, navegações, rede, console e erros sanitizados) com visualizador completo | `relatorio-updates-2026-12-30notmediawiki_95382b84.pdf` |
+| `GEW.19.C.132458.7EA` | Exibição e rastreamento do ID do Update nos recursos implementados e corrigidos | `notmediawiki_dcd91ea8.pdf` |
+| `GEW.19.C.1324.7EA` | Taxonomia oficial de categorias e subcategorias administrativas (desbloqueio, verificação de contas, governança, auditoria e mais) | `notmediawiki_dcd91ea8.pdf` |
+| `GEW.19.C.1323.7EA` | Estrutura hierárquica de categorias e subcategorias enciclopédicas (suporte a `Pai > Subcategoria`) | `notmediawiki_dcd91ea8.pdf` |
+| `GEW.19.C.1322.7EA` | Lista hierárquica recolhida de categorias e subcategorias de todas as páginas e artigos diretamente na aba **Artigo** | `notmediawiki_dcd91ea8.pdf` |
 
 ---
 
@@ -199,7 +203,7 @@ npm test
 ```
 
 Entre os cenários validados:
-- **GEW & Categorias:** `gew_updates.test.tsx`, `wikipedia_categories.test.tsx`, `category_explorer_and_user_contribs.test.tsx` (256 categorias, 1.580 subcategorias, barra lateral da aba Artigo e `#catlinks`).
+- **GEW, NMW & Categorias:** `gew_updates.test.tsx`, `nmw_updates_and_background_log.test.tsx`, `wikipedia_categories.test.tsx`, `category_explorer_and_user_contribs.test.tsx` (256 categorias, 1.580 subcategorias, barra lateral da aba Artigo, `#catlinks`, visualizador de PDFs de origem e log de fundo com exportação `.txt`).
 - **Editor, Predefinições e Mídia:** `youtube_template.test.tsx`, `json_image_editor.test.tsx`, `file_upload_extension.test.tsx`, `promo_video_studio.test.tsx`, `special_characters_menu.test.tsx`, `references_manager.test.tsx`, `formatted_side_by_side_editor.test.tsx`, `mediawiki_formatting_guidelines.test.tsx`, `editor_template_autofix.test.tsx`, `template_debug_highlighting.test.tsx`, `draft_autosave.test.ts`, `print_pdf_export.test.ts`.
 - **Segurança, Bots e Governança:** `vandalism_alert.test.tsx`, `memory_guard.test.tsx`, `chatbot_blocker.test.tsx`, `anti_spam.test.tsx`, `geo_ip_blocker.test.tsx`, `checkuser_account_links.test.tsx`, `google_authenticator_2fa.test.tsx`, `mario_recaptcha.test.tsx`, `frame_guard.test.ts`, `rules.test.ts`, `permissions.test.ts`, `admin_lgpd_dashboard.test.tsx`, `privacy_compliance.test.tsx`, `regulatory_decision_notice.test.tsx`, `bot_auto_warning.test.tsx`, `auto_bot_login_routine.test.ts`.
 - **Plataforma e Tempo Real:** `gateway.test.ts`, `seo_and_grounding.test.ts`, `service_worker.test.ts`, `fcm_topics.test.tsx`, `realtime_update_toast.test.tsx`, `notifications.test.ts`, `chat_permissions.test.tsx`, `chat_video_calls.test.tsx` (incluindo toque sonoro), `theme_appearance.test.tsx`, `site_notice.test.tsx`, `article_importer.test.tsx`.

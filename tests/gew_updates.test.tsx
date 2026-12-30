@@ -45,14 +45,16 @@ function makeArticle(overrides: Partial<Article>): Article {
 }
 
 describe('GEW Updates (notmediawiki_dcd91ea8.pdf)', () => {
-  it('GEW.19.C.132458.7EA — registers all 4 exact update IDs and source PDF', () => {
+  it('GEW.19.C.132458.7EA — registers all 4 exact GEW update IDs, 4 NMW update IDs, and source PDFs', () => {
     const ids = WIKI_UPDATES_REGISTRY.map(r => r.id);
-    expect(ids).toEqual([
-      'GEW.19.C.132458.7EA',
-      'GEW.19.C.1324.7EA',
-      'GEW.19.C.1323.7EA',
-      'GEW.19.C.1322.7EA',
-    ]);
+    expect(ids).toContain('GEW.19.C.132458.7EA');
+    expect(ids).toContain('GEW.19.C.1324.7EA');
+    expect(ids).toContain('GEW.19.C.1323.7EA');
+    expect(ids).toContain('GEW.19.C.1322.7EA');
+    expect(ids).toContain('NMW.1E.C.134024.7EA');
+    expect(ids).toContain('NMW.1E.C.134014.7EA');
+    expect(ids).toContain('NMW.1E.C.1340.7EA');
+    expect(ids).toContain('NMW.1E.C.1339.7EA');
     expect(WIKI_UPDATES_SOURCE_PDF).toBe('/assets/aistudio/notmediawiki_dcd91ea8.pdf');
     expect(getWikiUpdateRecord('GEW.19.C.1324.7EA').description).toMatch(/desbloqueio/i);
     expect(getWikiUpdateRecord('GEW.19.C.1324.7EA').description).toMatch(/verificação de contas/i);

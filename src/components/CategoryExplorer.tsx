@@ -195,8 +195,8 @@ export const CategoryExplorer: React.FC<CategoryExplorerProps> = ({
           <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex flex-wrap items-center gap-2">
             <Tag className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <span>Explorador de Categorias (CategoryExplorer)</span>
-            <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact />
-            <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact />
+            <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact resource="Explorador" />
+            <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact resource="Admin" />
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
             Explore categorias e subcategorias enciclopédicas e administrativas (desbloqueio, verificação de contas e governança).

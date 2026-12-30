@@ -273,8 +273,8 @@ export const PageMetadataModal: React.FC<PageMetadataModalProps> = ({
                   Use <code className="font-mono text-slate-700 dark:text-slate-200">Pai &gt; Subcategoria</code> para criar subcategorias hierárquicas.
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact />
-                  <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact />
+                  <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact resource="Metadados" />
+                  <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact resource="Admin" />
                 </div>
               </div>
 

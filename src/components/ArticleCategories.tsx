@@ -476,7 +476,7 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact />
+            <UpdateIdBadge updateId="GEW.19.C.1323.7EA" compact resource="Catlinks" />
             <button
               type="button"
               onClick={() => setShowDirectory(prev => !prev)}
@@ -621,9 +621,9 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
               <FolderTree className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
               <span>Categorias e Subcategorias de Todas as Páginas e Artigos</span>
             </button>
-            <UpdateIdBadge updateId="GEW.19.C.1322.7EA" compact />
+            <UpdateIdBadge updateId="GEW.19.C.1322.7EA" compact resource="Diretório" />
             {directoryScope === 'admin' && (
-              <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact />
+              <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact resource="Admin" />
             )}
           </div>
 
@@ -697,7 +697,7 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
                   Categorias administrativas para discussão de desbloqueio, verificação de contas,
                   anti-vandalismo, governança e conformidade legal.
                 </span>
-                <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact />
+                <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact resource="Admin" />
               </div>
             )}
 
@@ -840,7 +840,7 @@ export const ArticleCategories: React.FC<ArticleCategoriesProps> = ({
                     Categoria:{selectedCategory}
                   </button>
                 </h3>
-                {selectedAdminMeta && <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact />}
+                {selectedAdminMeta && <UpdateIdBadge updateId="GEW.19.C.1324.7EA" compact resource="Painel" />}
               </div>
               {selectedEntry?.description && (
                 <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-1">

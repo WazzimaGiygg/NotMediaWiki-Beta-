@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
-import { Smartphone, Monitor, Tv, Palette, Heart, ExternalLink, Download } from 'lucide-react';
+import { Smartphone, Monitor, Tv, Palette, Heart, ExternalLink, Download, Activity } from 'lucide-react';
 import { wrapExternalUrl } from '../utils/urlHelper';
 import { useExtensions } from '../context/ExtensionsContext';
 import { useAppPlatformMode } from '../hooks/usePWAInstall';
 import { openPrivacyPreferencesDialog } from '../services/privacyComplianceService';
 import type { PrivacyCenterTab } from './PrivacyCenterPage';
 import { UpdatesReportModal } from './UpdateIdBadge';
+import { BackgroundLogModal } from './BackgroundLogModal';
+import { getBackgroundLogs, subscribeBackgroundLogs } from '../services/backgroundLogService';
 
 export type FooterDeviceMode = 'auto' | 'mobile' | 'desktop' | 'tv';
 
@@ -32,6 +34,15 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
 }) => {
   const { deviceMode: sharedDeviceMode, setDeviceMode: setSharedDeviceMode } = useAppPlatformMode();
   const [isUpdatesModalOpen, setIsUpdatesModalOpen] = useState(false);
+  const [isBackgroundLogOpen, setIsBackgroundLogOpen] = useState(false);
+  const [backgroundLogCount, setBackgroundLogCount] = useState<number>(() => getBackgroundLogs().length);
+
+  useEffect(() => {
+    const unsub = subscribeBackgroundLogs(entries => {
+      setBackgroundLogCount(entries.length);
+    });
+    return () => unsub();
+  }, []);
 
   const {
     isExtensionEnabled,
@@ -316,7 +327,18 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
                 onClick={() => setIsUpdatesModalOpen(true)}
                 className="text-emerald-700 dark:text-emerald-400 hover:underline font-semibold font-mono whitespace-nowrap cursor-pointer"
               >
-                IDs de Update (GEW)
+                IDs de Update (NMW / GEW)
+              </button>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <button
+                type="button"
+                data-testid="footer-background-log-btn"
+                onClick={() => setIsBackgroundLogOpen(true)}
+                className="inline-flex items-center gap-1 text-indigo-700 dark:text-indigo-400 hover:underline font-semibold font-mono whitespace-nowrap cursor-pointer"
+                title="Abrir log completo de fundo e baixar em .txt (NMW.1E.C.1339.7EA / NMW.1E.C.1340.7EA)"
+              >
+                <Activity className="w-3 h-3" />
+                <span>Log de Fundo{backgroundLogCount > 0 ? ` (${backgroundLogCount})` : ''}</span>
               </button>
             </div>
             <p
@@ -611,6 +633,14 @@ export const WikiFooter: React.FC<WikiFooterProps> = ({
       <UpdatesReportModal
         isOpen={isUpdatesModalOpen}
         onClose={() => setIsUpdatesModalOpen(false)}
+        onOpenBackgroundLog={() => {
+          setIsUpdatesModalOpen(false);
+          setIsBackgroundLogOpen(true);
+        }}
+      />
+      <BackgroundLogModal
+        isOpen={isBackgroundLogOpen}
+        onClose={() => setIsBackgroundLogOpen(false)}
       />
     </footer>
   );

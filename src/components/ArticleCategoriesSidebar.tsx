@@ -216,7 +216,7 @@ export const ArticleCategoriesSidebar: React.FC<ArticleCategoriesSidebarProps> =
         </div>
 
         <div className="flex items-center justify-between gap-1">
-          <UpdateIdBadge updateId="GEW.19.C.1322.7EA" compact />
+          <UpdateIdBadge updateId="GEW.19.C.1322.7EA" compact resource="Sidebar" />
           <span className="text-[10px] font-mono tabular-nums text-slate-400 dark:text-slate-500">
             {directory.totalCategories} cat · {directory.totalSubcategories} sub
           </span>
