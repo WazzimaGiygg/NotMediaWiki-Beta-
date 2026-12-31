@@ -18,7 +18,11 @@
     "lint": "tsc --noEmit && eslint . --quiet",
     "lint:eslint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "test:smoke": "node scripts/e2e-smoke-check.mjs",
+    "audit:lighthouse": "node scripts/lighthouse-budget-check.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.4.0",

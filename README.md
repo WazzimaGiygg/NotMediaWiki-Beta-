@@ -16,6 +16,10 @@ A plataforma mantém rastreabilidade oficial dos updates em `src/data/updateRegi
 
 | ID do Update | Escopo Principal | PDF de Origem |
 |---|---|---|
+| `NMW.1F.C.1144.7EA` | Perfil centralizado de segurança HTTP baseado no `helmet` (HSTS, CORP, DNS prefetch, no-store em `/api/v1/auth` e `/api/v1/security`, mantendo CSP `frame-ancestors`, COOP e `Permissions-Policy` de câmera/microfone) | `relatorio-updates-2026-12-31_notmediawiki_3b4d2f72.pdf` |
+| `NMW.1F.C.114357.7EA` | Configuração `lighthouserc.json` e script `scripts/lighthouse-budget-check.mjs` inspirados no `lighthouse-ci` para checagem de SEO, acessibilidade, PWA e orçamento de bundle | `relatorio-updates-2026-12-31_notmediawiki_3b4d2f72.pdf` |
+| `NMW.1F.C.1143.7EA` | Configuração dedicada `vitest.config.ts` com alias, timeouts, cobertura e modo `test:watch` | `relatorio-updates-2026-12-31_notmediawiki_3b4d2f72.pdf` |
+| `NMW.1F.C.1142.7EA` | Configuração `playwright.config.mjs`, suíte E2E `e2e/smoke.spec.mjs` e verificador HTTP `scripts/e2e-smoke-check.mjs` | `relatorio-updates-2026-12-31_notmediawiki_3b4d2f72.pdf` |
 | `NMW.1E.C.134024.7EA` | Visualizador embutido do PDF de origem diretamente nos links dos updates | `relatorio-updates-2026-12-30notmediawiki_95382b84.pdf` |
 | `NMW.1E.C.134014.7EA` | Exibição dos recursos vinculados juntamente com o respectivo ID de Update | `relatorio-updates-2026-12-30notmediawiki_95382b84.pdf` |
 | `NMW.1E.C.1340.7EA` | Download completo do log de fundo em arquivo `.txt` formatado | `relatorio-updates-2026-12-30notmediawiki_95382b84.pdf` |
@@ -172,6 +176,12 @@ npm run lint
 # 4. Executar toda a suíte de testes (Vitest + Supertest)
 npm test
 
+# 4.1. Modo observação do Vitest, auditoria de orçamento Lighthouse CI e smoke/E2E Playwright
+npm run test:watch
+npm run audit:lighthouse
+npm run test:smoke
+npm run test:e2e
+
 # 5. Gerar build de produção (frontend em dist/)
 npm run build
 
@@ -203,7 +213,7 @@ npm test
 ```
 
 Entre os cenários validados:
-- **GEW, NMW & Categorias:** `gew_updates.test.tsx`, `nmw_updates_and_background_log.test.tsx`, `wikipedia_categories.test.tsx`, `category_explorer_and_user_contribs.test.tsx` (256 categorias, 1.580 subcategorias, barra lateral da aba Artigo, `#catlinks`, visualizador de PDFs de origem e log de fundo com exportação `.txt`).
+- **GEW, NMW & Categorias:** `gew_updates.test.tsx`, `nmw_updates_and_background_log.test.tsx`, `nmw_quality_security_updates.test.tsx`, `wikipedia_categories.test.tsx`, `category_explorer_and_user_contribs.test.tsx` (256 categorias, 1.580 subcategorias, barra lateral da aba Artigo, `#catlinks`, visualizador de PDFs de origem, log de fundo com exportação `.txt`, cabeçalhos Helmet endurecidos, Lighthouse CI, Vitest e Playwright).
 - **Editor, Predefinições e Mídia:** `youtube_template.test.tsx`, `json_image_editor.test.tsx`, `file_upload_extension.test.tsx`, `promo_video_studio.test.tsx`, `special_characters_menu.test.tsx`, `references_manager.test.tsx`, `formatted_side_by_side_editor.test.tsx`, `mediawiki_formatting_guidelines.test.tsx`, `editor_template_autofix.test.tsx`, `template_debug_highlighting.test.tsx`, `draft_autosave.test.ts`, `print_pdf_export.test.ts`.
 - **Segurança, Bots e Governança:** `vandalism_alert.test.tsx`, `memory_guard.test.tsx`, `chatbot_blocker.test.tsx`, `anti_spam.test.tsx`, `geo_ip_blocker.test.tsx`, `checkuser_account_links.test.tsx`, `google_authenticator_2fa.test.tsx`, `mario_recaptcha.test.tsx`, `frame_guard.test.ts`, `rules.test.ts`, `permissions.test.ts`, `admin_lgpd_dashboard.test.tsx`, `privacy_compliance.test.tsx`, `regulatory_decision_notice.test.tsx`, `bot_auto_warning.test.tsx`, `auto_bot_login_routine.test.ts`.
 - **Plataforma e Tempo Real:** `gateway.test.ts`, `seo_and_grounding.test.ts`, `service_worker.test.ts`, `fcm_topics.test.tsx`, `realtime_update_toast.test.tsx`, `notifications.test.ts`, `chat_permissions.test.tsx`, `chat_video_calls.test.tsx` (incluindo toque sonoro), `theme_appearance.test.tsx`, `site_notice.test.tsx`, `article_importer.test.tsx`.

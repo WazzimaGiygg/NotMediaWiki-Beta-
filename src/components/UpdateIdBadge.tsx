@@ -14,8 +14,22 @@ import {
   WIKI_UPDATE_SOURCE_PDFS,
   WikiUpdateGroup,
   WikiUpdateId,
+  WikiUpdatePdfId,
   WikiUpdateSourcePdf,
 } from '../data/updateRegistry';
+
+function getSafeHttpsUrl(rawUrl?: string): string | null {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 interface UpdateIdBadgeProps {
   updateId: WikiUpdateId;
@@ -101,6 +115,7 @@ interface UpdatesReportModalProps {
   onClose: () => void;
   onOpenBackgroundLog?: () => void;
   initialPdfGroup?: WikiUpdateGroup;
+  initialPdfId?: WikiUpdatePdfId;
 }
 
 /**
@@ -113,9 +128,13 @@ export const UpdatesReportModal: React.FC<UpdatesReportModalProps> = ({
   onClose,
   onOpenBackgroundLog,
   initialPdfGroup,
+  initialPdfId,
 }) => {
   const [groupFilter, setGroupFilter] = useState<'ALL' | WikiUpdateGroup>('ALL');
   const [previewPdf, setPreviewPdf] = useState<WikiUpdateSourcePdf | null>(() => {
+    if (initialPdfId) {
+      return WIKI_UPDATE_SOURCE_PDFS.find(p => p.id === initialPdfId) || null;
+    }
     if (!initialPdfGroup) return null;
     return WIKI_UPDATE_SOURCE_PDFS.find(p => p.group === initialPdfGroup) || null;
   });
@@ -179,18 +198,18 @@ export const UpdatesReportModal: React.FC<UpdatesReportModalProps> = ({
             )}
             {WIKI_UPDATE_SOURCE_PDFS.map(pdf => (
               <button
-                key={pdf.group}
+                key={pdf.id}
                 type="button"
                 onClick={() => setPreviewPdf(pdf)}
-                data-testid={`open-source-pdf-${pdf.group.toLowerCase()}`}
+                data-testid={`open-source-pdf-${pdf.id.toLowerCase()}`}
                 className={`px-2.5 py-1 rounded border text-[11px] font-medium inline-flex items-center gap-1 cursor-pointer ${
-                  previewPdf?.group === pdf.group
+                  previewPdf?.id === pdf.id
                     ? 'bg-emerald-700 border-emerald-500 text-white'
                     : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-emerald-300'
                 }`}
               >
                 <Eye className="w-3 h-3" />
-                <span>PDF {pdf.group}</span>
+                <span>{pdf.buttonLabel}</span>
               </button>
             ))}
             <button
@@ -313,6 +332,21 @@ export const UpdatesReportModal: React.FC<UpdatesReportModalProps> = ({
                         <p className="text-slate-800 dark:text-slate-200 leading-relaxed">
                           {rec.description}
                         </p>
+                        {(() => {
+                          const safeRefUrl = getSafeHttpsUrl(rec.referenceUrl);
+                          if (!safeRefUrl) return null;
+                          return (
+                            <a
+                              href={safeRefUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-[10px] font-mono text-emerald-700 dark:text-emerald-300"
+                            >
+                              <span>Repositório de referência</span>
+                              <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
+                          );
+                        })()}
                         {/* Exibe cada recurso pareado explicitamente com seu ID Update (NMW.1E.C.134014.7EA) */}
                         <div className="space-y-1">
                           <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">

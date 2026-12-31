@@ -1,11 +1,16 @@
 /**
  * Registro central oficial de IDs de Update (GEW + NMW).
  * Referências:
- * - Relatório GEW (25/12/2026, 13:25): public/assets/aistudio/notmediawiki_dcd91ea8.pdf
+ * - Relatório NMW (31/12/2026, 11:44): public/assets/aistudio/relatorio-updates-2026-12-31_notmediawiki_3b4d2f72.pdf
  * - Relatório NMW (30/12/2026, 13:40): public/assets/aistudio/relatorio-updates-2026-12-30notmediawiki_95382b84.pdf
+ * - Relatório GEW (25/12/2026, 13:25): public/assets/aistudio/notmediawiki_dcd91ea8.pdf
  */
 
 export type WikiUpdateId =
+  | 'NMW.1F.C.1144.7EA'
+  | 'NMW.1F.C.114357.7EA'
+  | 'NMW.1F.C.1143.7EA'
+  | 'NMW.1F.C.1142.7EA'
   | 'NMW.1E.C.134024.7EA'
   | 'NMW.1E.C.134014.7EA'
   | 'NMW.1E.C.1340.7EA'
@@ -17,8 +22,15 @@ export type WikiUpdateId =
 
 export type WikiUpdateGroup = 'NMW' | 'GEW';
 
+export type WikiUpdatePdfId =
+  | 'NMW-2026-12-31'
+  | 'NMW-2026-12-30'
+  | 'GEW-2026-12-25';
+
 export interface WikiUpdateSourcePdf {
+  id: WikiUpdatePdfId;
   group: WikiUpdateGroup;
+  buttonLabel: string;
   title: string;
   period: string;
   url: string;
@@ -35,23 +47,39 @@ export interface WikiUpdateRecord {
   registeredAt: string;
   sourcePdf: string;
   sourcePdfLabel: string;
+  referenceUrl?: string;
   resources: string[];
 }
 
 export const WIKI_UPDATES_SOURCE_PDF = '/assets/aistudio/notmediawiki_dcd91ea8.pdf';
 export const NMW_UPDATES_SOURCE_PDF =
   '/assets/aistudio/relatorio-updates-2026-12-30notmediawiki_95382b84.pdf';
+export const NMW_2026_12_31_SOURCE_PDF =
+  '/assets/aistudio/relatorio-updates-2026-12-31_notmediawiki_3b4d2f72.pdf';
 
 export const WIKI_UPDATE_SOURCE_PDFS: WikiUpdateSourcePdf[] = [
   {
+    id: 'NMW-2026-12-31',
     group: 'NMW',
-    title: 'Central de Updates — NotMediaWiki (NMW)',
+    buttonLabel: 'PDF NMW 31/12',
+    title: 'Central de Updates — NotMediaWiki (NMW · 31/12/2026)',
+    period: '31/12/2026, 11:44',
+    url: NMW_2026_12_31_SOURCE_PDF,
+    fileName: 'relatorio-updates-2026-12-31_notmediawiki_3b4d2f72.pdf',
+  },
+  {
+    id: 'NMW-2026-12-30',
+    group: 'NMW',
+    buttonLabel: 'PDF NMW 30/12',
+    title: 'Central de Updates — NotMediaWiki (NMW · 30/12/2026)',
     period: '30/12/2026, 13:40',
     url: NMW_UPDATES_SOURCE_PDF,
     fileName: 'relatorio-updates-2026-12-30notmediawiki_95382b84.pdf',
   },
   {
+    id: 'GEW-2026-12-25',
     group: 'GEW',
+    buttonLabel: 'PDF GEW 25/12',
     title: 'Central de Updates — Gerenciador do Ecossistema WazzimaGiygg (GEW)',
     period: '25/12/2026, 13:25',
     url: WIKI_UPDATES_SOURCE_PDF,
@@ -60,6 +88,79 @@ export const WIKI_UPDATE_SOURCE_PDFS: WikiUpdateSourcePdf[] = [
 ];
 
 export const WIKI_UPDATES_REGISTRY: WikiUpdateRecord[] = [
+  {
+    id: 'NMW.1F.C.1144.7EA',
+    group: 'NMW',
+    project: 'NotMediaWiki',
+    description:
+      'Implementação de melhorias baseadas no projeto do repositório https://github.com/helmetjs/helmet',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAt: '31/12/2026, 11:44',
+    sourcePdf: NMW_2026_12_31_SOURCE_PDF,
+    sourcePdfLabel: 'PDF NMW (31/12/2026)',
+    referenceUrl: 'https://github.com/helmetjs/helmet',
+    resources: [
+      'server/middleware/securityHeaders.ts',
+      'server/app.ts',
+      'tests/nmw_quality_security_updates.test.tsx',
+    ],
+  },
+  {
+    id: 'NMW.1F.C.114357.7EA',
+    group: 'NMW',
+    project: 'NotMediaWiki',
+    description:
+      'Implementação de melhorias baseadas no projeto do repositório https://github.com/GoogleChrome/lighthouse-ci/',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAt: '31/12/2026, 11:43',
+    sourcePdf: NMW_2026_12_31_SOURCE_PDF,
+    sourcePdfLabel: 'PDF NMW (31/12/2026)',
+    referenceUrl: 'https://github.com/GoogleChrome/lighthouse-ci/',
+    resources: [
+      'lighthouserc.json',
+      'scripts/lighthouse-budget-check.mjs',
+      'package.json',
+    ],
+  },
+  {
+    id: 'NMW.1F.C.1143.7EA',
+    group: 'NMW',
+    project: 'NotMediaWiki',
+    description:
+      'Implementação de melhorias baseadas no projeto do repositório https://github.com/vitest-dev/vitest',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAt: '31/12/2026, 11:43',
+    sourcePdf: NMW_2026_12_31_SOURCE_PDF,
+    sourcePdfLabel: 'PDF NMW (31/12/2026)',
+    referenceUrl: 'https://github.com/vitest-dev/vitest',
+    resources: [
+      'vitest.config.ts',
+      'package.json',
+      'tests/nmw_quality_security_updates.test.tsx',
+    ],
+  },
+  {
+    id: 'NMW.1F.C.1142.7EA',
+    group: 'NMW',
+    project: 'NotMediaWiki',
+    description:
+      'Implementação de melhorias baseadas no projeto do repositório https://github.com/microsoft/playwright',
+    category: 'Sistema',
+    status: 'Publicado',
+    registeredAt: '31/12/2026, 11:42',
+    sourcePdf: NMW_2026_12_31_SOURCE_PDF,
+    sourcePdfLabel: 'PDF NMW (31/12/2026)',
+    referenceUrl: 'https://github.com/microsoft/playwright',
+    resources: [
+      'playwright.config.mjs',
+      'e2e/smoke.spec.mjs',
+      'scripts/e2e-smoke-check.mjs',
+      'package.json',
+    ],
+  },
   {
     id: 'NMW.1E.C.134024.7EA',
     group: 'NMW',

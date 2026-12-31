@@ -1,5 +1,4 @@
 import express, { Request, Response, NextFunction } from 'express';
-import helmet from 'helmet';
 import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import { gatewayRouter } from './gateway.js';
@@ -14,6 +13,7 @@ import {
   memoryGuardMiddleware,
   getMemoryGuardStatus,
 } from './middleware/memoryGuard.js';
+import { securityHeadersMiddleware } from './middleware/securityHeaders.js';
 
 export function createExpressApp() {
   const app = express();
@@ -50,27 +50,8 @@ export function createExpressApp() {
   // 1.4. MemoryGuard Extension Middleware: Prevent memory overload via cache LRU pruning & load shedding
   app.use(memoryGuardMiddleware);
 
-  // 2. Security Headers via Helmet + CSP frame-ancestors allowing Google AI Studio
-  app.use(
-    helmet({
-      contentSecurityPolicy: false, // Let Vite handle script tags in development/SPA
-      crossOriginEmbedderPolicy: false,
-      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
-      frameguard: false, // Controlled via CSP frame-ancestors so Google AI Studio can embed the preview
-    })
-  );
-
-  app.use((_req: Request, res: Response, next: NextFunction) => {
-    res.removeHeader('X-Frame-Options');
-    res.setHeader(
-      'Content-Security-Policy',
-      "frame-ancestors 'self' https://aistudio.google.com https://*.aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog https://*.gstatic.com https://*.withgoogle.com https://*.run.app http://localhost:* http://127.0.0.1:*"
-    );
-    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=(), payment=()');
-    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
-    next();
-  });
+  // 2. Security Headers via centralized hardened Helmet profile (NMW.1F.C.1144.7EA)
+  app.use(securityHeadersMiddleware());
 
   // 3. CORS restrito ao APP_URL, domínios oficiais wazzimagiygg.com e previews autorizados
   const allowedOrigins = [

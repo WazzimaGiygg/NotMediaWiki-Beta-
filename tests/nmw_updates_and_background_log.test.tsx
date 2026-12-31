@@ -28,7 +28,7 @@ describe('NMW Updates (relatorio-updates-2026-12-30notmediawiki_95382b84.pdf)', 
   });
 
   it('NMW.1E.C.134024.7EA — links every update to its exact origin PDF and renders embedded PDF viewer', () => {
-    const nmwUpdates = getUpdatesByGroup('NMW');
+    const nmwUpdates = getUpdatesByGroup('NMW').filter(u => u.sourcePdf === NMW_UPDATES_SOURCE_PDF);
     expect(nmwUpdates.map(u => u.id)).toEqual([
       'NMW.1E.C.134024.7EA',
       'NMW.1E.C.134014.7EA',
@@ -59,7 +59,7 @@ describe('NMW Updates (relatorio-updates-2026-12-30notmediawiki_95382b84.pdf)', 
     expect(tableHtml).toContain('Log de Fundo');
 
     const viewerHtml = renderToStaticMarkup(
-      <UpdatesReportModal isOpen onClose={() => {}} initialPdfGroup="NMW" />
+      <UpdatesReportModal isOpen onClose={() => {}} initialPdfId="NMW-2026-12-30" />
     );
     expect(viewerHtml).toContain('updates-pdf-viewer');
     expect(viewerHtml).toContain('<iframe');

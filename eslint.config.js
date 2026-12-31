@@ -75,7 +75,16 @@ export default [
     },
   },
   {
-    files: ['server.ts', 'server/**/*.{ts,js}', 'api/**/*.{ts,js}', 'scripts/**/*.{ts,js}', 'vite.config.ts'],
+    files: [
+      'server.ts',
+      'server/**/*.{ts,js}',
+      'api/**/*.{ts,js}',
+      'scripts/**/*.{ts,js,mjs}',
+      'e2e/**/*.{ts,js,mjs}',
+      'playwright.config.mjs',
+      'vitest.config.ts',
+      'vite.config.ts',
+    ],
     languageOptions: {
       parser: babelParser,
       parserOptions: tsReactParserOptions,
